@@ -1,4 +1,4 @@
-FROM node:24-alpine3.22 AS base
+FROM node:26-alpine3.22 AS base
 
 # Chromium for puppeteer
 RUN apk upgrade --no-cache && apk add --no-cache chromium font-noto ttf-freefont
