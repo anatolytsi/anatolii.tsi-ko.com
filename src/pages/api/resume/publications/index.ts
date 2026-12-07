@@ -1,14 +1,5 @@
-import nextConnect from 'next-connect';
-import middleware from '@/middleware/resume-database';
-import { attachGetList, attachPostList } from '@/utils/resume/api-helper';
+import { crudCollectionRoute } from '@/utils/resume/api-helper';
 
-const handler = nextConnect();
+export const config = { api: { bodyParser: { sizeLimit: '64kb' } } };
 
-handler.use(middleware);
-
-const COLLECTION = 'publications';
-
-attachGetList(handler, COLLECTION);
-attachPostList(handler, COLLECTION);
-
-export default handler;
+export default crudCollectionRoute('publications');

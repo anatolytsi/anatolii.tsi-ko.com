@@ -1,11 +1,7 @@
 // nextauth.d.ts
 import { DefaultSession, DefaultUser } from 'next-auth';
 
-// Define a role enum
-export enum Role {
-  user = 'user',
-  admin = 'admin',
-}
+import type { Role } from '@/lib/roles';
 
 // common interface for JWT and Session
 export interface IUser extends DefaultUser {

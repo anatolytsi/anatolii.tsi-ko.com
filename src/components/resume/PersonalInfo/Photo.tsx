@@ -43,7 +43,7 @@ export const Photo = ({ personalInfo, styles, setter, forExport, isEditing }: IP
       }
       const body = new FormData();
       body.append('media', file);
-      uploadFile(COMPONENT, 'file', body, (response) => setter({...personalInfo, photoSrc: response.data.data.url}));
+      uploadFile(COMPONENT, 'file', body, (response) => setter({...personalInfo, photoSrc: response.data.data.urls[0]}));
     }, [file]);
 
     const handlePhotoUpload = (event: any) => {

@@ -15,15 +15,7 @@ export default function App({
         src="https://www.googletagmanager.com/gtag/js?id=G-7H48CHEZ6F"
         strategy="afterInteractive"
       />
-      <Script id="google-analytics" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){window.dataLayer.push(arguments);}
-          gtag('js', new Date());
-
-          gtag('config', 'G-7H48CHEZ6F');
-        `}
-      </Script>
+      <Script src="/ga-init.js" strategy="afterInteractive" />
       <SessionProvider session={session}>
         <Layout>
           <Component {...pageProps} />

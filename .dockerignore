@@ -5,3 +5,15 @@ npm-debug.log
 README.md
 .next
 .git
+.env
+.env.*
+!.env.example
+/secrets
+/data
+/uploads
+/backups
+/.claude
+/reviews
+/docs
+/tests
+coverage

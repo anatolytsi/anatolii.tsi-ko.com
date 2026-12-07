@@ -1,9 +1,8 @@
-import Router from "next/router";
-import { NextPageContext } from "next";
+import { GetServerSidePropsContext } from "next";
 import Head from "next/head";
 import { useEffect, useRef, useState } from "react";
-import { getSession } from "next-auth/react";
-import clientPromise from "@/lib/mongodb";
+import { getServerSession } from "next-auth";
+import { getDb } from '@/lib/mongodb';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEllipsisV, faFilePdf, faPencil, faSave } from "@fortawesome/free-solid-svg-icons";
 import '@fortawesome/fontawesome-svg-core/styles.css';
@@ -11,10 +10,11 @@ import axios from "axios";
 
 import styles from './portfolio.module.scss';
 import { IPortfolioExperience, PortfolioExperience } from "@/components/portfolio/PortfolioExperience";
-import { API_URL, getImages, IMAGES_URL } from "../api/portfolio/file";
-import pdfHelper from "@/lib/pdfHelper";
-import PDFLayout from "@/components/resume/PdfLayout";
-import { createPagePreview } from "@/lib/pagePreviewCreator";
+import { allowRequestWithinLimit } from "@/lib/request-rate-limit";
+import { getAuthOptions } from "@/lib/auth-options";
+import { loadPortfolioData } from "@/lib/portfolio-data";
+import { renderPortfolioPdf } from "@/lib/page-exports";
+import { ExportBusyError, ExportKey, getExport, isExportCached } from "@/lib/export-service";
 
 interface IPortfolioProps {
     forExport: boolean
@@ -22,6 +22,8 @@ interface IPortfolioProps {
     portfolioExps: IPortfolioExperience[]
     photosList: string[]
 }
+
+type PortfolioPageProps = IPortfolioProps & { unavailable?: boolean };
 
 export const DEFAULT_PREVIEW_URL = '/api/pagePreviews/Portfolio.jpg';
 
@@ -42,19 +44,6 @@ const RestButton = () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isOpen]);
-
-  const importJson = (event: any) => {
-    const file = event.target?.files?.[0];
-    if (file) {
-      axios.post('/api/portfolio', file, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      }).then(() => {
-        Router.reload();
-      })
-    }
-  }
 
   const exportJson = () => {
     axios.get('/api/portfolio', {responseType: 'blob'})
@@ -87,11 +76,8 @@ const RestButton = () => {
       <div className={isOpen ? `${styles.restPanel} ${styles.opened}` : styles.restPanel}
            ref={ref}>
         <p className={styles.restEl}>
-          <input type="file" onChange={importJson} id="resumeUpload" accept="application/JSON" style={{display: "none"}}/>
-          <label htmlFor="resumeUpload">
-            Import JSON
-          </label>
-          </p>
+          Import JSON (temporarily disabled)
+        </p>
         <p className={styles.restEl} onClick={exportJson}>
           Export JSON
         </p>
@@ -119,7 +105,14 @@ const PdfDownloadButtonSingle = () => {
   );
 }
 
-export default function Portfolio( props: IPortfolioProps ) {
+export default function Portfolio( props: PortfolioPageProps ) {
+    if (props.unavailable) {
+        return <p>The portfolio is temporarily unavailable. Please try again later.</p>;
+    }
+    return <PortfolioView {...props} />;
+}
+
+function PortfolioView( props: IPortfolioProps ) {
     const [editModeEnabled, setEditModeEnabled] = useState(false);
     const [portfolioExps, setPortfolioExps] = useState(props.portfolioExps);
     const [gallery, setGallery] = useState(props.photosList);
@@ -221,148 +214,46 @@ export default function Portfolio( props: IPortfolioProps ) {
     );
 }
 
-export const getServerSideProps = async (context: NextPageContext, server: boolean = false) => {
+export const getServerSideProps = async (context: GetServerSidePropsContext) => {
     try {
-        const session = await getSession(context);
+        if (context.query.pdf === 'true') {
+            const key: ExportKey = 'portfolio:full';
+            if (!isExportCached(key) &&
+                (!allowRequestWithinLimit(context.req, 'public-export-minute', 3, 60_000) ||
+                 !allowRequestWithinLimit(context.req, 'public-export-hour', 15, 60 * 60_000))) {
+                context.res.setHeader('Retry-After', '60');
+                context.res.statusCode = 429;
+                context.res.end('Too many exports; try again later.');
+                return { props: {} as PortfolioPageProps };
+            }
+            try {
+                const buffer = await getExport(key, renderPortfolioPdf);
+                context.res.setHeader('Content-Type', 'application/pdf');
+                context.res.setHeader('Content-Disposition', `attachment; filename="${(new Date()).toISOString().slice(0, 10).replaceAll('-', '')}_Tsirkunenko_Portfolio.pdf"`);
+                context.res.setHeader('Cache-Control', 'public, max-age=300');
+                context.res.setHeader('X-Content-Type-Options', 'nosniff');
+                context.res.end(buffer);
+            } catch (error) {
+                if (!(error instanceof ExportBusyError)) throw error;
+                context.res.statusCode = 503;
+                context.res.setHeader('Retry-After', '30');
+                context.res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+                context.res.end('PDF export is busy; try again shortly.');
+            }
+            return { props: {} as PortfolioPageProps };
+        }
+
+        const session = await getServerSession(context.req, context.res, getAuthOptions());
         const isAdmin = session?.user?.role === 'admin';
-        const client = await clientPromise;
-        const db = client.db(process.env.MONGODB_DB);
-        const collections = await db.listCollections().toArray();
-        const collectionNames = collections.map(c => c.name);
-
-        const exportPDF = context.query.pdf === 'true';
-        const exportPreview = context.query.preview === 'true';
-        const isServer = !!context.req || server;
-
-        const exportAny = exportPDF || exportPreview;
-
-
-        if (!collectionNames.length) {
-            await db.collection('jobExperience').insertMany(require('@/fixtures/jobExperience.json'));
-            await db.collection('education').insertMany(require('@/fixtures/education.json'));
-            await db.collection('internships').insertMany(require('@/fixtures/internships.json'));
-            await db.collection('projects').insertMany(require('@/fixtures/projects.json'));
-        }
-    
-        const jobExperienceCursor = db.collection('jobExperience');
-        const educationCursor = db.collection('education');
-        const internshipsCursor = db.collection('internships');
-        const projectsCursor = db.collection('projects');
-    
-        let jobExperiences = [];
-        let education = [];
-        let internships = [];
-        let projects = [];
-        let photosList: any[] = [];
-
-        let filterCurrent: any = { endDate: 0 };
-        let filterPast: any = { endDate: { $gt: 0 } };
-        let sortCurrent: any = { startDate: -1 };
-        let sortPast: any = { endDate: -1 };
-
-        if (exportAny || !isAdmin) {
-          filterCurrent.startDate = { $lt: (new Date()).getTime() };
-          filterCurrent.isVisible = true;
-          filterPast.isVisible = true;
-        } else {
-          photosList = await getImages(IMAGES_URL);
-        }
-
-        jobExperiences = [...JSON.parse(JSON.stringify(await jobExperienceCursor.find(filterCurrent).sort(sortCurrent).toArray())), 
-                          ...JSON.parse(JSON.stringify(await jobExperienceCursor.find(filterPast).sort(sortPast).toArray()))];
-        education = [...JSON.parse(JSON.stringify(await educationCursor.find(filterCurrent).sort(sortCurrent).toArray())), 
-                     ...JSON.parse(JSON.stringify(await educationCursor.find(filterPast).sort(sortPast).toArray()))];
-        internships = [...JSON.parse(JSON.stringify(await internshipsCursor.find(filterCurrent).sort(sortCurrent).toArray())), 
-                       ...JSON.parse(JSON.stringify(await internshipsCursor.find(filterPast).sort(sortPast).toArray()))];
-        projects = [...JSON.parse(JSON.stringify(await projectsCursor.find(filterCurrent).sort(sortCurrent).toArray())), 
-                    ...JSON.parse(JSON.stringify(await projectsCursor.find(filterPast).sort(sortPast).toArray()))];
-
-        let portfolioExps: any[] = [];
-        let experiences = [...jobExperiences, ...education, ...internships, ...projects];
-
-        await new Promise((resolve, reject) => {
-            experiences.forEach(async (experience, idx) => {
-                let expPortfolio = JSON.parse(JSON.stringify(await db.collection('expPortfolios').findOne({experience: experience._id})));
-                if (!expPortfolio) {
-                    expPortfolio = {
-                        experience: experience._id,
-                        description: ''
-                    }
-                    let result = await db.collection('expPortfolios').insertOne(expPortfolio);
-                    expPortfolio._id = result.insertedId.toString();
-                }
-                if ((isAdmin && !exportAny) || expPortfolio.description)
-                {
-                    portfolioExps.push({
-                        _id: expPortfolio._id,
-                        experience,
-                        description: expPortfolio.description
-                    })
-                }
-                if (idx === (experiences.length - 1)) {
-                    resolve(true);
-                }
-            })
-        });
-
-        let props = {
-            forExport: false,
-            isAdmin,
-            portfolioExps,
-            photosList
-        };
-
-        if (isServer && exportPDF) {
-            props.forExport = true;
-            props.isAdmin = false;
-            const buffer = await pdfHelper.componentToPDFBuffer(
-                <PDFLayout>
-                    <Portfolio {...props}/>
-                </PDFLayout>,
-                API_URL,
-                IMAGES_URL,
-                'Portfolio'
-            );
-    
-            // with this header, your browser will prompt you to download the file
-            // without this header, your browse will open the pdf directly
-            context.res!.setHeader('Content-disposition', `attachment; filename="${(new Date()).toISOString().slice(0, 10).replaceAll('-', '')}_Tsirkunenko_Portfolio.pdf"`);
-            
-            // set content type
-            context.res!.setHeader('Content-Type', 'application/pdf');
-      
-            // output the pdf buffer. once res.end is triggered, it won't trigger the render method
-            context.res!.end(buffer);
-        }
-
-        if (isServer && exportPreview) {
-          props.forExport = true;
-          props.isAdmin = false;
-          let previewUrl = DEFAULT_PREVIEW_URL;
-          try {
-            previewUrl = await createPagePreview(<PDFLayout><Portfolio {...props}/></PDFLayout>, 
-                                                 API_URL,
-                                                 IMAGES_URL,
-                                                 'Portfolio');
-          } catch (e) {
-            console.log(e);
-          }
-
-          context.res!.setHeader('Content-Type', 'text/plain');
-          context.res!.end(previewUrl)
-        }
-
-        return {props};
+        const db = await getDb();
+        const props = await loadPortfolioData(db, { audience: isAdmin ? 'admin' : 'public' });
+        props.forExport = false;
+        props.isAdmin = isAdmin;
+        if (isAdmin) context.res.setHeader('Cache-Control', 'private, no-store');
+        return { props: props as PortfolioPageProps };
     } catch (e) {
         console.error(e);
+        context.res.statusCode = 503;
+        return { props: { unavailable: true } as PortfolioPageProps };
     }
-    return {
-        props: {
-            shortVersion: false,
-            forExport: false,
-            isAdmin: false,
-            portfolioExps: [],
-            photosList: []
-        }
-    };
 }

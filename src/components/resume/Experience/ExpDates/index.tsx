@@ -7,17 +7,21 @@ import { DatePicker } from '../../common/DatePicker';
 const DATE_FORMAT = "MMM yyyy";
 const DATES_FORMAT = "dd.MM.yyyy";
 const DATE_TODAY = new Date();
+const isValidTimestamp = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= -5364662400000 && value <= 7258118400000;
+const toSafeDate = (value: unknown) => isValidTimestamp(value) ? new Date(value) : null;
 
 export const ExpDate = ({ isEditing,
                           styles,
                           setter,
                           exp }: ICommonExperienceProps) => {
+    const date = toSafeDate(exp?.date);
 
     return (
         <div className={styles.date}>
             <DatePicker
                 wrapperClassName={styles.datePicker}
-                selected={new Date(exp?.date ?? 0)}
+                selected={date}
                 className={isEditing ? styles.editingDate : ''}
                 readOnly={!isEditing}
                 onChange={(date: Date) => setter({...exp, date: date.getTime()})}
@@ -48,10 +52,11 @@ export const ExpDates = ({ isEditing,
     }
 
     const isCurrentDate = (date: any) => {
-        return !date || (!isEditing && date >= DATE_TODAY);
+        return !isValidTimestamp(date) || date === 0 || (!isEditing && date >= DATE_TODAY.getTime());
     }
 
     const getTimePeriod = (startDate: any, endDate: any) => {
+        if (!isValidTimestamp(startDate) || !isValidTimestamp(endDate) || endDate <= startDate) return 'n/a';
         let passedDate = new Date(endDate - startDate);
         if (passedDate.getTime() <= 0) return 'n/a';
         let [years, months] = getYearsAndMonths(passedDate);
@@ -80,6 +85,7 @@ export const ExpDates = ({ isEditing,
     }
 
     const getShortTimePeriod = (startDate: any, endDate: any) => {
+        if (!isValidTimestamp(startDate) || !isValidTimestamp(endDate) || endDate <= startDate) return 'n/a';
         let passedDate = new Date(endDate - startDate);
         let [years, months] = getYearsAndMonths(passedDate);
         let output = '';
@@ -100,8 +106,10 @@ export const ExpDates = ({ isEditing,
 
     const updateDate = (datekey: 'startDate' | 'endDate', date: Date) => {
         let dateMs: number = date.getTime();
-        if ((datekey === 'endDate' && exp?.startDate! > dateMs) ||
-            (datekey === 'startDate' && dateMs > exp?.endDate!)) {
+        const startDate = exp && isValidTimestamp(exp.startDate) ? exp.startDate : dateMs;
+        const endDate = exp && isValidTimestamp(exp.endDate) && exp.endDate !== 0 ? exp.endDate : dateMs;
+        if ((datekey === 'endDate' && startDate > dateMs) ||
+            (datekey === 'startDate' && dateMs > endDate)) {
     
             if (datekey === 'startDate') {
                 setter({...exp, endDate: dateMs, startDate: dateMs});
@@ -129,7 +137,7 @@ export const ExpDates = ({ isEditing,
             <div className={styles.dates}>
                 <DatePicker
                     wrapperClassName={startDateClass}
-                    selected={new Date(exp?.startDate ?? 0)}
+                    selected={toSafeDate(exp?.startDate)}
                     className={isEditing ? styles.editingStartDate : ''}
                     readOnly={!isEditing}
                     onChange={(date: Date) => updateDate('startDate', date)}
@@ -138,7 +146,7 @@ export const ExpDates = ({ isEditing,
                 <span className={styles.datesDash}>—</span>
                 <DatePicker
                     wrapperClassName={endDateClass}
-                    selected={!exp?.endDate || isCurrentDate(exp?.endDate) ? null : new Date(exp.endDate)}
+                    selected={isCurrentDate(exp?.endDate) ? null : toSafeDate(exp?.endDate)}
                     className={isEditing ? styles.editingEndDate : ''}
                     readOnly={!isEditing}
                     onChange={(date: Date) => updateDate('endDate', date)}

@@ -1,10 +1,9 @@
 import dynamic from 'next/dynamic';
-import React from 'react';
-import Markdown from 'markdown-to-jsx';
 import 'easymde/dist/easymde.min.css';
 
 import { ICommonExperienceProps } from '../common';
 import { DescriptionClamp } from '../../common/DescriptionClamp';
+import { SafeMarkdown } from '@/components/common/SafeMarkdown';
 
 const SimpleMDEEditor = dynamic(
     () => import('react-simplemde-editor'),
@@ -13,20 +12,6 @@ const SimpleMDEEditor = dynamic(
 
 const MAIN_POINTS_PATTERN = /(\*\*[^\*]+\*\*)/g;
 const LINKS_PATTERN = /\[([^\[]+)\]/;
-
-const createMarkDownElement = (styles: any, type: any, props: any, children: any) => {
-    let style = {};
-    if ('style' in props) {
-        style = props.style;
-    }
-    if (type === 'img') {
-        props.draggable = false;
-    }
-    if ('class' in props) {
-        props.className = styles[props.class];
-    }
-    return React.createElement(type, props, children);
-}
 
 export const ExpDescription = ({ styles,
                                  isEditing,
@@ -37,8 +22,9 @@ export const ExpDescription = ({ styles,
                                  shortVersion=false }: ICommonExperienceProps) => {
     
     const getDescription = () => {
-        if (exp?.description && shortVersion) {
-            let matches = [...exp?.description.matchAll(MAIN_POINTS_PATTERN)];
+        const description = typeof exp?.description === 'string' ? exp.description : '';
+        if (description && shortVersion) {
+            let matches = [...description.matchAll(MAIN_POINTS_PATTERN)];
             let mainSkills: string[] = [];
             for (let arr of matches) {
                 const [match, g1] = arr;
@@ -49,13 +35,13 @@ export const ExpDescription = ({ styles,
                 mainSkills.push(link || g1);
             }
             let output = `${matches.length ? 'Keywords: ': ''}${[...new Set(mainSkills)].join(', ')}`;
-            if (exp?.topic)
+            if (typeof exp?.topic === 'string' && exp.topic)
             {
                 output = `Topic: ${exp?.topic}\n\n${output}`
             }
             return output;
         }
-        return exp?.description;
+        return description;
     }
 
     return (
@@ -74,9 +60,9 @@ export const ExpDescription = ({ styles,
                     }
                 />
             :
-                <Markdown options={{ createElement(type, props, children) { return createMarkDownElement(styles, type, props, children) }, }}>
+                <SafeMarkdown>
                     {`${getDescription()}`}
-                </Markdown>
+                </SafeMarkdown>
             }
         </div>
     );

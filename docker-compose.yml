@@ -1,35 +1,112 @@
-version: "3"
-
 services:
   web:
     build:
       context: .
       dockerfile: Dockerfile
+    image: anatolii-web:${WEB_TAG:-latest}
     container_name: anatolii_tsiko
     restart: always
+    user: "1001:1001"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+      - /app/.next/cache:size=64m,uid=1001,gid=1001,mode=0700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    pids_limit: 256
+    cpus: 1.5
+    shm_size: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
-      - ./:/usr/src/app
       - ./uploads/:/app/uploads
     ports:
-      - "3010:3000"
+      - "127.0.0.1:3010:3000"
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
     networks:
       - nginx_proxy
       - db_network
+    environment:
+      AUTH_SECRET_FILE: /run/secrets/auth_secret
+      USER_USERNAME_FILE: /run/secrets/admin_username
+      USER_PASSWORD_HASH_FILE: /run/secrets/admin_password_hash
+      MONGODB_URI_FILE: /run/secrets/mongodb_uri
+      USER_FULL_NAME: ${USER_FULL_NAME:?Set USER_FULL_NAME in the untracked local .env}
+      USER_EMAIL: ${USER_EMAIL:?Set USER_EMAIL in the untracked local .env}
+      MONGODB_DB: ${MONGODB_DB:-resume}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:?Set NEXTAUTH_URL to the canonical public origin}
+      NEXTAUTH_URL_INTERNAL: http://127.0.0.1:3000
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:?Set TRUSTED_PROXY_IPS to the reverse proxy IP or CIDR}
+      CHROMIUM_NO_SANDBOX: ${CHROMIUM_NO_SANDBOX:-0}
+    secrets:
+      - auth_secret
+      - admin_username
+      - admin_password_hash
+      - mongodb_uri
   mongo:
     container_name: anatolii_tsiko_mongo
-    image: mongo
+    image: ${MONGO_IMAGE:-mongo:7.0}
     restart: always
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 768m
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MONGO_INITDB_ROOT_USERNAME_FILE: /run/secrets/mongo_root_username
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+      MONGO_INITDB_DATABASE: ${MONGODB_DB:-resume}
     volumes:
       - ./data:/data/db
-    ports:
-      - "27015:27017"
+      - ./docker/mongo-init/10-create-app-user.sh:/docker-entrypoint-initdb.d/10-create-app-user.sh:ro
+      - ./docker/mongo-init/90-bootstrap-existing.sh:/usr/local/bin/bootstrap-existing-mongo:ro
     networks:
       - db_network
+    secrets:
+      - mongo_root_username
+      - mongo_root_password
+      - mongo_app_username
+      - mongo_app_password
 
 networks:
   db_network:
     internal: true
   nginx_proxy:
     external: true
+
+secrets:
+  auth_secret:
+    file: ${AUTH_SECRET_FILE:-./secrets/auth_secret}
+  admin_username:
+    file: ${USER_USERNAME_FILE:-./secrets/admin_username}
+  admin_password_hash:
+    file: ${USER_PASSWORD_HASH_FILE:-./secrets/admin_password_hash}
+  mongodb_uri:
+    file: ${MONGODB_URI_FILE:-./secrets/mongodb_uri}
+  mongo_root_username:
+    file: ${MONGO_ROOT_USERNAME_FILE:-./secrets/mongo_root_username}
+  mongo_root_password:
+    file: ${MONGO_ROOT_PASSWORD_FILE:-./secrets/mongo_root_password}
+  mongo_app_username:
+    file: ${MONGO_APP_USERNAME_FILE:-./secrets/mongo_app_username}
+  mongo_app_password:
+    file: ${MONGO_APP_PASSWORD_FILE:-./secrets/mongo_app_password}
