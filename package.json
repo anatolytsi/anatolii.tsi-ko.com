@@ -15,7 +15,7 @@
     "@fortawesome/free-solid-svg-icons": "^6.4.0",
     "@fortawesome/react-fontawesome": "^0.2.0",
     "axios": "^1.22.0",
-    "classnames": "^2.3.2",
+    "classnames": "^2.5.1",
     "formidable": "^3.5.4",
     "lodash": "^4.18.1",
     "markdown-to-jsx": "^7.7.17",
@@ -36,7 +36,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@types/formidable": "^2.0.5",
-    "@types/lodash": "^4.14.194",
+    "@types/lodash": "^4.17.28",
     "@types/node": "^24.19.4",
     "@types/react": "^18.3.32",
     "@types/react-datepicker": "^4.10.0",
