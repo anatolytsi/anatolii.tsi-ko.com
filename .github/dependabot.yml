@@ -1,4 +1,4 @@
-# Monthly, grouped updates. Major versions are skipped here and upgraded deliberately.
+# Monthly, grouped updates. Major versions of app dependencies are skipped and upgraded deliberately.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -23,9 +23,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+    # Action majors mostly move to a newer Node runtime; GitHub retires old ones, so keep taking them.
     groups:
       github-actions:
         patterns: ["*"]
