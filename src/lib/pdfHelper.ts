@@ -1,4 +1,4 @@
-import { Page } from 'puppeteer';
+import { Page } from 'puppeteer-core';
 import { preparePage } from './puppeteerHelper';
 
 const FOOTER_TEMPLATE = `

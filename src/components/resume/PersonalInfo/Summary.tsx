@@ -1,7 +1,7 @@
 import dynamic from 'next/dynamic';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faListAlt } from "@fortawesome/free-solid-svg-icons";
-import Markdown from 'markdown-to-jsx';
+import { SafeMarkdown } from '@/components/common/SafeMarkdown';
 
 import { IPersonalInfoCommonProps } from "./common"
 import { DescriptionClamp } from '../common/DescriptionClamp';
@@ -28,7 +28,7 @@ export const Summary = ({ personalInfo, styles, setter, keyDown, isEditing, forE
                 />
                 ) : (
                 // <DescriptionClamp styles={styles} showClamp={!forExport}>
-                    <Markdown>{`${personalInfo?.summary}`}</Markdown>
+                    <SafeMarkdown>{`${personalInfo?.summary}`}</SafeMarkdown>
                 // </DescriptionClamp>
                 )}
             </div>

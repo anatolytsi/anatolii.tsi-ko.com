@@ -1,32 +1,28 @@
-import { MongoClient } from 'mongodb'
+import { Db, MongoClient } from 'mongodb';
+import { readRuntimeSecret } from '@/lib/runtime-secrets';
 
-const uri = process.env.MONGODB_URI!
-const options = {}
+type MongoCache = { promise: Promise<MongoClient> | null };
 
-let client: MongoClient;
-let clientPromise: Promise<MongoClient>;
+// Kept on globalThis so dev-mode HMR reuses one client; production has a single module instance anyway.
+const globalWithMongo = globalThis as typeof globalThis & { _mongoCache?: MongoCache };
+const cache: MongoCache = globalWithMongo._mongoCache ?? (globalWithMongo._mongoCache = { promise: null });
 
-if (!process.env.MONGODB_URI) {
-  throw new Error('Please add your Mongo URI to .env.local')
-}
+const connect = (): Promise<MongoClient> => {
+  // Read lazily so a missing secret fails the request (fail closed) instead of the build.
+  const client = new MongoClient(readRuntimeSecret('MONGODB_URI'), {
+    serverSelectionTimeoutMS: 5000,
+    maxPoolSize: 10,
+    appName: 'anatolii-site',
+  });
+  const promise = client.connect().catch(async (error) => {
+    // Do not keep a rejected promise forever: the next call retries the connection.
+    if (cache.promise === promise) cache.promise = null;
+    await client.close().catch(() => undefined);
+    throw error;
+  });
+  return promise;
+};
 
-if (process.env.NODE_ENV === 'development') {
-  let globalWithMongo = global as typeof globalThis & {
-    _mongoClientPromise: Promise<MongoClient>
-  }
-  // In development mode, use a global variable so that the value
-  // is preserved across module reloads caused by HMR (Hot Module Replacement).
-  if (!globalWithMongo._mongoClientPromise) {
-    client = new MongoClient(uri, options)
-    globalWithMongo._mongoClientPromise = client.connect()
-  }
-  clientPromise = globalWithMongo._mongoClientPromise
-} else {
-  // In production mode, it's best to not use a global variable.
-  client = new MongoClient(uri, options)
-  clientPromise = client.connect()
-}
+export const getMongoClient = (): Promise<MongoClient> => (cache.promise ??= connect());
 
-// Export a module-scoped MongoClient promise. By doing this in a
-// separate module, the client can be shared across functions.
-export default clientPromise
+export const getDb = async (): Promise<Db> => (await getMongoClient()).db(process.env.MONGODB_DB);

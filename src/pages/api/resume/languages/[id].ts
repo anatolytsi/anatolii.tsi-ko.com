@@ -1,15 +1,5 @@
-import nextConnect from 'next-connect';
-import middleware from '@/middleware/resume-database';
-import { attachDelete, attachGet, attachPost } from '@/utils/resume/api-helper';
+import { crudRecordRoute } from '@/utils/resume/api-helper';
 
-const handler = nextConnect();
+export const config = { api: { bodyParser: { sizeLimit: '64kb' } } };
 
-handler.use(middleware);
-
-const COLLECTION = 'languages';
-
-attachGet(handler, COLLECTION);
-attachPost(handler, COLLECTION);
-attachDelete(handler, COLLECTION);
-
-export default handler;
+export default crudRecordRoute('languages');

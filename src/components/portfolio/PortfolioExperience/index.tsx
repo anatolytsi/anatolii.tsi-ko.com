@@ -4,7 +4,7 @@ import '@fortawesome/fontawesome-svg-core/styles.css';
 
 import styles from './PortfolioExperience.module.scss';
 import { Dates, Description, EditButton, Header, HeaderLine, ICommonExperienceProps, IExperience, Place, Title, Topic } from "@/components/resume/Experience";
-import { compUpdate, uploadFile } from "@/components/resume/common/api-helpers";
+import { compCreate, compUpdate, uploadFile } from "@/components/resume/common/api-helpers";
 
 export interface IPortfolioExperience {
     _id?: string
@@ -72,7 +72,7 @@ export const PortfolioExperience = (props: IPortfolioExperienceProps) => {
       const body = new FormData();
       body.append('media', uploadedFile);
       uploadFile(COMPONENT, 'file', body, (response) => {
-        addPictureToGallery(response.data.data.url); 
+        addPictureToGallery(response.data.data.urls[0]);
         setUploadedFile(null)});
     }, [uploadedFile]);
 
@@ -106,7 +106,13 @@ export const PortfolioExperience = (props: IPortfolioExperienceProps) => {
         experience: portfolioExp.experience._id ?? '', 
         description: portfolioExp.description
     };
-      compUpdate(COMPONENT, URL_PATH, data, portfolioExp._id);
+      if (portfolioExp._id) {
+        compUpdate(COMPONENT, URL_PATH, data, portfolioExp._id);
+      } else {
+        compCreate(COMPONENT, URL_PATH, data, (response) => {
+          setPortfolioExp((current) => ({ ...current, _id: String(response.data._id) }));
+        });
+      }
     };
 
     return (

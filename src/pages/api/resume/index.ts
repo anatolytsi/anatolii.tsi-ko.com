@@ -1,107 +1,43 @@
-import nextConnect from 'next-connect';
-import middleware, { IDbApiRequest } from '@/middleware/resume-database';
-import { NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth';
-import { authOptions } from "@/pages/api/auth/[...nextauth]";
-import { Db } from 'mongodb';
+import { createRoute } from '@/lib/api/route';
+import { isAdminRequest } from '@/lib/admin-auth';
+import { getDb } from '@/lib/mongodb';
 
-const handler = nextConnect();
+const withoutId = <T extends { _id?: unknown }>(doc: T | null) => {
+  if (!doc) return doc;
+  const { _id, ...rest } = doc;
+  return rest;
+};
 
-handler.use(middleware);
+const COLLECTIONS = [
+  'resumeSections', 'jobExperience', 'education', 'internships', 'languages',
+  'certifications', 'projects', 'publications', 'hobbies',
+] as const;
 
-const dropCollection = async (db: Db, collection: string) => {
-    if ((await db.listCollections().toArray()).map(c => c.name).includes(collection)) {
-        await db.collection(collection).drop();
+export default createRoute('resume/export', {
+  GET: async (req, res) => {
+    if (!(await isAdminRequest(req, res))) return res.status(403).json({ error: 'Forbidden' });
+    const db = await getDb();
+    const personalInfo = await db.collection('personalInfo').findOne();
+    const skills = await db.collection('skills').findOne();
+    const lists: Record<string, unknown[]> = {};
+    for (const name of COLLECTIONS) {
+      lists[name] = (await db.collection(name).find({}).limit(500).toArray()).map(withoutId);
     }
-}
-
-handler.get(async (req: IDbApiRequest, res: NextApiResponse) => {
-    const session = await getServerSession(req, res, authOptions);
-    if (session?.user?.role === 'admin') {
-        try {
-            const personalInfo = await req.db.collection('personalInfo').findOne();
-            const skills = await req.db.collection('skills').findOne();
-    
-            const resumeSections = await req.db.collection('resumeSections').find({}).toArray();
-            const jobExperience = await req.db.collection('jobExperience').find({}).toArray();
-            const education = await req.db.collection('education').find({}).toArray();
-            const internships = await req.db.collection('internships').find({}).toArray();
-            const languages = await req.db.collection('languages').find({}).toArray();
-            const certifications = await req.db.collection('certifications').find({}).toArray();
-            const projects = await req.db.collection('projects').find({}).toArray();
-            const publications = await req.db.collection('publications').find({}).toArray();
-            const hobbies = await req.db.collection('hobbies').find({}).toArray();
-            
-            const resumeData = {
-                resumeSections,
-                personalInfo,
-                jobExperience,
-                education,
-                internships,
-                skills,
-                languages,
-                certifications,
-                projects,
-                publications,
-                hobbies
-            };
-
-            res.status(200).send(JSON.stringify(resumeData, undefined, 2).replaceAll(/"_id":[^,]+,\s+/g, ''));
-        } catch (e: any) {
-            res.status(500);
-            throw new Error(e).message;
-        }
-    } else {
-        res.status(403);
-    }
+    const { resumeSections, jobExperience, education, internships, languages, certifications, projects, publications, hobbies } = lists;
+    return res.status(200).json({
+      resumeSections,
+      personalInfo: withoutId(personalInfo),
+      jobExperience,
+      education,
+      internships,
+      skills: withoutId(skills),
+      languages,
+      certifications,
+      projects,
+      publications,
+      hobbies,
+    });
+  },
+  POST: (_req, res) =>
+    res.status(410).json({ error: 'Resume import is temporarily disabled while a validated, recoverable import workflow is being implemented.' }),
 });
-
-handler.post(async (req: IDbApiRequest, res: NextApiResponse) => {
-    const session = await getServerSession(req, res, authOptions);
-    let {
-        // query,
-        body
-    } = req;
-    if (session?.user?.role === 'admin') {
-        try {
-            let resume = JSON.parse(body);
-
-            if (!resume) {
-                res.status(400).end();
-                return;
-            }
-            await dropCollection(req.db, 'personalInfo');
-            await dropCollection(req.db, 'skills');
-            await dropCollection(req.db, 'resumeSections');
-            await dropCollection(req.db, 'jobExperience');
-            await dropCollection(req.db, 'education');
-            await dropCollection(req.db, 'internships');
-            await dropCollection(req.db, 'languages');
-            await dropCollection(req.db, 'certifications');
-            await dropCollection(req.db, 'projects');
-            await dropCollection(req.db, 'publications');
-            await dropCollection(req.db, 'hobbies');
-            await dropCollection(req.db, 'expPortfolios');
-
-            let db = req.dbClient.db(process.env.MONGODB_DB);
-            for (const property in resume) {
-                if (Array.isArray(resume[property])) {
-                    if (!resume[property].length) continue;
-                    await db.collection(property).insertMany(resume[property]);
-                } else if (typeof resume[property] === 'object') {
-                    await db.collection(property).insertOne(resume[property]);
-                }
-            }
-            res.status(200);
-        } catch (e: any) {
-            res.status(500);
-            console.error(e);
-            throw new Error(e).message;
-        }
-    } else {
-        res.status(403);
-    }
-    res.end();
-});
-
-export default handler;

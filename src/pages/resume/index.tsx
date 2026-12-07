@@ -17,18 +17,19 @@ import { PublicationsList, PublicationsSection } from '@/components/resume/Publi
 import { HobbiesList, HobbiesSection } from '@/components/resume/Hobbies';
 
 import styles from './resume.module.scss';
-import { getSession } from 'next-auth/react';
-import { NextPageContext } from 'next';
+import { getServerSession } from 'next-auth';
+import { GetServerSidePropsContext } from 'next';
 import Head from 'next/head';
-import clientPromise from '@/lib/mongodb';
-import PDFLayout from '@/components/resume/PdfLayout';
-import pdfHelper from '@/lib/pdfHelper';
+import { getDb } from '@/lib/mongodb';
 import axios from 'axios';
 import Router from 'next/router';
 import localFont from 'next/font/local';
 import { compUpdate } from '@/components/resume/common/api-helpers';
-import { API_URL, IMAGES_URL } from '@/pages/api/resume/file';
-import { createPagePreview } from '@/lib/pagePreviewCreator';
+import { getAuthOptions } from '@/lib/auth-options';
+import { loadResumeData } from '@/lib/resume-data';
+import { sendResumePdf } from '@/lib/resume-pdf';
+
+type ResumePageProps = IResumeProps & { unavailable?: boolean };
 
 interface IResumeSection {
   _id?: string
@@ -71,19 +72,6 @@ const RestButton = () => {
     };
   }, [isOpen]);
 
-  const importJson = (event: any) => {
-    const file = event.target?.files?.[0];
-    if (file) {
-      axios.post('/api/resume', file, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      }).then(() => {
-        Router.reload();
-      })
-    }
-  }
-
   const exportJson = () => {
     axios.get('/api/resume', {responseType: 'blob'})
       .then((response) => {
@@ -115,11 +103,8 @@ const RestButton = () => {
       <div className={isOpen ? `${styles.restPanel} ${styles.opened}` : styles.restPanel}
            ref={ref}>
         <p className={styles.restEl}>
-          <input type="file" onChange={importJson} id="resumeUpload" accept="application/JSON" style={{display: "none"}}/>
-          <label htmlFor="resumeUpload">
-            Import JSON
-          </label>
-          </p>
+          Import JSON (temporarily disabled)
+        </p>
         <p className={styles.restEl} onClick={exportJson}>
           Export JSON
         </p>
@@ -197,7 +182,14 @@ const PdfDownloadButtonSingle = () => {
   );
 }
 
-export default function Resume( props: IResumeProps ) {
+export default function Resume( props: ResumePageProps ) {
+  if (props.unavailable) {
+    return <p>The resume is temporarily unavailable. Please try again later.</p>;
+  }
+  return <ResumeView {...props} />;
+}
+
+function ResumeView( props: IResumeProps ) {
   let resumeListsMapping: IResumeComponentLists = {
     jobExperience: JobExperienceList,
     education: EduExperienceList,
@@ -405,178 +397,25 @@ export default function Resume( props: IResumeProps ) {
   );
 }
 
-export const getServerSideProps = async (context: NextPageContext, server: boolean = false) => {
+export const getServerSideProps = async (context: GetServerSidePropsContext) => {
   try {
-    console.log('Gettings resume');
-    const session = await getSession(context);
+    if (context.query.pdf === 'true') {
+      await sendResumePdf(context, context.query.singlePage === 'true');
+      return { props: {} as ResumePageProps };
+    }
+
+    const session = await getServerSession(context.req, context.res, getAuthOptions());
     const isAdmin = session?.user?.role === 'admin';
-    const client = await clientPromise;
-    const db = client.db(process.env.MONGODB_DB);
-    const collections = await db.listCollections().toArray();
-    const collectionNames = collections.map(c => c.name);
-    
-    const exportPDF = context.query.pdf === 'true';
-    const exportPreview = context.query.preview === 'true';
-    const singlePage = context.query.singlePage === 'true';
-    // const phoneAllow = context.query.phone === 'true';
-    const phoneAllow = false;
-    const isServer = !!context.req || server;
-
-    const exportAny = exportPDF || exportPreview;
-
-    if (!collectionNames.length) {
-      console.log('Nothing in database, restoring from fixtures');
-      await db.collection('personalInfo').insertOne(require('@/fixtures/personalInfo.json'));
-      await db.collection('skills').insertOne(require('@/fixtures/skills.json'));
-      await db.collection('resumeSections').insertMany(require('@/fixtures/resumeSections.json'));
-      await db.collection('jobExperience').insertMany(require('@/fixtures/jobExperience.json'));
-      await db.collection('education').insertMany(require('@/fixtures/education.json'));
-      await db.collection('internships').insertMany(require('@/fixtures/internships.json'));
-      await db.collection('languages').insertMany(require('@/fixtures/languages.json'));
-      await db.collection('certifications').insertMany(require('@/fixtures/certifications.json'));
-      await db.collection('projects').insertMany(require('@/fixtures/projects.json'));
-      await db.collection('publications').insertMany(require('@/fixtures/publications.json'));
-      await db.collection('hobbies').insertMany(require('@/fixtures/hobbies.json'));
-    }
-
-    let personalInfo = JSON.parse(JSON.stringify(await db.collection('personalInfo').findOne()));
-    const skills = JSON.parse(JSON.stringify(await db.collection('skills').findOne()));
-    
-    const resumeSectionsCur = db.collection('resumeSections').find({});
-    const jobExperienceCur = db.collection('jobExperience').find({});
-    const educationCur = db.collection('education').find({});
-    const internshipsCur = db.collection('internships').find({});
-    const languagesCur = db.collection('languages').find({});
-    const certificationsCur = db.collection('certifications').find({});
-    const projectsCur = db.collection('projects').find({});
-    const publicationsCur = db.collection('publications').find({});
-    const hobbiesCur = db.collection('hobbies').find({});
-    
-    let resumeSections;
-    let jobExperience;
-    let education;
-    let internships;
-    let languages;
-    let certifications;
-    let projects;
-    let publications;
-    let hobbies;
-
-    if ((!isAdmin && !phoneAllow) || exportPreview)
-    {
-      personalInfo['phone'] = '';
-    }
-
-    if (exportAny || !isAdmin) {
-      console.log('Preparing data to show');
-      resumeSections = JSON.parse(JSON.stringify(await resumeSectionsCur.filter({ isVisible: true }).toArray()))
-      jobExperience = JSON.parse(JSON.stringify(await jobExperienceCur.filter({ isVisible: true, startDate: { $lt: (new Date()).getTime() } }).toArray()))
-      education = JSON.parse(JSON.stringify(await educationCur.filter({ isVisible: true, startDate: { $lt: (new Date()).getTime() } }).toArray()))
-      internships = JSON.parse(JSON.stringify(await internshipsCur.filter({ isVisible: true, startDate: { $lt: (new Date()).getTime() } }).toArray()))
-      languages = JSON.parse(JSON.stringify(await languagesCur.filter({ isVisible: true }).toArray()))
-      certifications = JSON.parse(JSON.stringify(await certificationsCur.filter({ isVisible: true }).toArray()))
-      projects = JSON.parse(JSON.stringify(await projectsCur.filter({ isVisible: true, startDate: { $lt: (new Date()).getTime() } }).toArray()))
-      publications = JSON.parse(JSON.stringify(await publicationsCur.filter({ isVisible: true }).toArray()))
-      hobbies = JSON.parse(JSON.stringify(await hobbiesCur.filter({ isVisible: true }).toArray()))
-    } else {
-      console.log('Preparing data to show admin');
-      resumeSections = JSON.parse(JSON.stringify(await resumeSectionsCur.toArray()))
-      jobExperience = JSON.parse(JSON.stringify(await jobExperienceCur.toArray()))
-      education = JSON.parse(JSON.stringify(await educationCur.toArray()))
-      internships = JSON.parse(JSON.stringify(await internshipsCur.toArray()))
-      languages = JSON.parse(JSON.stringify(await languagesCur.toArray()))
-      certifications = JSON.parse(JSON.stringify(await certificationsCur.toArray()))
-      projects = JSON.parse(JSON.stringify(await projectsCur.toArray()))
-      publications = JSON.parse(JSON.stringify(await publicationsCur.toArray()))
-      hobbies = JSON.parse(JSON.stringify(await hobbiesCur.toArray()))
-    }
-
-    // if (singlePage) {
-    //   resumeSections = resumeSections.filter((el: any) => el.name !== 'certifications');
-    // }
-
-    const props: IResumeProps = {
-      shortVersion: singlePage,
-      forExport: false,
-      isAdmin,
-      resumeSections,
-      personalInfo,
-      jobExperience,
-      education,
-      internships,
-      skills,
-      languages,
-      certifications,
-      projects,
-      publications,
-      hobbies
-    }
-
-    if (isServer && exportPDF) {
-        console.log('Preparing to export resume');
-        props.forExport = true;
-        props.isAdmin = false;
-        const buffer = await pdfHelper.componentToPDFBuffer(
-            <PDFLayout>
-                <Resume {...props}/>
-            </PDFLayout>,
-            API_URL,
-            IMAGES_URL,
-            'Resume',
-            singlePage
-        );
-
-        let prefix = singlePage ? 'SinglePage_' : '';
-        // with this header, your browser will prompt you to download the file
-        // without this header, your browse will open the pdf directly
-        context.res!.setHeader('Content-disposition', `attachment; filename="${(new Date()).toISOString().slice(0, 10).replaceAll('-', '')}_${prefix}Tsirkunenko_CV.pdf"`);
-        
-        // set content type
-        context.res!.setHeader('Content-Type', 'application/pdf');
-  
-        // output the pdf buffer. once res.end is triggered, it won't trigger the render method
-        context.res!.end(buffer);
-    }
-
-    if (isServer && exportPreview) {
-      console.log('Preparing to export preview');
-      props.forExport = true;
-      props.isAdmin = false;
-      let previewUrl = DEFAULT_PREVIEW_URL;
-      try {
-        previewUrl = await createPagePreview(<PDFLayout><Resume {...props}/></PDFLayout>, 
-                                             API_URL,
-                                             IMAGES_URL,
-                                             'Resume');
-      } catch (e) {
-        console.log(e);
-      }
-
-      context.res!.setHeader('Content-Type', 'text/plain');
-      context.res!.end(previewUrl)
-    }
-  
-    return {props};
+    const db = await getDb();
+    const props = await loadResumeData(db, { audience: isAdmin ? 'admin' : 'public' });
+    props.shortVersion = context.query.singlePage === 'true';
+    props.forExport = false;
+    props.isAdmin = isAdmin;
+    if (isAdmin) context.res.setHeader('Cache-Control', 'private, no-store');
+    return { props: props as ResumePageProps };
   } catch (e) {
     console.error(e);
+    context.res.statusCode = 503;
+    return { props: { unavailable: true } as ResumePageProps };
   }
-  console.log('Due to error, no data was prepared');
-  return {
-    props: {
-      shortVersion: false,
-      forExport: false,
-      isAdmin: false,
-      resumeSections: require('@/fixtures/resumeSections.json'),
-      personalInfo: require('@/fixtures/personalInfo.json'),
-      jobExperience: require('@/fixtures/jobExperience.json'),
-      education: require('@/fixtures/education.json'),
-      internships: require('@/fixtures/internships.json'),
-      skills: require('@/fixtures/skills.json'),
-      languages: require('@/fixtures/languages.json'),
-      certifications: require('@/fixtures/certifications.json'),
-      projects: require('@/fixtures/projects.json'),
-      publications: require('@/fixtures/publications.json'),
-      hobbies: require('@/fixtures/hobbies.json')
-    }
-  };
 }

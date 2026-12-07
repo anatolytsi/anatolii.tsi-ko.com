@@ -1,14 +1,14 @@
 import Head from 'next/head'
 import { Inter } from 'next/font/google'
 import styles from '@/styles/Home.module.scss'
-import { NextPageContext } from 'next'
-import clientPromise from '@/lib/mongodb'
-import { DEFAULT_PREVIEW_URL as DEFAULT_RESUME_PREVIEW_URL, getServerSideProps as getResumeServerSideProps } from './resume'
-import { DEFAULT_PREVIEW_URL as DEFAULT_PORTFOLIO_PREVIEW_URL, getServerSideProps as getPortfolioServerSideProps } from './portfolio'
+import { DEFAULT_PREVIEW_URL as DEFAULT_RESUME_PREVIEW_URL } from './resume'
+import { DEFAULT_PREVIEW_URL as DEFAULT_PORTFOLIO_PREVIEW_URL } from './portfolio'
 import '@fortawesome/fontawesome-svg-core/styles.css';
 import Link from 'next/link'
 import { PHASE_PRODUCTION_BUILD } from 'next/dist/shared/lib/constants'
 import { useState } from 'react'
+import { getExport } from '@/lib/export-service'
+import { renderResumePreview, renderPortfolioPreview } from '@/lib/page-exports'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -88,24 +88,20 @@ export async function getStaticProps() {
       props: {
         resumePreviewUrl: DEFAULT_RESUME_PREVIEW_URL,
         portfolioPreviewUrl: DEFAULT_PORTFOLIO_PREVIEW_URL,
-      }
+      },
+      revalidate: 600,
     }
   }
-  let tempPreviewUrl = '';
-  let context: NextPageContext | any = {
-    query: {preview: 'true'},
-    res: {
-      setHeader: () => {},
-      end: (data: any) => {
-        tempPreviewUrl = data
-      }
+  const preview = async (key: 'preview:resume' | 'preview:portfolio', render: () => Promise<string>, fallback: string) => {
+    try {
+      return String(await getExport(key, render));
+    } catch (error) {
+      console.error('Preview generation failed', error);
+      return fallback;
     }
-  }
-  
-  await getResumeServerSideProps(context, true)
-  let resumePreviewUrl = tempPreviewUrl;
-  await getPortfolioServerSideProps(context, true)
-  let portfolioPreviewUrl = tempPreviewUrl;
+  };
+  const resumePreviewUrl = await preview('preview:resume', renderResumePreview, DEFAULT_RESUME_PREVIEW_URL);
+  const portfolioPreviewUrl = await preview('preview:portfolio', renderPortfolioPreview, DEFAULT_PORTFOLIO_PREVIEW_URL);
 
   return {
     props: {
