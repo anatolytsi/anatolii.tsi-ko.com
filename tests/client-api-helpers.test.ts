@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const axiosMock = vi.hoisted(() => Object.assign(vi.fn(), { post: vi.fn() }));
 vi.mock('axios', () => ({ default: axiosMock }));
 
-import { compCreate, compDelete, compUpdate, uploadFile } from '@/components/resume/common/api-helpers';
+import { compCreate, compDelete, compUpdate, resetApiErrorAlerts, uploadFile } from '@/components/resume/common/api-helpers';
 
 const httpError = (status: number, error: string) => Object.assign(new Error(`HTTP ${status}`), { response: { status, data: { error } } });
 
@@ -13,6 +13,7 @@ describe('client API helpers', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetApiErrorAlerts();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal('window', { alert });
     process.on('unhandledRejection', unhandled);
@@ -54,6 +55,19 @@ describe('client API helpers', () => {
     const callback = vi.fn();
     await compCreate('resume', 'languages', {}, callback);
     expect(callback).toHaveBeenCalledTimes(1);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('shows one alert when several saves fail together', async () => {
+    axiosMock.mockRejectedValue(new Error('Network Error'));
+    await Promise.all([1, 2, 3].map((id) => compUpdate('resume', 'languages', {}, id)));
+    expect(alert).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a failing success callback as a failed save', async () => {
+    axiosMock.mockResolvedValue({ status: 200, data: {} });
+    const result = compUpdate('resume', 'languages', {}, 'id', () => { throw new Error('callback bug'); });
+    await expect(result).rejects.toThrow('callback bug');
     expect(alert).not.toHaveBeenCalled();
   });
 });
