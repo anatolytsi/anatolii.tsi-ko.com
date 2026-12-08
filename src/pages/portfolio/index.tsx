@@ -9,11 +9,8 @@ import axios from "axios";
 
 import styles from './portfolio.module.scss';
 import { IPortfolioExperience, PortfolioExperience } from "@/components/portfolio/PortfolioExperience";
-import { allowRequestWithinLimit } from "@/lib/request-rate-limit";
 import { getAuthOptions } from "@/lib/auth-options";
 import { loadPortfolioData } from "@/lib/portfolio-data";
-import { renderPortfolioPdf } from "@/lib/page-exports";
-import { ExportBusyError, ExportKey, getExport, isExportCached } from "@/lib/export-service";
 
 interface IPortfolioProps {
     forExport: boolean
@@ -90,7 +87,7 @@ const PdfDownloadButtonSingle = () => {
 
   return (
     <a
-      href="/portfolio?pdf=true"
+      href="/portfolio.pdf"
       target="_blank"
       rel="noopener noreferrer"
     >
@@ -215,33 +212,6 @@ function PortfolioView( props: IPortfolioProps ) {
 
 export const getServerSideProps = async (context: GetServerSidePropsContext) => {
     try {
-        if (context.query.pdf === 'true') {
-            const key: ExportKey = 'portfolio:full';
-            if (!isExportCached(key) &&
-                (!allowRequestWithinLimit(context.req, 'public-export-minute', 3, 60_000) ||
-                 !allowRequestWithinLimit(context.req, 'public-export-hour', 15, 60 * 60_000))) {
-                context.res.setHeader('Retry-After', '60');
-                context.res.statusCode = 429;
-                context.res.end('Too many exports; try again later.');
-                return { props: {} as PortfolioPageProps };
-            }
-            try {
-                const buffer = await getExport(key, renderPortfolioPdf);
-                context.res.setHeader('Content-Type', 'application/pdf');
-                context.res.setHeader('Content-Disposition', `attachment; filename="${(new Date()).toISOString().slice(0, 10).replaceAll('-', '')}_Tsirkunenko_Portfolio.pdf"`);
-                context.res.setHeader('Cache-Control', 'public, max-age=300');
-                context.res.setHeader('X-Content-Type-Options', 'nosniff');
-                context.res.end(buffer);
-            } catch (error) {
-                if (!(error instanceof ExportBusyError)) throw error;
-                context.res.statusCode = 503;
-                context.res.setHeader('Retry-After', '30');
-                context.res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-                context.res.end('PDF export is busy; try again shortly.');
-            }
-            return { props: {} as PortfolioPageProps };
-        }
-
         const session = await getServerSession(context.req, context.res, getAuthOptions());
         const isAdmin = session?.user?.role === 'admin';
         const db = await getDb();

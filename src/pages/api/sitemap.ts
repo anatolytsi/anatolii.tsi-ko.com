@@ -26,7 +26,7 @@ export default function handler(
         <priority>1</priority>
       </url>
       <url>
-        <loc>https://anatolii.tsi-ko.com/resume?pdf=true</loc>
+        <loc>https://anatolii.tsi-ko.com/resume.pdf</loc>
         <lastmod>${new Date().toISOString()}</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.9</priority>

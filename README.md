@@ -3,8 +3,8 @@
 A personal website with a résumé and a portfolio, edited in place through a built-in admin mode and exportable as
 styled PDFs.
 
-- **Public pages:** home (`/`), résumé (`/resume`) and portfolio (`/portfolio`). Add `?pdf=true` for a PDF
-  download, and `?pdf=true&singlePage=true` for the short one-page résumé.
+- **Public pages:** home (`/`), résumé (`/resume`) and portfolio (`/portfolio`). PDF downloads are at
+  `/resume.pdf`, `/resume-single-page.pdf` and `/portfolio.pdf` (the old `?pdf=true` URLs redirect there).
 - **Admin mode:** log in at `/account/login` to edit sections, records and images directly on the pages.
 - **PDF export:** headless Chromium renders a JavaScript-free copy of the page. Exports are cached and rebuilt after
   every edit. Visitors get the public version; a logged-in admin's résumé PDF also includes the phone number.
