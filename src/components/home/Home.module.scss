@@ -1,0 +1,56 @@
+// Home intro (reviews/ui-design.md §4; reference reviews/v7/v7.css "home"). It sits on the CV sheet, whose
+// reset and tokens apply; selectors here are two classes deep so they win over that reset.
+
+// Photo left, on the same edge as the CV text; greeting, title, lede and links right.
+.intro {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  column-gap: 28px;
+  align-items: start;
+  h1 { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.005em; }
+  .it { grid-column: 2; grid-row: 1; }
+  .ttl { margin-top: 4px; }
+  .lede { font-size: 17px; line-height: 1.5; margin-top: 12px; }
+  .links { margin-top: 14px; }
+  .photo { grid-column: 1; grid-row: 1; width: 152px; height: 152px; object-fit: cover; }
+}
+
+.wk.wk { margin-top: 28px; }
+.wk .work {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 32px;
+  padding-top: 10px;
+  h3 { display: flex; align-items: center; gap: 8px; font-size: var(--f-title); font-weight: 700; }
+  h3 svg { width: 16px; height: 16px; color: var(--accent); }
+  p { margin-top: 3px; }
+}
+
+// "Curriculum vitae" + downloads, between the intro and the CV.
+.cvhead {
+  margin-top: 30px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  h2 { font-size: var(--f-title); font-weight: 700; }
+}
+
+@media screen and (max-width: 760px) {
+  // Photo beside the greeting and title, like the CV header; lede and links full width.
+  .intro {
+    grid-template-columns: 80px minmax(0, 1fr);
+    column-gap: 14px;
+    h1 { grid-column: 2; grid-row: 1; align-self: end; font-size: 30px; }
+    .it { display: contents; }
+    .ttl { grid-column: 2; grid-row: 2; }
+    .photo { grid-column: 1; grid-row: 1 / 3; width: 80px; height: 80px; }
+    .lede, .links { grid-column: 1 / -1; }
+    .lede { font-size: 16px; }
+  }
+  .wk .work { display: block; }
+  .wk .work li + li { margin-top: 12px; }
+  .cvhead { flex-wrap: wrap; }
+}

@@ -9,7 +9,7 @@ import { SafeMarkdown, safeLink } from '@/components/common/SafeMarkdown';
 import type { IResumeProps } from '@/components/resume/common';
 import type { IExperience } from '@/components/resume/Experience/common';
 import {
-  SEP, NBSP, dateRange, duration, groupCertifications, monthYear, skillRows, stackItems, yearRange,
+  SEP, NBSP, dateRange, duration, groupCertifications, limitBullets, monthYear, skillRows, stackItems, yearRange,
 } from '@/lib/cv-format';
 import { imageSrcSet } from '@/lib/image-variants';
 
@@ -124,7 +124,8 @@ const gradeLine = (grade?: string) => {
   return /^grade\b/i.test(value) ? value : `Grade${NBSP}${value}`;
 };
 
-function Education({ items }: { items: (IExperience & { grade?: string })[] }) {
+/** bullets(i): how many list items the i-th entry (newest first) keeps; all when not given. */
+function Education({ items, bullets }: { items: (IExperience & { grade?: string })[]; bullets?: (i: number) => number }) {
   return (
     <>
       {byRecency(items).map((edu, i) => (
@@ -136,7 +137,7 @@ function Education({ items }: { items: (IExperience & { grade?: string })[] }) {
           stack={edu.stack}
           body={<>
             {edu.topic?.trim() && <p className={s.txt}>Thesis: {edu.topic.trim()}</p>}
-            <Body markdown={edu.description} />
+            <Body markdown={bullets && edu.description ? limitBullets(edu.description, bullets(i)) : edu.description} />
           </>}
         />
       ))}
@@ -216,9 +217,10 @@ function CertRow({ cert, withIssuer }: { cert: Cert; withIssuer: boolean }) {
     <li>
       <span>
         <span className={s.ct}><A href={cert.credentialLink} quiet>{cert.title}</A></span>
-        {withIssuer && cert.issuer && <span className={s.meta}>{SEP}{cert.issuer}</span>}
+        {withIssuer && cert.issuer && <span className={s.meta}><span className={s.sp}>{SEP}</span>{cert.issuer}</span>}
       </span>
-      <span className={s.tm}>{monthYear(cert.date)}</span>
+      {/* the comma shows where the side column puts the date after the issuer: "Coursera, Oct 2023" */}
+      <span className={s.tm}>{withIssuer && cert.issuer && <span className={s.cm}>, </span>}{monthYear(cert.date)}</span>
     </li>
   );
 }
@@ -290,7 +292,18 @@ function Header({ info }: { info: IResumeProps['personalInfo'] }) {
   );
 }
 
-export function CvSheet({ data, now }: { data: IResumeProps; now: number }) {
+/** Sections the one-page layout puts in the side column: Skills above, the rest below. */
+const SIDE_TOP = new Set(['skills']);
+const SIDE_REST = new Set(['certifications', 'publications', 'hobbies']);
+
+/**
+ * full: the CV page. onePage: the home page (reviews/ui-design.md §4): no header band (the intro above says who),
+ * two columns, main | side, with Skills first in the DOM (first on mobile and in the text layer), shorter Education.
+ */
+export function CvSheet({ data, now, variant = 'full', intro }: {
+  data: IResumeProps; now: number; variant?: 'full' | 'onePage'; intro?: ReactNode;
+}) {
+  const onePage = variant === 'onePage';
   const sections = [...((data.resumeSections ?? []) as Section[])]
     .filter((section) => section.isVisible)
     .sort((a, b) => b.order - a.order);
@@ -315,7 +328,8 @@ export function CvSheet({ data, now }: { data: IResumeProps; now: number }) {
       }
       case 'education': {
         const items = started(data.education);
-        return items.length ? <CvSection icon={faGraduationCap} title="Education"><Education items={items} /></CvSection> : null;
+        const bullets = onePage ? (i: number) => (i === 0 ? 2 : 1) : undefined;
+        return items.length ? <CvSection icon={faGraduationCap} title="Education"><Education items={items} bullets={bullets} /></CvSection> : null;
       }
       case 'projects': {
         const items = started(data.projects);
@@ -342,10 +356,26 @@ export function CvSheet({ data, now }: { data: IResumeProps; now: number }) {
     }
   };
 
+  const list = (names: { name: string }[]) =>
+    names.map((section) => <Fragment key={section.name}>{render(section.name)}</Fragment>);
+
+  if (!onePage) {
+    return (
+      <div className={s.sheet}>
+        {intro}
+        <Header info={data.personalInfo} />
+        {list(sections)}
+      </div>
+    );
+  }
   return (
-    <div className={s.sheet}>
-      <Header info={data.personalInfo} />
-      {sections.map((section) => <Fragment key={section.name}>{render(section.name)}</Fragment>)}
+    <div className={`${s.sheet} ${s.onep}`}>
+      {intro}
+      <div className={s.cols}>
+        <div className={`${s.side} ${s.sk}`}>{list(sections.filter((x) => SIDE_TOP.has(x.name)))}</div>
+        <div className={s.main}>{list(sections.filter((x) => !SIDE_TOP.has(x.name) && !SIDE_REST.has(x.name)))}</div>
+        <div className={`${s.side} ${s.rest}`}>{list(sections.filter((x) => SIDE_REST.has(x.name)))}</div>
+      </div>
     </div>
   );
 }
@@ -355,10 +385,16 @@ export function CvTop() {
   return (
     <div className={s.cvtop}>
       <p className={s.pt}>Curriculum vitae</p>
-      <p className={s.lnk}>
-        <a href="/resume.pdf"><Icon icon={faDownload} className={s.i} />Full CV</a>
-        <a href="/resume-single-page.pdf"><Icon icon={faDownload} className={s.i} />One-page CV</a>
-      </p>
+      <PdfLinks />
     </div>
+  );
+}
+
+export function PdfLinks() {
+  return (
+    <p className={s.lnk}>
+      <a href="/resume.pdf"><Icon icon={faDownload} className={s.i} />Full CV</a>
+      <a href="/resume-single-page.pdf"><Icon icon={faDownload} className={s.i} />One-page CV</a>
+    </p>
   );
 }
