@@ -66,7 +66,14 @@
   > .tools { float: right; margin: 2px -4px 0 8px; position: relative; z-index: 1; }
 }
 .entry + .entry { border-top: 1px solid var(--rule); } // the sheet's hairline (each entry is wrapped, so :last-child no longer tells)
-.dim > :not(.tools):not(.cf):not(.etag) { opacity: .55; }
+.dim:not(.block) > :not(.tools):not(.cf):not(.etag) { opacity: .55; }
+// Portfolio: the tools sit in the project heading; dim everything else.
+.block.dim > :not(.etag):not(.cf) > :not(h2), .block.dim > :not(.etag):not(.cf) > h2 > :not(.tools) { opacity: .55; }
+// The editor's sheet appears in place of the one that already faded in: no second fade.
+.still > * { animation: none !important; }
+// A portfolio project: the tools sit in its heading (after the years), the block itself has no tint.
+.block { position: relative; }
+.inHeading { margin-left: 8px; }
 .etag {
   display: inline-block;
   margin: 4px 6px 0 0;

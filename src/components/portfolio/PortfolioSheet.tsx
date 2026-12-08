@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import { Icon } from '@/components/common/Icon';
 import {
@@ -34,7 +34,8 @@ const anchor = (item: IPortfolioExperience, i: number) => `p-${item.experience._
 const years = (item: IPortfolioExperience) =>
   item.experience.startDate ? yearRange(item.experience.startDate, item.experience.endDate) : null;
 
-function Project({ item, id }: { item: IPortfolioExperience; id: string }) {
+/** `tools`: the admin editor's buttons, at the right end of the heading. */
+export function Project({ item, id, tools }: { item: IPortfolioExperience; id: string; tools?: ReactNode }) {
   const exp = item.experience;
   const { figure, text } = splitFigure(item.description);
   const src = figure && safeImage(figure.src);
@@ -56,7 +57,8 @@ function Project({ item, id }: { item: IPortfolioExperience; id: string }) {
       <h2>
         <Icon icon={ICONS[item.kind ?? 'project']} className={cv.i} />
         <span>{exp.title}</span>
-        {when && <span className={p.tm}>{when}</span>}
+        {(when || tools) && <span className={p.tm}>{when}</span>}
+        {tools}
       </h2>
       {kind}
       <Stack stack={exp.stack} />

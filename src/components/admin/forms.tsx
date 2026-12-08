@@ -203,7 +203,7 @@ export function HeaderForm({ record, handle, onDone, onCancel }: {
     try {
       set('photoSrc', await uploadImage(file));
     } catch (error) {
-      setErrors((current) => ({ ...current, photo: `Upload failed: ${(error as Error).message}. Try a JPEG, PNG or WebP.` }));
+      setErrors((current) => ({ ...current, photo: `Upload failed: ${(error as Error).message}. Try a JPEG, PNG, WebP or GIF.` }));
     } finally {
       setUploading(false);
     }
@@ -410,6 +410,79 @@ export function HobbiesForm({ hobbies, handle, onDone, onCancel }: {
     <div ref={root}>
       <Shell label="Editing: interests" handle={handle} commit={commit} onCancel={onCancel}>
         <div className={s.fl}><RowsEditor rows={rows} onChange={setRows} noun="Interest" errors={errors} /></div>
+      </Shell>
+    </div>
+  );
+}
+
+// ---- Portfolio write-up ----
+
+/** A project's write-up: Markdown, with images uploaded and inserted at the cursor. */
+export function WriteupForm({ experienceId, title, description, handle, onDone, onCancel }: {
+  experienceId: string; title: string; description: string; handle: Ref<FormHandle>;
+  onDone: (description: string) => void; onCancel: () => void;
+}) {
+  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [text, setText] = useState(description);
+  const [error, setError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [note, setNote] = useState('');
+
+  const insertImage = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    setError('');
+    setNote('Uploading…');
+    try {
+      const url = await uploadImage(file, 'portfolio');
+      const el = area.current;
+      const at = el ? el.selectionStart : text.length;
+      const placeholder = 'Describe the image';
+      const snippet = `\n\n![${placeholder}](${url})\n\n`;
+      setText((current) => current.slice(0, at) + snippet + current.slice(at));
+      setNote('Image inserted: describe it inside the [ ].');
+      // Select the placeholder, so typing replaces it.
+      requestAnimationFrame(() => {
+        const start = at + 4;
+        el?.focus();
+        el?.setSelectionRange(start, start + placeholder.length);
+      });
+    } catch (e) {
+      setNote('');
+      setError(`Upload failed: ${(e as Error).message}. Try a JPEG, PNG, WebP or GIF.`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const commit = () => {
+    if (uploading) { setError('Wait for the image upload to finish.'); return false; }
+    const value = text.replace(/\s+$/, '');
+    if (!validateRecord('expPortfolios', { experience: experienceId, description: value })) {
+      setError("This can't be saved: the text is too long or has characters that are not allowed.");
+      focusFirstError(root.current);
+      return false;
+    }
+    onDone(value);
+    return true;
+  };
+
+  return (
+    <div ref={root}>
+      <Shell label={`Write-up: ${title}`} handle={handle} commit={commit} onCancel={onCancel} busy={uploading}>
+        <Field id={`${id}-md`} label="Write-up" wide error={error}
+               hint="Markdown. The first image is shown beside the text; write what it shows inside the [ ]">
+          <textarea id={`${id}-md`} ref={area} rows={12} value={text} onChange={(e) => setText(e.target.value)}
+                    {...invalid(`${id}-md`, error)} />
+        </Field>
+        <div className={`${s.photoRow} ${s.fl}`}>
+          <input id={`${id}-img`} className={s.file} type="file" accept="image/jpeg,image/png,image/webp,image/gif"
+                 disabled={uploading} onChange={(e) => { void insertImage(e.target.files?.[0]); e.target.value = ''; }} />
+          <label htmlFor={`${id}-img`} className={s.btn}>Insert image</label>
+          <span className={s.hint} role="status">{note}</span>
+        </div>
       </Shell>
     </div>
   );

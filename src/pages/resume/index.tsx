@@ -83,7 +83,8 @@ function ResumeView( props: ResumePageProps ) {
       <>
         {head}
         {props.isAdmin && <AdminCv data={props} now={now} editing={editing} setEditing={setEditing} />}
-        {!editing && <><CvTop /><CvSheet data={props} now={now} /></>}
+        {/* Kept mounted while editing: back in view mode the sheet does not fade in a second time. */}
+        <div hidden={editing}><CvTop /><CvSheet data={props} now={now} /></div>
       </>
     );
   }
