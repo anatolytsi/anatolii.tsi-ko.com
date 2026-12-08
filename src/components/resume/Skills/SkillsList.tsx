@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useSaveOnEditModeToggle } from '../common/useSaveOnEditModeToggle';
 import { ISkillsListProps,  ISimpleSkills } from "./Skill";
 import { faLaptopCode } from "@/components/common/icons";
 
@@ -28,11 +29,7 @@ export const SkillsList = ({ data, editModeEnabled, sectionVisible, shortVersion
         compUpdate('resume', 'skills', skills, skills._id, () => setSkills(skills));
     };
 
-    useEffect(() => {
-        if (isEditing) {
-            handleSave();
-        }
-    }, [editModeEnabled]);
+    useSaveOnEditModeToggle(editModeEnabled, isEditing, handleSave);
 
     return (
         <div className={`${styles.skillsList} ${sectionVisible ? '' : styles.sectionHidden} ${shortVersion ? styles.singlePage : ''}`}>

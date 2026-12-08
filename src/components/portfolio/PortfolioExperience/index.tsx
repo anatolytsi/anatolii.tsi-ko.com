@@ -1,9 +1,10 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import styles from './PortfolioExperience.module.scss';
 import { Dates, Description, EditButton, Header, HeaderLine, ICommonExperienceProps, IExperience, Place, Title, Topic } from "@/components/resume/Experience";
 import { compCreate, compUpdate, uploadFile } from "@/components/resume/common/api-helpers";
+import { useSaveOnEditModeToggle } from '@/components/resume/common/useSaveOnEditModeToggle';
 
 export interface IPortfolioExperience {
     _id?: string
@@ -61,25 +62,6 @@ export const PortfolioExperience = (props: IPortfolioExperienceProps) => {
     const [isEditing, setIsEditing] = useState<boolean>(false);
     const [compUpdated, setCompUpdated] = useState<boolean>(false);
     const [galleryOpen, setGalleryOpen] = useState<boolean>(false);
-    const [uploadedFile, setUploadedFile] = useState(null);
-
-
-    useEffect(() => {
-      if (!uploadedFile) {
-        return;
-      }
-      const body = new FormData();
-      body.append('media', uploadedFile);
-      uploadFile(COMPONENT, 'file', body, (response) => {
-        addPictureToGallery(response.data.data.urls[0]);
-        setUploadedFile(null)});
-    }, [uploadedFile]);
-
-    useEffect(() => {
-        if (isEditing || compUpdated) {
-            handleSave();
-        }
-    }, [expProps.editModeEnabled]);
 
     const handlePhotoUpload = (event: any) => {
         if (event.target.files.length > 0) {
@@ -88,8 +70,9 @@ export const PortfolioExperience = (props: IPortfolioExperienceProps) => {
                 alert("Please select a valid image");
                 return;
             }
-            const filePreviewUrl = URL.createObjectURL(loadedFile);
-            setUploadedFile(loadedFile);
+            const body = new FormData();
+            body.append('media', loadedFile);
+            uploadFile(COMPONENT, 'file', body, (response) => addPictureToGallery(response.data.data.urls[0]));
         }
     };
 
@@ -101,6 +84,7 @@ export const PortfolioExperience = (props: IPortfolioExperienceProps) => {
     const handleSave = () => {
       setGalleryOpen(false);
       setIsEditing(false);
+      setCompUpdated(false);
       let data: IPortfolioExperienceData = {
         experience: portfolioExp.experience._id ?? '', 
         description: portfolioExp.description
@@ -113,6 +97,8 @@ export const PortfolioExperience = (props: IPortfolioExperienceProps) => {
         });
       }
     };
+
+    useSaveOnEditModeToggle(!!editModeEnabled, isEditing || compUpdated, handleSave);
 
     return (
         <div className={`${styles.portfolioExperience} ${forExport ? styles.exportPdf : ''}`} key={key}>

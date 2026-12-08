@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useSaveOnEditModeToggle } from '../common/useSaveOnEditModeToggle';
 
 import { Content, Date, EditableContent, Header, HeaderLine, Title, Conference, handleExpKeyDown } from '../Experience';
 import styles from './Publication.module.scss';
@@ -36,19 +37,18 @@ export function Publication({ publication,
     setcompUpdated(true);
   }
 
-  const handleSave = () => {
+  const saveValue = (next: typeof experience) => {
     setIsEditing(false);
-    onUpdate(experience)
+    setcompUpdated(false);
+    onUpdate(next);
   };
 
-  useEffect(() => {
-      if (isEditing || compUpdated) {
-          handleSave();
-      }
-  }, [editModeEnabled]);
+  const handleSave = () => saveValue(experience);
+
+  useSaveOnEditModeToggle(editModeEnabled, isEditing || compUpdated, handleSave);
 
   const handleKeyDown = (event: any) => {
-    handleExpKeyDown(event, isEditing, experience, setExperience, handleSave)
+    handleExpKeyDown(event, isEditing, experience, setExperience, saveValue)
   };
 
   const expProps: ICommonExperienceProps = {

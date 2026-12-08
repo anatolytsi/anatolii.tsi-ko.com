@@ -1,5 +1,6 @@
 import dynamic from 'next/dynamic';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useSaveOnEditModeToggle } from '../common/useSaveOnEditModeToggle';
 import styles from './PersonalInfo.module.scss';
 import { compUpdate } from '../common/api-helpers';
 import { IPersonalInfo, IPersonalInfoCommonProps } from './common';
@@ -28,16 +29,14 @@ export function PersonalInfo({ data, editModeEnabled, forExport=false, singlePag
     setIsEditing(true);
   };
 
-  const handleSave = () => {
+  const saveValue = (next: IPersonalInfo) => {
     setIsEditing(false);
-    compUpdate('resume', 'personalInfo', personalInfo, personalInfo._id, (response) => setPersonalInfo(personalInfo));
+    compUpdate('resume', 'personalInfo', next, next._id);
   };
 
-  useEffect(() => {
-      if (isEditing) {
-          handleSave();
-      }
-  }, [editModeEnabled]);
+  const handleSave = () => saveValue(personalInfo);
+
+  useSaveOnEditModeToggle(editModeEnabled, isEditing, handleSave);
 
   const handleKeyDown = (event: any) => {
     if (isEditing) {
@@ -45,8 +44,9 @@ export function PersonalInfo({ data, editModeEnabled, forExport=false, singlePag
       if((event.ctrlKey || event.metaKey) && charCode === 's') {
         event.preventDefault();
         if (event.target.id && event.target.innerText && event.target.id in personalInfo) {
-          setPersonalInfo({...personalInfo, [`${event.target.id}`]: event.target.innerText});
-          handleSave();
+          const next = {...personalInfo, [`${event.target.id}`]: event.target.innerText};
+          setPersonalInfo(next);
+          saveValue(next);
         }
       }
     }

@@ -8,7 +8,7 @@ export const ExpIssuer = ({ styles,
                            keyDown,
                            exp,
                            isEditing=false }: ICommonExperienceProps) => {
-    let issuer: JSX.Element;
+    let issuer: React.JSX.Element;
     if (isEditing) {
       issuer = (
         <>

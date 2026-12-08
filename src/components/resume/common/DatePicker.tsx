@@ -1,7 +1,7 @@
 import { getMonth, getYear } from 'date-fns';
 import { range } from 'lodash';
 import ReactDatePicker, { ReactDatePickerCustomHeaderProps } from 'react-datepicker';
-import { ReactDatePickerProps } from 'react-datepicker';
+import type { DatePickerProps } from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 
 const DatePickerHeader = ({ date,
@@ -68,7 +68,7 @@ const DatePickerHeader = ({ date,
     );
 }
 
-export const DatePicker = (props: ReactDatePickerProps) => {
+export const DatePicker = (props: DatePickerProps) => {
     return (
         <ReactDatePicker
             {...props}

@@ -48,16 +48,15 @@ export {
     WorkType
 }
 
-export const handleExpKeyDown = (event: any, isEditing: boolean, experience: IExperience, experienceSetter: any, handleSave: () => void) => {
+export const handleExpKeyDown = (event: any, isEditing: boolean, experience: IExperience, experienceSetter: (next: any) => void, saveValue: (next: any) => void) => {
     if (isEditing) {
         let charCode = String.fromCharCode(event.which).toLowerCase();
         if((event.ctrlKey || event.metaKey) && charCode === 's') {
             event.preventDefault();
-            console.log(event.target)
             if (event.target.id && event.target.innerText && event.target.id in experience) {
-                experienceSetter({...experience, [`${event.target.id}`]: event.target.innerText});
-                // console.log(`${event.target.id}: ${event.target.innerText}`)
-                handleSave();
+                const next = {...experience, [`${event.target.id}`]: event.target.innerText};
+                experienceSetter(next);
+                saveValue(next);
             } else if (event.target.parentNode?.parentNode?.childNodes[5]?.className === 'CodeMirror-scroll' && 
                        event.target.parentNode?.parentNode?.childNodes[5]?.textContent && 
                        event.target.parentNode?.parentNode?.parentNode?.parentNode?.parentNode?.id &&
@@ -65,9 +64,9 @@ export const handleExpKeyDown = (event: any, isEditing: boolean, experience: IEx
                 // Handle markdown area
                 let compId = event.target.parentNode?.parentNode?.parentNode?.parentNode?.parentNode?.id;
                 let text = event.target.parentNode?.parentNode?.childNodes[5]?.textContent;
-                experienceSetter({...experience, [`${compId}`]: text});
-                // console.log(`${compId}: ${text}`)
-                handleSave();
+                const next = {...experience, [`${compId}`]: text};
+                experienceSetter(next);
+                saveValue(next);
             }
         }
     }

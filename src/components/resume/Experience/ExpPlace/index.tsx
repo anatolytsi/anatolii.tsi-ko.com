@@ -9,7 +9,7 @@ export const ExpPlace = ({ styles,
                            exp,
                            isEditing=false,
                            shortVersion=false }: ICommonExperienceProps) => {
-    let place: JSX.Element;
+    let place: React.JSX.Element;
     if (isEditing) {
       place = (
         <>
