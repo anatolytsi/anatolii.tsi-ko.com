@@ -1,0 +1,364 @@
+import React, { Fragment, type ReactNode } from 'react';
+
+import { Icon } from '@/components/common/Icon';
+import {
+  faAward, faBookOpen, faDownload, faEnvelope, faGithub, faGlobe, faGraduationCap, faLaptopCode, faLinkedin, faListAlt,
+  faLocationDot, faMagic, faMicroscope, faRulerCombined, faSuitcase, type IconDef,
+} from '@/components/common/icons';
+import { SafeMarkdown, safeLink } from '@/components/common/SafeMarkdown';
+import type { IResumeProps } from '@/components/resume/common';
+import type { IExperience } from '@/components/resume/Experience/common';
+import {
+  SEP, NBSP, dateRange, duration, groupCertifications, monthYear, skillRows, stackItems, yearRange,
+} from '@/lib/cv-format';
+import { imageSrcSet } from '@/lib/image-variants';
+
+import s from './Cv.module.scss';
+
+/**
+ * The v7 CV sheet (reviews/ui-design.md §3-4), read-only. Visitors see it; the admin sees it outside edit mode.
+ * The editors (src/components/resume) render in edit mode and, until Phase G, in the PDF exports.
+ */
+
+type Section = { name: string; isVisible: boolean; order: number };
+
+const A = ({ href, quiet, children }: { href?: string; quiet?: boolean; children: ReactNode }) => {
+  const safe = safeLink(href);
+  if (!safe) return <>{children}</>;
+  return <a href={safe} className={quiet ? s.q : undefined} rel="noopener noreferrer">{children}</a>;
+};
+
+const visible = <T extends { isVisible?: boolean }>(items: T[] | undefined): T[] =>
+  (items ?? []).filter((item) => item.isVisible !== false);
+
+/** Newest first; ongoing entries (no end date) on top, by start date. */
+const byRecency = <T extends IExperience>(items: T[]): T[] =>
+  [...items].sort((a, b) => (b.endDate || Infinity) - (a.endDate || Infinity) || (b.startDate ?? 0) - (a.startDate ?? 0));
+
+function CvSection({ icon, title, children, className }: { icon: IconDef; title: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={`${s.s} ${className ?? ''}`}>
+      <h2><Icon icon={icon} className={s.i} />{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** "Org, City": short names never wrap; the city is hidden where the column is narrow. */
+function Org({ name, link, location }: { name?: string; link?: string; location?: string }) {
+  if (!name) return null;
+  return (
+    <span className={s.org}>
+      {SEP}<span className={name.length <= 24 ? s.nw : undefined}><A href={link} quiet>{name}</A></span>
+      {location && <span className={s.loc}>, {location}</span>}
+    </span>
+  );
+}
+
+function Stack({ stack }: { stack?: string }) {
+  const items = stackItems(stack);
+  if (!items.length) return null;
+  return (
+    <p className={s.stack}>
+      {items.map((item, i) => (
+        <Fragment key={i}>{i > 0 && `${NBSP}/ `}<b>{item.replaceAll(' ', NBSP)}</b></Fragment>
+      ))}
+    </p>
+  );
+}
+
+/** One shape for every entry: line 1 = title · org, dates right; line 2 = grade or stack; then bullets or text. */
+function Entry({ title, when, sub, stack, body }: {
+  title: ReactNode; when: ReactNode; sub?: ReactNode; stack?: string; body?: ReactNode;
+}) {
+  return (
+    <article className={s.e}>
+      <div className={s.eh}>
+        <h3>{title}</h3>
+        {when}
+      </div>
+      {sub && <p className={s.sub}>{sub}</p>}
+      <Stack stack={stack} />
+      {body}
+    </article>
+  );
+}
+
+function When({ range, dur }: { range: string; dur?: string }) {
+  return (
+    <p className={s.when}>
+      {dur && <span className={s.dur}>{dur}</span>}
+      <span className={s.tm}>{range}</span>
+    </p>
+  );
+}
+
+const Body = ({ markdown }: { markdown?: string }) =>
+  markdown?.trim() ? <div className={s.body}><SafeMarkdown>{markdown}</SafeMarkdown></div> : null;
+
+/** byStart: internships list by start date, as their editor does. */
+function Experiences({ items, now, byStart }: { items: IExperience[]; now: number; byStart?: boolean }) {
+  const sorted = byStart ? [...items].sort((a, b) => (b.startDate ?? 0) - (a.startDate ?? 0)) : byRecency(items);
+  return (
+    <>
+      {sorted.map((job, i) => (
+        <Entry
+          key={job._id ?? i}
+          title={<>
+            {job.title}
+            {job.workType && <span className={s.tag}>{SEP}{job.workType}</span>}
+            <Org name={job.place} link={job.placeLink} location={job.placeLocation} />
+          </>}
+          when={job.startDate ? <When range={dateRange(job.startDate, job.endDate)} dur={duration(job.startDate, job.endDate, now)} /> : null}
+          stack={job.stack}
+          body={<Body markdown={job.description} />}
+        />
+      ))}
+    </>
+  );
+}
+
+const gradeLine = (grade?: string) => {
+  const value = grade?.trim();
+  if (!value) return undefined;
+  return /^grade\b/i.test(value) ? value : `Grade${NBSP}${value}`;
+};
+
+function Education({ items }: { items: (IExperience & { grade?: string })[] }) {
+  return (
+    <>
+      {byRecency(items).map((edu, i) => (
+        <Entry
+          key={edu._id ?? i}
+          title={<>{edu.title}<Org name={edu.place} link={edu.placeLink} location={edu.placeLocation} /></>}
+          when={edu.startDate ? <When range={dateRange(edu.startDate, edu.endDate)} /> : null}
+          sub={gradeLine(edu.grade || edu.grades)}
+          stack={edu.stack}
+          body={<>
+            {edu.topic?.trim() && <p className={s.txt}>Thesis: {edu.topic.trim()}</p>}
+            <Body markdown={edu.description} />
+          </>}
+        />
+      ))}
+    </>
+  );
+}
+
+function Projects({ items }: { items: IExperience[] }) {
+  return (
+    <>
+      {byRecency(items).map((project, i) => {
+        const links = (project.websites ?? []).filter((w) => w.name && safeLink(w.link));
+        return (
+          <Entry
+            key={project._id ?? i}
+            title={<>
+              {project.title}
+              {links.length > 0 && (
+                <span className={s.plinks}>
+                  {links.map((w, j) => <span key={j}>{SEP}<A href={w.link}>{w.name}</A></span>)}
+                </span>
+              )}
+            </>}
+            when={project.startDate ? <When range={yearRange(project.startDate, project.endDate)} /> : null}
+            stack={project.stack}
+            body={<Body markdown={project.description} />}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+function Publications({ items }: { items: IExperience[] }) {
+  return (
+    <>
+      {[...items].sort((a, b) => (b.date ?? 0) - (a.date ?? 0)).map((pub, i) => (
+        <Entry
+          key={pub._id ?? i}
+          title={<>
+            <span className={s.pub}><A href={pub.conferenceLink || pub.titleLink} quiet>{pub.title.trim()}</A></span>
+            {pub.conference && <span className={s.org}>{SEP}{pub.conference}</span>}
+          </>}
+          when={pub.date ? <When range={monthYear(pub.date)} /> : null}
+          body={<Body markdown={pub.description} />}
+        />
+      ))}
+    </>
+  );
+}
+
+function Skills({ markdown, languages }: { markdown: string; languages: { title: string; level?: string }[] }) {
+  const rows = skillRows(markdown);
+  const languageLine = languages.map((l) => [l.title, l.level].filter(Boolean).join(' ')).join(', ');
+  if (!rows) {
+    return (
+      <div className={s.skills}>
+        <SafeMarkdown>{markdown}</SafeMarkdown>
+        {languageLine && <p>Languages: {languageLine}</p>}
+      </div>
+    );
+  }
+  if (languageLine && !rows.some((r) => /^languages?$/i.test(r.label))) rows.push({ label: 'Languages', items: languageLine });
+  return (
+    <dl className={s.skills}>
+      {rows.map((row, i) => (
+        <div key={i}><dt>{row.label}</dt><dd><SafeMarkdown>{row.items}</SafeMarkdown></dd></div>
+      ))}
+    </dl>
+  );
+}
+
+type Cert = IExperience & { date: number };
+
+function CertRow({ cert, withIssuer }: { cert: Cert; withIssuer: boolean }) {
+  return (
+    <li>
+      <span>
+        <span className={s.ct}><A href={cert.credentialLink} quiet>{cert.title}</A></span>
+        {withIssuer && cert.issuer && <span className={s.meta}>{SEP}{cert.issuer}</span>}
+      </span>
+      <span className={s.tm}>{monthYear(cert.date)}</span>
+    </li>
+  );
+}
+
+function Certifications({ items }: { items: Cert[] }) {
+  const { rows, groups } = groupCertifications(items.filter((c) => c.date));
+  return (
+    <ul className={s.list}>
+      {rows.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} withIssuer />)}
+      {groups.map((group) => (
+        <li key={group.issuer} className={s.more}>
+          <details>
+            <summary>
+              <span>
+                {group.items.length} {group.issuer} courses{' '}
+                <span className={s.lk}><span className={s.op}>list</span><span className={s.cl}>hide</span></span>
+              </span>
+              <span className={s.tm}>{group.years}</span>
+            </summary>
+            <ul className={s.list}>
+              {group.items.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} withIssuer={false} />)}
+            </ul>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Header({ info }: { info: IResumeProps['personalInfo'] }) {
+  const photo = typeof info.photoSrc === 'string' && info.photoSrc ? info.photoSrc : null;
+  const srcSet = imageSrcSet(photo);
+  const links: [IconDef, string, string | undefined][] = [
+    [faLinkedin, 'LinkedIn', info.websites?.LinkedIn],
+    [faGithub, 'GitHub', info.websites?.GitHub],
+    [faGlobe, 'Website', info.websites?.Website],
+  ];
+  return (
+    <header className={s.band}>
+      {photo && (
+        <img className={s.photo} src={photo} srcSet={srcSet} sizes={srcSet && '128px'} width={128} height={128}
+             alt={`Portrait of ${info.fullName}`} />
+      )}
+      <h1>{info.fullName}</h1>
+      {info.title?.trim() && (
+        <p className={s.title}>
+          {info.title.trim()}
+          {info.titleAt?.trim() && <span className={s.at}>{SEP}{info.titleAt.trim()}</span>}
+        </p>
+      )}
+      <ul className={s.facts}>
+        {info.address && <li><Icon icon={faLocationDot} className={s.i} /><span>{info.address}</span></li>}
+        {info.email && (
+          <li><Icon icon={faEnvelope} className={s.i} /><span><A href={`mailto:${info.email}`}>{info.email}</A></span></li>
+        )}
+        <li className={s.links}>
+          {links.filter(([, , href]) => safeLink(href)).map(([icon, label, href]) => (
+            <a key={label} href={safeLink(href)!} rel="noopener noreferrer"><Icon icon={icon} className={s.i} />{label}</a>
+          ))}
+        </li>
+      </ul>
+      {info.summary?.trim() && (
+        <div className={s.sum}>
+          <h2><Icon icon={faListAlt} className={s.i} />Summary</h2>
+          <SafeMarkdown>{info.summary}</SafeMarkdown>
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function CvSheet({ data, now }: { data: IResumeProps; now: number }) {
+  const sections = [...((data.resumeSections ?? []) as Section[])]
+    .filter((section) => section.isVisible)
+    .sort((a, b) => b.order - a.order);
+
+  // The public loader drops entries that have not started yet; do the same so the admin's view matches it.
+  const started = <T extends IExperience>(items: T[] | undefined): T[] =>
+    visible(items).filter((item) => !item.startDate || item.startDate < now);
+
+  const render = (name: string): ReactNode => {
+    switch (name) {
+      case 'skills':
+        return data.skills?.description?.trim()
+          ? <CvSection icon={faLaptopCode} title="Skills"><Skills markdown={data.skills.description} languages={visible(data.languages)} /></CvSection>
+          : null;
+      case 'jobExperience': {
+        const items = started(data.jobExperience);
+        return items.length ? <CvSection icon={faSuitcase} title="Experience"><Experiences items={items} now={now} /></CvSection> : null;
+      }
+      case 'internships': {
+        const items = started(data.internships);
+        return items.length ? <CvSection icon={faMicroscope} title="Internships"><Experiences items={items} now={now} byStart /></CvSection> : null;
+      }
+      case 'education': {
+        const items = started(data.education);
+        return items.length ? <CvSection icon={faGraduationCap} title="Education"><Education items={items} /></CvSection> : null;
+      }
+      case 'projects': {
+        const items = started(data.projects);
+        return items.length ? <CvSection icon={faRulerCombined} title="Projects"><Projects items={items} /></CvSection> : null;
+      }
+      case 'publications': {
+        const items = visible(data.publications);
+        return items.length
+          ? <CvSection icon={faBookOpen} title={items.length > 1 ? 'Publications' : 'Publication'}><Publications items={items} /></CvSection>
+          : null;
+      }
+      case 'certifications': {
+        const items = visible(data.certifications) as Cert[];
+        return items.length ? <CvSection icon={faAward} title="Certifications"><Certifications items={items} /></CvSection> : null;
+      }
+      case 'hobbies': {
+        const items = [...visible(data.hobbies)].sort((a, b) => b.order - a.order); // the editor lists the highest order first
+        return items.length
+          ? <CvSection icon={faMagic} title="Interests"><p className={s.txt}>{items.map((h) => h.title).join(SEP)}</p></CvSection>
+          : null;
+      }
+      default:
+        return null; // languages: a row in Skills
+    }
+  };
+
+  return (
+    <div className={s.sheet}>
+      <Header info={data.personalInfo} />
+      {sections.map((section) => <Fragment key={section.name}>{render(section.name)}</Fragment>)}
+    </div>
+  );
+}
+
+/** The strip above the sheet: page title, then the PDF downloads. A paragraph: the h1 is the name below. */
+export function CvTop() {
+  return (
+    <div className={s.cvtop}>
+      <p className={s.pt}>Curriculum vitae</p>
+      <p className={s.lnk}>
+        <a href="/resume.pdf"><Icon icon={faDownload} className={s.i} />Full CV</a>
+        <a href="/resume-single-page.pdf"><Icon icon={faDownload} className={s.i} />One-page CV</a>
+      </p>
+    </div>
+  );
+}

@@ -28,6 +28,8 @@ export interface IExperience {
     conference?: string
     conferenceLink?: string
     workType?: string
+    /** "C / RTOS / CAN": the v7 stack line */
+    stack?: string
 }
 
 export interface IExperienceProps {

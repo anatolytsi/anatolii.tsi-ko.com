@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSaveOnEditModeToggle } from '../common/useSaveOnEditModeToggle';
 
-import { Content, Dates, Description, EditableContent, Header, HeaderLine, Title, Website, Websites, handleExpKeyDown } from '../Experience';
+import { Content, Dates, Description, EditableContent, Header, HeaderLine, Stack, Title, Website, Websites, handleExpKeyDown } from '../Experience';
 import styles from './Project.module.scss';
 import { ICommonExperienceProps, IExpWebsite, IExperience, IExperienceProps } from '../Experience/common';
 
@@ -73,6 +73,7 @@ export function Project({ experience: project, onUpdate, onDelete, editModeEnabl
             </div>
             <Dates {...expProps}/>
           </HeaderLine>
+          <Stack {...expProps}/>
         </Header>
         {shortVersion ? '':
           <Description {...expProps}/>

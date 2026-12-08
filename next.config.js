@@ -3,7 +3,10 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 const nextConfig = {
   // Sass imports use project-root paths such as 'src/styles/...'.
-  sassOptions: { loadPaths: [__dirname] },
+  // charset: false: without it Sass starts a stylesheet that has a non-ASCII character (an escape such as "\b7"
+  // counts) with a BOM. Next concatenates the CSS modules of a page, so the BOM lands mid-file, joins the next
+  // selector, and that rule silently stops matching.
+  sassOptions: { loadPaths: [__dirname], charset: false },
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,

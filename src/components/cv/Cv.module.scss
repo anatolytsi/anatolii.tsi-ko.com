@@ -1,0 +1,201 @@
+// The v7 CV sheet (reviews/ui-design.md sections 1-4; reference reviews/v7/v7.css). Screen only: the PDF exports keep their
+// own layout until Phase G. Tokens come from src/styles/globals.scss.
+
+.sheet {
+  max-width: var(--sheet-w);
+  margin: 0 auto;
+  background: var(--paper);
+  border: 1px solid #e4e4e2;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+  padding: 44px 56px 48px calc(56px + var(--hang) - 14px);
+
+  h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  b, strong { font-weight: 700; }
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--link-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  a:hover { text-decoration-color: currentColor; }
+}
+
+// Names that are links (company, school, certificate, publication): underlined on hover only.
+.sheet a.q { text-decoration: none; }
+.sheet a.q:hover { text-decoration: underline; }
+
+.i { width: 1em; height: 1em; flex: none; vertical-align: 0; }
+.nw { white-space: nowrap; }
+
+// Icon + short label links: one style everywhere.
+.lnk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--link-line);
+    text-underline-offset: 2px;
+  }
+  a:hover { text-decoration-color: currentColor; }
+  .i { width: 14px; height: 14px; color: var(--accent); }
+}
+
+// The strip above the sheet: page title left, downloads right.
+.cvtop {
+  max-width: var(--sheet-w);
+  margin: 2px auto 10px;
+  padding: 0 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.pt { margin: 0; font-size: var(--f-title); font-weight: 700; }
+
+// Header band. Flat children, placed by the grid: photo | name, title, facts | summary.
+.band {
+  display: grid;
+  grid-template-columns: 128px auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "photo name sum" "photo title sum" "photo facts sum";
+  column-gap: 28px;
+  align-items: start;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+
+  h1 { grid-area: name; font-size: var(--f-name); line-height: 1.1; font-weight: 700; letter-spacing: -.005em; }
+}
+// When there is no title line, the facts move up.
+.band:not(:has(.title)) { grid-template-areas: "photo name sum" "photo facts sum" "photo facts sum"; }
+.photo { grid-area: photo; width: 128px; height: 128px; object-fit: cover; }
+.title { grid-area: title; font-size: var(--f-title); margin-top: 2px; font-weight: 700; color: var(--accent); }
+.at { font-weight: 400; color: var(--ink); }
+.facts {
+  grid-area: facts;
+  margin-top: 8px;
+  font-size: 14px;
+  li { display: flex; align-items: center; gap: 8px; padding: 1px 0; }
+  a { display: inline-flex; align-items: center; gap: 6px; }
+  .i { width: 14px; height: 14px; color: var(--accent); }
+}
+.facts li.links { gap: 16px; }
+.sum {
+  grid-area: sum;
+  padding-top: 4px;
+  h2 { display: flex; align-items: center; gap: 8px; font-size: var(--f-title); margin-bottom: 3px; }
+  h2 .i { width: 15px; height: 15px; color: var(--accent); }
+  p + p { margin-top: 6px; }
+}
+
+// Sections: the icon hangs into the margin by negative margin (never positioned: that scrambles the PDF text order).
+.s { margin-top: 16px; }
+.s > h2 {
+  display: flex;
+  align-items: center;
+  font-size: var(--f-sec);
+  line-height: 1.2;
+  font-weight: 700;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--rule-strong);
+  margin-bottom: 2px;
+}
+.s > h2 .i {
+  color: var(--accent);
+  width: 20px;
+  height: 20px;
+  margin-left: calc(-1 * var(--hang));
+  margin-right: calc(var(--hang) - 20px);
+}
+
+// Entries, one shape. A rule below each entry but the last, so a page break never leaves a hairline on top.
+.e { padding: 6px 0 5px; }
+.e:not(:last-child) { border-bottom: 1px solid var(--rule); }
+.eh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  h3 { font-size: var(--f-title); line-height: 1.3; font-weight: 700; min-width: 0; }
+}
+.tag, .org, .plinks { font-weight: 400; color: var(--muted); font-size: var(--f-body); }
+.pub { font-weight: 400; }
+.eh h3:has(.pub) { text-wrap: balance; }
+.when { display: flex; flex: none; white-space: nowrap; }
+.when .tm { min-width: var(--date-w); text-align: right; }
+.dur { width: var(--dur-w); text-align: right; padding-right: .7em; color: var(--muted); }
+.sub, .stack { color: var(--muted); }
+.stack b { color: var(--ink); }
+.txt { margin-top: 2px; }
+.body {
+  margin-top: 2px;
+  ul { list-style: disc; padding-left: 15px; }
+  li::marker { font-size: .8em; }
+  p + p, p + ul, ul + p { margin-top: 2px; }
+}
+
+// Skills: ledger rows "Label | items".
+.skills {
+  padding-top: 8px;
+  div { display: grid; grid-template-columns: 7.2em 1fr; gap: 16px; padding: 1px 0; }
+  dt { font-weight: 700; }
+}
+
+// Certifications: ledger rows, one issuer's many courses folded into a <details> row.
+.list {
+  padding-top: 6px;
+  li { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }
+  li .tm { min-width: var(--date-w); text-align: right; flex: none; white-space: nowrap; }
+}
+.meta { color: var(--muted); }
+.list li.more { display: block; color: var(--muted); }
+.more summary { display: flex; justify-content: space-between; gap: 16px; cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more details .list { padding: 4px 0 0 14px; color: var(--ink); }
+.lk { color: var(--ink); text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: 2px; }
+.cl { display: none; }
+.more details[open] .op { display: none; }
+.more details[open] .cl { display: inline; }
+.s > .txt { padding-top: 6px; }
+
+// Mid widths: the summary gets its own row instead of a narrow column.
+@media screen and (min-width: 761px) and (max-width: 960px) {
+  .band, .band:not(:has(.title)) {
+    grid-template-columns: 128px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "photo name" "photo title" "photo facts" "sum sum";
+  }
+  .sum { margin-top: 14px; }
+}
+
+// Narrow screens: no hang (icons inline before the label), dates under the title.
+@media screen and (max-width: 760px) {
+  .cvtop { padding: 0 18px; flex-wrap: wrap; }
+  .sheet { border-left: 0; border-right: 0; padding: 24px 18px 32px; }
+  .band, .band:not(:has(.title)) {
+    grid-template-columns: 72px 1fr;
+    grid-template-rows: auto;
+    column-gap: 16px;
+    grid-template-areas: "photo name" "photo title" "facts facts" "sum sum";
+  }
+  .photo { width: 72px; height: 72px; }
+  .facts li.links { flex-wrap: wrap; gap: 4px 14px; }
+  .sum { margin-top: 14px; }
+  .s > h2 .i { margin: 0 8px 0 0; width: 17px; height: 17px; }
+  .eh { display: block; }
+  .when { flex-direction: row-reverse; justify-content: flex-end; color: var(--muted); }
+  .when .tm { min-width: 0; text-align: left; }
+  .dur { width: auto; text-align: left; padding: 0; }
+  .dur::before { content: "\a0\b7\20"; }
+  .skills div { display: block; padding: 3px 0; }
+  .list li { display: block; }
+  .list li .tm { display: block; min-width: 0; text-align: left; color: var(--muted); }
+  .more summary { display: block; }
+}
