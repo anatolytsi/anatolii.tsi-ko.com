@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { uploadFile } from '../common/api-helpers';
 import { IPersonalInfoCommonProps } from "./common"
+import { imageSrcSet } from "@/lib/image-variants";
 
 
 const PhotoUpload = ({children, isEditing, uploadPhoto}: any) => {
@@ -24,6 +25,7 @@ const COMPONENT = 'resume';
 export const Photo = ({ personalInfo, styles, setter, forExport, isEditing }: IPersonalInfoCommonProps) => {
     const [photoExist, setPhotoExist] = useState(false);
     const photoSrc = personalInfo?.photoSrc;
+    const photoSrcSet = imageSrcSet(photoSrc);
 
     useEffect(() => {
       if (!photoSrc) return;
@@ -55,6 +57,8 @@ export const Photo = ({ personalInfo, styles, setter, forExport, isEditing }: IP
                 <img 
                     className={styles.avatar}
                     src={personalInfo?.photoSrc}
+                    srcSet={photoSrcSet}
+                    sizes={photoSrcSet && "100px"}
                     alt="Avatar"
                     draggable="false"
                 />

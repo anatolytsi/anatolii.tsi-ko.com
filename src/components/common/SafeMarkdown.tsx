@@ -1,5 +1,6 @@
 import React from 'react';
 import Markdown, { MarkdownToJSX } from 'markdown-to-jsx';
+import { imageSrcSet } from '@/lib/image-variants';
 
 const ALLOWED_TAGS = new Set([
   'a', 'blockquote', 'br', 'code', 'del', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -22,6 +23,8 @@ const safeImage = (value: unknown): string | null =>
   /^\/api\/(resume|portfolio)\/file\/[A-Za-z0-9._-]+$/.test(value) &&
   !value.includes('..') ? value : null;
 
+const MARKDOWN_IMAGE_SIZES = '(max-width: 960px) 100vw, 960px';
+
 export const SafeMarkdown = ({ children }: { children: string }) => (
   <Markdown options={{
     disableParsingRawHTML: true,
@@ -33,7 +36,9 @@ export const SafeMarkdown = ({ children }: { children: string }) => (
       }
       if (tag === 'img') {
         const src = safeImage(props.src);
-        return src ? <img src={src} alt={typeof props.alt === 'string' ? props.alt.slice(0, 500) : ''} /> : <></>;
+        const srcSet = imageSrcSet(src);
+        return src ? <img src={src} srcSet={srcSet} sizes={srcSet && MARKDOWN_IMAGE_SIZES}
+                          alt={typeof props.alt === 'string' ? props.alt.slice(0, 500) : ''} /> : <></>;
       }
       return React.createElement(tag as keyof React.JSX.IntrinsicElements, null, ...content);
     }) as MarkdownToJSX.CreateElement,
