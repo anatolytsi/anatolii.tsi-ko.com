@@ -71,9 +71,23 @@ export function useDraftEditor({ initial, show, onClose }: { initial: Records; s
 
   useEffect(() => { saveRef.current = save; }, [save]);
 
-  const discard = useCallback(() => {
+  /** "Close" (no changes yet): an open form may hold typed text; commit it, and stay if that made a change. */
+  const close = useCallback(() => {
+    if (form.current && !form.current.commit()) return;
+    if (countChanges(savedRef.current, draftRef.current)) return;
+    show(null);
+    onClose();
+  }, [show, onClose]);
+
+  const discard = useCallback(async () => {
+    // Part of an earlier, failed save may have landed: reload, so the page shows what the server holds.
+    const landed = savedRef.current !== initial;
     savedRef.current = draftRef.current = initial;
     show(null);
+    if (landed) {
+      leaving.current = true;
+      await Router.replace(Router.asPath, undefined, { scroll: false }).catch(() => window.location.reload());
+    }
     onClose();
   }, [initial, show, onClose]);
 
@@ -112,5 +126,5 @@ export function useDraftEditor({ initial, show, onClose }: { initial: Records; s
     };
   }, [changes]);
 
-  return { draft, update, changes, saving, save, discard, form };
+  return { draft, update, changes, saving, save, discard, close, form };
 }

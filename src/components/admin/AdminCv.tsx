@@ -47,13 +47,15 @@ export default function AdminCv({ data, now, editing, setEditing }: {
   data: IResumeProps; now: number; editing: boolean; setEditing: (editing: boolean) => void;
 }) {
   const { toast, show } = useToasts();
+  // After the editor closes, focus returns to Edit (it would otherwise fall to the page body).
+  const [returned, setReturned] = useState(false);
   const onExport = () => exportJson('resume').catch((error) =>
     show({ tone: 'alert', text: `Export failed: ${(error as Error).message}.`, action: { label: 'Dismiss', run: () => show(null) } }));
   return (
     <>
       {editing
-        ? <CvEditor data={data} now={now} show={show} onClose={() => setEditing(false)} />
-        : <ViewBar onEdit={() => { show(null); setEditing(true); }} onExport={onExport} />}
+        ? <CvEditor data={data} now={now} show={show} onClose={() => { setReturned(true); setEditing(false); }} />
+        : <ViewBar focusEdit={returned} onEdit={() => { show(null); setEditing(true); }} onExport={onExport} />}
       <Toasts toast={toast} />
     </>
   );
@@ -63,17 +65,18 @@ function CvEditor({ data, now, show, onClose }: {
   data: IResumeProps; now: number; show: ReturnType<typeof useToasts>['show']; onClose: () => void;
 }) {
   const initial = useMemo(() => toRecords(data), [data]);
-  const { draft, update, changes, saving, save, discard, form } = useDraftEditor({ initial, show, onClose });
+  const { draft, update, changes, saving, save, discard, close: closeEditor, form } = useDraftEditor({ initial, show, onClose });
   const [open, setOpenState] = useState<Open | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   // Where focus goes once the form or the confirm row closes (the Edit button, or the section's Add button).
   const focusNext = useRef<string | null>(null);
 
   useEffect(() => {
-    if (open || confirming || !focusNext.current) return;
+    // While saving the sheet is inert and cannot take focus: wait until it is editable again.
+    if (open || confirming || saving || !focusNext.current) return;
     document.getElementById(focusNext.current)?.focus();
     focusNext.current = null;
-  }, [open, confirming]);
+  }, [open, confirming, saving]);
 
   /** One form at a time: opening another commits the open one first (and stays if it has errors). */
   const openForm = (next: Open) => {
@@ -119,9 +122,9 @@ function CvEditor({ data, now, show, onClose }: {
     resumeSections: (d.resumeSections ?? []).map((x) => (x.name === name ? { ...x, isVisible: !x.isVisible } : x)),
   }));
 
-  const toolButton = (label: string, icon: typeof faPencil, onClick: () => void, extra: { id?: string; disabled?: boolean; pressed?: boolean } = {}) => (
+  const toolButton = (label: string, icon: typeof faPencil, onClick: () => void, extra: { id?: string; disabled?: boolean } = {}) => (
     <button className={`${s.btn} ${s.ib}`} type="button" aria-label={label} title={label} id={extra.id}
-            disabled={extra.disabled} aria-pressed={extra.pressed} onClick={onClick}>
+            disabled={extra.disabled} onClick={onClick}>
       <Icon icon={icon} className={s.i} />
     </button>
   );
@@ -147,14 +150,15 @@ function CvEditor({ data, now, show, onClose }: {
           <span className={s.tools}>
             {toolButton(`Edit ${name}`, faPencil, () => openForm({ kind: 'entry', collection, id }), { id: `edit-${id}` })}
             {toolButton(hidden ? `Show ${name} to visitors` : `Hide ${name} from visitors`, hidden ? faEyeSlash : faEye,
-              () => put(collection, { ...rec, isVisible: hidden }), { pressed: hidden })}
+              () => put(collection, { ...rec, isVisible: hidden }))}
             {toolButton(`Delete ${name}`, faTrash, () => { setConfirming(id); }, { id: `del-${id}` })}
           </span>
           {view}
           {hidden && <span className={s.etag}>Hidden from visitors</span>}
           {future && <span className={s.etag}>Shown from {monthYear(start)}</span>}
           {confirming === id && (
-            <div className={s.cf} role="group" aria-label={`Delete ${name}?`}>
+            <div className={s.cf} role="group" aria-label={`Delete ${name}?`}
+                 onKeyDown={(e) => { if (e.key === 'Escape') { focusNext.current = `del-${id}`; setConfirming(null); } }}>
               <span>Delete this entry? It goes when you save; Discard brings it back.</span>
               <button className={`${s.btn} ${s.danger}`} type="button"
                       onClick={() => { remove(collection, id); focusNext.current = `add-${collection}`; setConfirming(null); }}>Delete</button>
@@ -175,7 +179,7 @@ function CvEditor({ data, now, show, onClose }: {
           {toolButton(`Move ${title} up`, faArrowUp, () => moveSection(name, -1), { disabled: i === 0 })}
           {toolButton(`Move ${title} down`, faArrowDown, () => moveSection(name, 1), { disabled: i === sections.length - 1 })}
           {toolButton(section.isVisible ? `Hide ${title} from visitors` : `Show ${title} to visitors`,
-            section.isVisible ? faEye : faEyeSlash, () => toggleSection(name), { pressed: !section.isVisible })}
+            section.isVisible ? faEye : faEyeSlash, () => toggleSection(name))}
         </span>
       );
     },
@@ -230,7 +234,7 @@ function CvEditor({ data, now, show, onClose }: {
   return (
     <>
       <EditBar changes={changes} saving={saving} onSave={() => void save()}
-               onDiscard={discard} />
+               onDiscard={() => void discard()} onClose={closeEditor} />
       <div inert={saving}>{sheet}</div>
     </>
   );

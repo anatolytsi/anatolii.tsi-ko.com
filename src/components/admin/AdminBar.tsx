@@ -20,14 +20,14 @@ export async function exportJson(area: 'resume' | 'portfolio'): Promise<void> {
 }
 
 /** Viewing: the page as visitors see it, plus this bar. */
-export function ViewBar({ onEdit, onExport, note = 'You see the page as visitors do, plus this bar.' }: {
-  onEdit: () => void; onExport: () => void; note?: string;
+export function ViewBar({ onEdit, onExport, focusEdit, note = 'You see the page as visitors do, plus this bar.' }: {
+  onEdit: () => void; onExport: () => void; focusEdit?: boolean; note?: string;
 }) {
   return (
     <div className={s.adm}>
       <span className={s.st}><b>Admin</b> · {note}</span>
       <span className={s.acts}>
-        <button className={s.btn} type="button" onClick={onEdit}><Icon icon={faPencil} className={s.i} />Edit</button>
+        <button className={s.btn} type="button" autoFocus={focusEdit} onClick={onEdit}><Icon icon={faPencil} className={s.i} />Edit</button>
         <button className={`${s.btn} ${s.gh}`} type="button" onClick={onExport}>Export JSON</button>
       </span>
     </div>
@@ -35,14 +35,15 @@ export function ViewBar({ onEdit, onExport, note = 'You see the page as visitors
 }
 
 /** Editing: sticky under the nav; Discard asks inline when there is something to lose. */
-export function EditBar({ changes, saving, onSave, onDiscard }: {
-  changes: number; saving: boolean; onSave: () => void; onDiscard: () => void;
+export function EditBar({ changes, saving, onSave, onDiscard, onClose }: {
+  changes: number; saving: boolean; onSave: () => void; onDiscard: () => void; onClose: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const label = saving ? 'Saving…' : changes ? `${changes} unsaved ${changes === 1 ? 'change' : 'changes'}` : 'No changes yet';
   if (confirming && !saving) {
     return (
-      <div className={`${s.adm} ${s.ed}`} role="group" aria-label="Discard changes">
+      <div className={`${s.adm} ${s.ed}`} role="group" aria-label="Discard changes"
+           onKeyDown={(e) => { if (e.key === 'Escape') setConfirming(false); }}>
         <span className={s.st}><span className={s.dot} /><b>Discard {changes} unsaved {changes === 1 ? 'change' : 'changes'}?</b></span>
         <span className={s.acts}>
           <button className={`${s.btn} ${s.gh}`} type="button" autoFocus onClick={() => setConfirming(false)}>Keep editing</button>
@@ -55,9 +56,10 @@ export function EditBar({ changes, saving, onSave, onDiscard }: {
     <div className={`${s.adm} ${s.ed}`}>
       <span className={s.st}><span className={s.dot} /><b>Editing</b> · {label}</span>
       <span className={s.acts}>
-        <button className={`${s.btn} ${s.gh}`} type="button" disabled={saving}
-                onClick={() => (changes ? setConfirming(true) : onDiscard())}>
-          {changes ? 'Discard' : 'Done'}
+        {/* First control of the bar: takes focus when editing starts and after "Keep editing". */}
+        <button className={`${s.btn} ${s.gh}`} type="button" disabled={saving} autoFocus
+                onClick={() => (changes ? setConfirming(true) : onClose())}>
+          {changes ? 'Discard' : 'Close'}
         </button>
         <button className={`${s.btn} ${s.pr}`} type="button" disabled={saving} onClick={onSave} aria-keyshortcuts="Control+S Meta+S">
           <Icon icon={faSave} className={s.i} />Save <kbd>Ctrl S</kbd>

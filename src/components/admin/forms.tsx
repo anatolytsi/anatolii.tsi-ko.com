@@ -29,14 +29,20 @@ function Shell({ label, handle, commit, onCancel, children, formError, busy }: F
     ref.current?.querySelector<HTMLElement>('input:not([type=checkbox]):not([type=file]), textarea')?.focus();
   }, []);
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') { e.stopPropagation(); onCancel(); }
+    if (e.key === 'Escape' && !busy) { e.stopPropagation(); onCancel(); }
+    // Enter in a one-line field is Done (as in any form); a text area keeps its new lines.
+    const target = e.target as HTMLInputElement;
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing && target.tagName === 'INPUT' && !['checkbox', 'file'].includes(target.type)) {
+      e.preventDefault();
+      commit();
+    }
   };
   return (
     <div className={s.form} role="group" aria-label={label} ref={ref} onKeyDown={onKeyDown}>
       {children}
       {formError && <p className={s.formErr} role="alert">{formError}</p>}
       <div className={s.fa}>
-        <button className={`${s.btn} ${s.gh}`} type="button" onClick={onCancel}>Cancel</button>
+        <button className={`${s.btn} ${s.gh}`} type="button" disabled={busy} onClick={onCancel}>Cancel</button>
         <button className={s.btn} type="button" disabled={busy} onClick={() => commit()}>Done</button>
       </div>
     </div>
@@ -204,7 +210,10 @@ export function HeaderForm({ record, handle, onDone, onCancel }: {
   };
 
   const commit = () => {
-    if (uploading) return false;
+    if (uploading) {
+      setErrors((current) => ({ ...current, form: 'Wait for the photo upload to finish.' }));
+      return false;
+    }
     const next: Errors = {};
     if (!values.fullName.trim()) next.fullName = 'Enter your name';
     const websites: Record<string, string> = { ...(record.websites ?? {}) };
@@ -315,7 +324,7 @@ function RowsEditor({ rows, onChange, withLevel, noun, errors }: {
               <button className={`${s.btn} ${s.ib}`} type="button" aria-label={`Move ${name} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
                 <Icon icon={faArrowDown} className={s.i} />
               </button>
-              <button className={`${s.btn} ${s.ib}`} type="button" aria-pressed={!row.isVisible}
+              <button className={`${s.btn} ${s.ib}`} type="button"
                       aria-label={row.isVisible ? `Hide ${name} from visitors` : `Show ${name} to visitors`}
                       onClick={() => set(i, { isVisible: !row.isVisible })}>
                 <Icon icon={row.isVisible ? faEye : faEyeSlash} className={s.i} />

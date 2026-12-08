@@ -21,7 +21,11 @@ describe('draft diff', () => {
       hobbies: saved.hobbies,
     };
     expect(diff(saved, draft).map((op) => op.kind)).toEqual(['create', 'update', 'delete']);
-    expect(diff(saved, draft)[0]).toEqual({ kind: 'create', collection: 'jobExperience', tempId: id, body: { title: 'New', isVisible: true } });
+    // A new record carries the id it will be stored under (so a resent create cannot insert twice).
+    expect(diff(saved, draft)[0]).toEqual({
+      kind: 'create', collection: 'jobExperience', tempId: id, body: { title: 'New', isVisible: true, _id: id.slice(4) },
+    });
+    expect(id).toMatch(/^new:[a-f\d]{24}$/);
     expect(diff(saved, draft)[2]).toEqual({ kind: 'delete', collection: 'jobExperience', id: 'a' });
   });
 

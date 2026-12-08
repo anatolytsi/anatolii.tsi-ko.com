@@ -111,6 +111,32 @@ describe('crud routes', () => {
     expect(getContentGeneration()).toBeGreaterThan(before);
   });
 
+  it('stores a create under the id the editor chose, and a resent create does not insert twice', async () => {
+    const CLIENT = 'b'.repeat(24);
+    const insertOne = vi.fn().mockResolvedValue({ insertedId: CLIENT });
+    const countDocuments = vi.fn().mockResolvedValue(0);
+    const findOne = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ _id: CLIENT });
+    h.getDb.mockResolvedValue({ collection: () => ({ insertOne, countDocuments, findOne }) });
+    const first = makeRes();
+    await crudCollectionRoute('languages')(makeReq({ query: {}, body: { ...record, _id: CLIENT } }), first);
+    expect(first.statusCode).toBe(201);
+    expect(String(insertOne.mock.calls[0][0]._id)).toBe(CLIENT);
+    const again = makeRes();
+    await crudCollectionRoute('languages')(makeReq({ query: {}, body: { ...record, _id: CLIENT } }), again);
+    expect(again.statusCode).toBe(201);
+    expect(String(again.body._id)).toBe(CLIENT);
+    expect(insertOne).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats a duplicate-key race on a chosen id as stored', async () => {
+    const CLIENT = 'c'.repeat(24);
+    const insertOne = vi.fn().mockRejectedValue(Object.assign(new Error('E11000'), { code: 11000 }));
+    h.getDb.mockResolvedValue({ collection: () => ({ insertOne, countDocuments: vi.fn().mockResolvedValue(0), findOne: vi.fn().mockResolvedValue(null) }) });
+    const res = makeRes();
+    await crudCollectionRoute('languages')(makeReq({ query: {}, body: { ...record, _id: CLIENT } }), res);
+    expect(res.statusCode).toBe(201);
+  });
+
   it('answers a create with the new id, without a re-read (a lost answer would make the editor insert twice)', async () => {
     const insertOne = vi.fn().mockResolvedValue({ insertedId: ID });
     const countDocuments = vi.fn().mockResolvedValue(0);

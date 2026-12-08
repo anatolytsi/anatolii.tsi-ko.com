@@ -14,10 +14,15 @@ export type Op =
   | { kind: 'create'; collection: string; tempId: string; body: Record<string, unknown> };
 
 const TEMP_PREFIX = 'new:';
-let tempCounter = 0;
 
-/** An id for a record that exists only in the draft. */
-export const tempId = () => `${TEMP_PREFIX}${++tempCounter}`;
+/**
+ * An id for a record that exists only in the draft: `new:` + a random 24-hex id that the create sends as `_id`, so
+ * the server stores the record under it and a create sent again (its answer was lost) does not insert twice.
+ */
+export const tempId = () => {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return TEMP_PREFIX + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+};
 export const isTemp = (id: unknown) => typeof id === 'string' && id.startsWith(TEMP_PREFIX);
 
 const body = (record: Rec): Record<string, unknown> => {
@@ -58,7 +63,7 @@ export const diff = (saved: Records, draft: Records): Op[] => {
     for (const record of after) {
       const id = String(record._id);
       if (isTemp(id)) {
-        creates.push({ kind: 'create', collection, tempId: id, body: body(record) });
+        creates.push({ kind: 'create', collection, tempId: id, body: { ...body(record), _id: id.slice(TEMP_PREFIX.length) } });
         continue;
       }
       const old = before.get(id);
@@ -83,7 +88,7 @@ export const applySaved = (saved: Records, draft: Records, op: Op, created?: Rec
       draft,
     };
   }
-  const id = created?._id ? String(created._id) : op.tempId;
+  const id = created?._id ? String(created._id) : String(op.body._id);
   return {
     saved: { ...saved, [op.collection]: [...list(saved, op.collection), { ...op.body, _id: id }] },
     draft: { ...draft, [op.collection]: list(draft, op.collection).map((r) => r._id === op.tempId ? { ...r, _id: id } : r) },

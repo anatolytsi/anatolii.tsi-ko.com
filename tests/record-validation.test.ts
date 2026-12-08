@@ -43,3 +43,15 @@ describe('personalInfo photoSrc', () => {
     expect(validateRecord('personalInfo', { ...person, photoSrc: '' })).not.toBeNull();
   });
 });
+
+describe('personalInfo birthday (not shown in the v7 CV)', () => {
+  const person = { fullName: 'A B', address: 'Munich', phone: '', email: 'a@b.c', summary: 's' };
+  it('is optional, and "" (an unreadable stored one, blanked by the loader) does not block a save', () => {
+    expect(validateRecord('personalInfo', person)).not.toBeNull();
+    expect(validateRecord('personalInfo', { ...person, birthday: '' })).not.toBeNull();
+  });
+  it('still rejects a value that is not a date', () => {
+    expect(validateRecord('personalInfo', { ...person, birthday: 'yesterday-ish' })).toBeNull();
+    expect(validateRecord('personalInfo', { ...person, birthday: 5 })).toBeNull();
+  });
+});

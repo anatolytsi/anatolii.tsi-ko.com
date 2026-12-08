@@ -77,15 +77,29 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
     // failed save (the editor would send it again).
     return res.status(200).json({ ...record, _id: updateId });
   }
+  // The editor names a new record itself (`_id`, 24 hex): a create sent again after a lost answer finds it stored
+  // and succeeds without a second insert.
+  const clientId = objectIdFromQuery(typeof req.body?._id === 'string' ? req.body._id : undefined);
+  if (clientId) {
+    const existing = await collectionRef.findOne({ _id: clientId }, { projection: { _id: 1 } });
+    if (existing) return res.status(201).json({ ...record, _id: clientId });
+  }
   if (['personalInfo', 'skills'].includes(collection) && await collectionRef.countDocuments({}) > 0) {
     return res.status(409).json({ error: 'This collection allows one record only' });
   }
   if (await collectionRef.countDocuments({}) >= 500) {
     return res.status(409).json({ error: 'Collection record limit reached' });
   }
-  const result = await collectionRef.insertOne(record);
+  let result;
+  try {
+    result = await collectionRef.insertOne(clientId ? { ...record, _id: clientId } : record);
+  } catch (error) {
+    // Two copies of the same create racing: the other one stored it.
+    if (clientId && (error as { code?: number })?.code === 11000) return res.status(201).json({ ...record, _id: clientId });
+    throw error;
+  }
   written(req, collection, result.insertedId);
-  // No re-read (see above): for a create, a lost answer would make the editor insert the record twice.
+  // No re-read (see above).
   return res.status(201).json({ ...record, _id: result.insertedId });
 };
 

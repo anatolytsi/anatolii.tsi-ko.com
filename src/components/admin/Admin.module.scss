@@ -57,6 +57,7 @@
   .i { width: 14px; height: 14px; margin: 0; color: inherit; }
 }
 .entry {
+  display: flow-root; // contains the floated tools, so short rows (certificates) do not stack them
   position: relative;
   border-radius: 4px;
   margin: 0 -8px;
@@ -64,7 +65,8 @@
   &:hover, &:focus-within { background: var(--tint); }
   > .tools { float: right; margin: 2px -4px 0 8px; position: relative; z-index: 1; }
 }
-.dim > :not(.tools):not(.cf) { opacity: .55; }
+.entry + .entry { border-top: 1px solid var(--rule); } // the sheet's hairline (each entry is wrapped, so :last-child no longer tells)
+.dim > :not(.tools):not(.cf):not(.etag) { opacity: .55; }
 .etag {
   display: inline-block;
   margin: 4px 6px 0 0;
@@ -192,12 +194,14 @@
   .btn { min-height: 32px; background: none; color: inherit; border-color: color-mix(in srgb, var(--paper) 45%, transparent); }
   .btn:focus-visible { outline-color: var(--paper); }
 }
-.toast:empty { display: none; }
+// An empty region stays in the page (and in the accessibility tree), only without a box.
+.toast:empty { padding: 0; background: none; box-shadow: none; }
 
 @media (max-width: 760px) {
   .adm { margin-left: 10px; margin-right: 10px; }
   .btn { min-height: 44px; }
   .btn kbd { display: none; }
+  .add, .toast .btn { min-height: 44px; }
   .ib { width: 44px; min-height: 44px; }
   .entry > .tools { float: none; display: flex; margin: 2px 0 0 -10px; }
   .g2 { grid-template-columns: minmax(0, 1fr); }

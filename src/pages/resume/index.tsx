@@ -38,7 +38,11 @@ interface IResumeSection {
 export const DEFAULT_PREVIEW_URL = '/api/pagePreviews/Resume.jpg';
 
 // The admin's bar, toasts and editor: loaded only for the admin, in the browser (src/components/admin).
-const AdminCv = dynamic(() => import('@/components/admin/AdminCv'), { ssr: false });
+// A failed chunk load (e.g. a tab open across a deploy) leaves the page as visitors see it instead of breaking it.
+const AdminCv = dynamic(() => import('@/components/admin/AdminCv').catch((error) => {
+  console.error('Loading the editor failed', error);
+  return () => null;
+}), { ssr: false });
 
 export default function Resume( props: ResumePageProps ) {
   if (props.unavailable) {
