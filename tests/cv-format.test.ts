@@ -85,4 +85,9 @@ describe('limitBullets', () => {
     expect(limitBullets('Plain text', 1)).toBe('Plain text');
     expect(limitBullets('* a\n* b', 5)).toBe('* a\n* b');
   });
+  it('ignores thematic breaks, code fences and ends the list at a heading', () => {
+    expect(limitBullets('Intro\n\n* * *\n\n- a\n- b', 1)).toBe('Intro\n\n* * *\n\n- a');
+    expect(limitBullets('- a\n- b\n\n```\n- x\n```', 1)).toBe('- a\n\n```\n- x\n```');
+    expect(limitBullets('- a\n- b\n### Head\ntext', 1)).toBe('- a\n### Head\ntext');
+  });
 });
