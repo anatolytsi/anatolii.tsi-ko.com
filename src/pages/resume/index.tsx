@@ -21,13 +21,14 @@ import { GetServerSidePropsContext } from 'next';
 import Head from 'next/head';
 import { getDb } from '@/lib/mongodb';
 import Router from 'next/router';
-import { compUpdate, reportApiError, whenWritesSettled } from '@/components/resume/common/api-helpers';
+import { compUpdate, forgetFailedWrites, reportApiError, retryFailedWrites, whenWritesSettled } from '@/components/resume/common/api-helpers';
 import { CvSheet, CvTop } from '@/components/cv/CvSheet';
 import { getAuthOptions } from '@/lib/auth-options';
 import { loadResumeData } from '@/lib/resume-data';
+import { hasPublicPortfolio } from '@/lib/portfolio-data';
 
 /** `now`: the server's clock, so durations hydrate to the same text. */
-type ResumePageProps = IResumeProps & { unavailable?: boolean; now?: number };
+type ResumePageProps = IResumeProps & { unavailable?: boolean; now?: number; hasPortfolio?: boolean };
 
 interface IResumeSection {
   _id?: string
@@ -223,9 +224,13 @@ function ResumeView( props: ResumePageProps ) {
   // every save has finished, reload the page data (also picks up a new section order) and show the sheet again.
   const stopEditing = () => setMode((current) => current === 'edit' ? 'saving' : current);
 
+  useEffect(() => forgetFailedWrites, []);
+
   useEffect(() => {
     if (mode !== 'saving') return;
     let active = true;
+    // The items' own saves have been sent by now (child effects run first); resend any that failed before.
+    retryFailedWrites();
     whenWritesSettled()
       .then(async (failed) => {
         // A failed save was reported; stay in the editors so the unsaved text is still there to retry.
@@ -365,7 +370,7 @@ function ResumeView( props: ResumePageProps ) {
         {renderAdminButtons()}
       </>
     )}
-    <div className={`${styles.resume} ${props.forExport ? styles.forExport : ''}`} id={styles.root}>
+    <div className={`${styles.resume} ${props.forExport ? styles.forExport : 'force-light'}`} id={styles.root}>
       {props.shortVersion ? 
         <div className={styles.onePage}>
           <PersonalInfo
@@ -429,7 +434,11 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
     const session = await getServerSession(context.req, context.res, getAuthOptions());
     const isAdmin = session?.user?.role === 'admin';
     const db = await getDb();
-    const props = await loadResumeData(db, { audience: isAdmin ? 'admin' : 'public' });
+    const [props, hasPortfolio] = await Promise.all([
+      loadResumeData(db, { audience: isAdmin ? 'admin' : 'public' }),
+      hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
+    ]);
+    (props as ResumePageProps).hasPortfolio = hasPortfolio;
     props.shortVersion = context.query.singlePage === 'true';
     props.forExport = false;
     props.isAdmin = isAdmin;

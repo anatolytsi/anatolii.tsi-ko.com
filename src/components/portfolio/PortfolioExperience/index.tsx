@@ -8,6 +8,8 @@ import { useSaveOnEditModeToggle } from '@/components/resume/common/useSaveOnEdi
 
 export interface IPortfolioExperience {
     _id?: string
+    /** The CV collection the experience comes from (src/lib/portfolio-data.ts). */
+    kind?: 'job' | 'education' | 'internship' | 'project'
     experience: IExperience
     description: string
 }
@@ -94,7 +96,7 @@ export const PortfolioExperience = (props: IPortfolioExperienceProps) => {
       } else {
         compCreate(COMPONENT, URL_PATH, data, (response) => {
           setPortfolioExp((current) => ({ ...current, _id: String(response.data._id) }));
-        });
+        }, `portfolio:${data.experience}`);
       }
     };
 

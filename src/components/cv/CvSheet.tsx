@@ -22,7 +22,7 @@ import s from './Cv.module.scss';
 
 type Section = { name: string; isVisible: boolean; order: number };
 
-const A = ({ href, quiet, children }: { href?: string; quiet?: boolean; children: ReactNode }) => {
+export const A = ({ href, quiet, children }: { href?: string; quiet?: boolean; children: ReactNode }) => {
   const safe = safeLink(href);
   if (!safe) return <>{children}</>;
   return <a href={safe} className={quiet ? s.q : undefined} rel="noopener noreferrer">{children}</a>;
@@ -55,7 +55,7 @@ function Org({ name, link, location }: { name?: string; link?: string; location?
   );
 }
 
-function Stack({ stack }: { stack?: string }) {
+export function Stack({ stack }: { stack?: string }) {
   const items = stackItems(stack);
   if (!items.length) return null;
   return (
@@ -93,7 +93,7 @@ function When({ range, dur }: { range: string; dur?: string }) {
   );
 }
 
-const Body = ({ markdown }: { markdown?: string }) =>
+export const Body = ({ markdown }: { markdown?: string }) =>
   markdown?.trim() ? <div className={s.body}><SafeMarkdown>{markdown}</SafeMarkdown></div> : null;
 
 /** byStart: internships list by start date, as their editor does. */

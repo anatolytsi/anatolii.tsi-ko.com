@@ -135,3 +135,31 @@ export const limitBullets = (markdown: string, max: number): string => {
   }
   return kept.join('\n').trimEnd();
 };
+
+const IMAGE = /!\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/g;
+
+/**
+ * The portfolio's figure: takes the first Markdown image out of a write-up (outside code fences) and returns it with
+ * the remaining text. Later images stay in the text. The caller still checks `src`.
+ */
+export const splitFigure = (markdown: string): { figure: { src: string; alt: string } | null; text: string } => {
+  const lines = markdown.split('\n');
+  let inFence = false;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (FENCE.test(lines[i])) { inFence = !inFence; continue; }
+    if (inFence) continue;
+    // The first image that is not inside inline code (an odd number of backticks before it).
+    const match = [...lines[i].matchAll(IMAGE)].find((m) => lines[i].slice(0, m.index).split('`').length % 2 === 1);
+    if (!match) continue;
+    const rest = (lines[i].slice(0, match.index) + lines[i].slice(match.index + match[0].length)).trimEnd();
+    const text = [...lines.slice(0, i), ...(rest.trim() ? [rest] : []), ...lines.slice(i + 1)].join('\n').trim();
+    return { figure: { src: match[2], alt: match[1].trim() }, text };
+  }
+  return { figure: null, text: markdown.trim() };
+};
+
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+
+/** "One project", "Three projects", "12 projects". */
+export const countProjects = (n: number): string =>
+  `${COUNT_WORDS[n] ?? n} project${n === 1 ? '' : 's'}`;

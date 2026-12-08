@@ -4,13 +4,15 @@ import Head from "next/head";
 import { useEffect, useRef, useState } from "react";
 import { getServerSession } from "next-auth";
 import { getDb } from '@/lib/mongodb';
-import { faEllipsisV, faFilePdf, faPencil, faSave } from "@/components/common/icons";
+import { faEllipsisV, faPencil, faSave } from "@/components/common/icons";
+import Router from "next/router";
 
 import styles from './portfolio.module.scss';
 import { IPortfolioExperience, PortfolioExperience } from "@/components/portfolio/PortfolioExperience";
 import { getAuthOptions } from "@/lib/auth-options";
-import { loadPortfolioData } from "@/lib/portfolio-data";
-import { reportApiError } from "@/components/resume/common/api-helpers";
+import { hasPublicPortfolio, loadPortfolioData } from "@/lib/portfolio-data";
+import { forgetFailedWrites, reportApiError, retryFailedWrites, whenWritesSettled } from "@/components/resume/common/api-helpers";
+import { PortfolioSheet, PortfolioTop, publicProjects } from "@/components/portfolio/PortfolioSheet";
 
 interface IPortfolioProps {
     forExport: boolean
@@ -19,7 +21,7 @@ interface IPortfolioProps {
     photosList: string[]
 }
 
-type PortfolioPageProps = IPortfolioProps & { unavailable?: boolean };
+type PortfolioPageProps = IPortfolioProps & { unavailable?: boolean; now?: number; hasPortfolio?: boolean };
 
 export const DEFAULT_PREVIEW_URL = '/api/pagePreviews/Portfolio.jpg';
 
@@ -87,25 +89,6 @@ const RestButton = () => {
   );
 }
 
-const PdfDownloadButtonSingle = () => {
-  const ref = useRef<HTMLDivElement>(null);
-
-  return (
-    <a
-      href="/portfolio.pdf"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <div className={`${styles.downloadButton}`}>
-        <span className={styles.downloadTooltipText}>
-          Download PDF
-        </span>
-          <Icon icon={faFilePdf} size='xl' />
-      </div>
-    </a>
-  );
-}
-
 export default function Portfolio( props: PortfolioPageProps ) {
     if (props.unavailable) {
         return <p>The portfolio is temporarily unavailable. Please try again later.</p>;
@@ -113,88 +96,102 @@ export default function Portfolio( props: PortfolioPageProps ) {
     return <PortfolioView {...props} />;
 }
 
-function PortfolioView( props: IPortfolioProps ) {
-    const [editModeEnabled, setEditModeEnabled] = useState(false);
-    const [portfolioExps, setPortfolioExps] = useState(props.portfolioExps);
+/** view: the v7 sheet; edit: the editors; saving: the editors, read-only, until the saves finish and the page has
+ * reloaded its data (as on the CV page). */
+type Mode = 'view' | 'edit' | 'saving';
+
+function PortfolioView( props: PortfolioPageProps ) {
+    const [mode, setMode] = useState<Mode>('view');
     const [gallery, setGallery] = useState(props.photosList);
-  
+    const [firstNow] = useState(() => props.now ?? Date.now());
+    const now = props.now ?? firstNow;
+    const editModeEnabled = mode === 'edit';
+    // The export renders the editors' layout until the PDFs are rebuilt (Phase G).
+    const showSheet = mode === 'view' && !props.forExport;
+
+    const startEditing = () => setMode('edit');
+    const stopEditing = () => setMode((current) => current === 'edit' ? 'saving' : current);
+
+    useEffect(() => forgetFailedWrites, []);
+
+    useEffect(() => {
+      if (mode !== 'saving') return;
+      let active = true;
+      // The items' own saves have been sent by now (child effects run first); resend any that failed before.
+      retryFailedWrites();
+      whenWritesSettled()
+        .then(async (failed) => {
+          // A failed save was reported; stay in the editors so the unsaved text is still there to retry.
+          if (failed) return 'edit' as const;
+          await Router.replace(Router.asPath, undefined, { scroll: false });
+          return 'view' as const;
+        })
+        .catch((error) => { console.error('Reload after saving failed', error); return 'view' as const; })
+        .then((next) => { if (active) setMode(next); });
+      return () => { active = false; };
+    }, [mode]);
+
     useEffect(() => {
       function handleKeyDown(e: KeyboardEvent) {
-        let charCode = String.fromCharCode(e.which).toLowerCase();
-        if ((e.ctrlKey || e.metaKey) && charCode === 's') {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
             e.preventDefault();
-            setEditModeEnabled(false);
+            // Commit the field being typed in first: the editors take a field's value on blur.
+            (document.activeElement as HTMLElement | null)?.blur?.();
+            stopEditing();
         }
       }
-  
       document.addEventListener('keydown', handleKeyDown);
-  
-      // Don't forget to clean up
-      return function cleanup() {
-        document.removeEventListener('keydown', handleKeyDown);
-      }
+      return () => document.removeEventListener('keydown', handleKeyDown);
     }, []);
 
     const addPictureToGallery = (pictureUrl: string) => {
-      setGallery([...gallery, pictureUrl]);
+      setGallery((current) => [...current, pictureUrl]);
     }
 
-    const renderEditPortfolio = () => {
-      if (editModeEnabled) {
-        return (
-          <div 
-            className={`${styles.editPortfolio} ${styles.stop}`}
-            onClick={() => {
-              setEditModeEnabled(false);
-            }}
-          >
-            <Icon icon={faSave} size='xl' />
-          </div>
-        );
-      } else {
-        return (
-          <div 
-            className={`${styles.editPortfolio} ${styles.edit}`}
-            onClick={() => {setEditModeEnabled(true)}}
-          >
-            <Icon icon={faPencil} size='xl' />
-          </div>
-        );
-      }
-    }
-  
     const renderAdminButtons = () => {
-      if (props.isAdmin) {
-        return (
-          <>
-            {renderEditPortfolio()}
-            <RestButton/>
-          </>
-        )
-      }
-      return <></>;
+      if (!props.isAdmin) return null;
+      return (
+        <>
+          <div
+            className={`${styles.editPortfolio} ${mode === 'view' ? styles.edit : styles.stop}`}
+            onClick={mode === 'view' ? startEditing : stopEditing}
+          >
+            <Icon icon={mode === 'view' ? faPencil : faSave} size='xl' />
+          </div>
+          <RestButton/>
+        </>
+      );
+    }
+
+    const head = (
+      <Head>
+          <title>{props.forExport ? 'Portfolio Export | Anatolii Tsirkunenko' : 'Portfolio · Anatolii Tsirkunenko'}</title>
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="author" content="Anatolii Tsirkunenko"/>
+          <meta name="description" content="Software Developer with Embedded and Web experience"/>
+          <meta name="keywords" content="software, developer, embedded, web, bms, c, python, can, iso26262, react, rtos, django"/>
+          <meta name="google-site-verification" content="Bg2kkqcxN64RJ2TRKNBikJO7p4K0vYgD5jgG_HI2JPk" />
+          <link rel="icon" href="/favicon.ico" />
+      </Head>
+    );
+
+    if (showSheet) {
+      const hasProjects = publicProjects(props.portfolioExps, now).length > 0;
+      return (
+        <>
+          {head}
+          {renderAdminButtons()}
+          {hasProjects && <PortfolioTop />}
+          <PortfolioSheet items={props.portfolioExps} now={now} onAdd={props.isAdmin ? startEditing : undefined} />
+        </>
+      );
     }
 
     return (
         <>
-            <Head>
-                <title>Portfolio{props.forExport ? ' Export' : ''} | Anatolii Tsirkunenko</title>
-                <meta name="viewport" content="width=device-width, initial-scale=1" />
-                <meta name="author" content="Anatolii Tsirkunenko"/>
-                <meta name="description" content="Software Developer with Embedded and Web experience"/>
-                <meta name="keywords" content="software, developer, embedded, web, bms, c, python, can, iso26262, react, rtos, django"/>
-                <meta name="google-site-verification" content="Bg2kkqcxN64RJ2TRKNBikJO7p4K0vYgD5jgG_HI2JPk" />
-                <link rel="icon" href="/favicon.ico" />
-            </Head>
-            {props.forExport ? (
-            <></>
-            ) : (
-            <>
-                <PdfDownloadButtonSingle/>
-                {renderAdminButtons()}
-            </>
-            )}
-            <div className={`${styles.portfolio} ${props.forExport ? styles.forExport : ''}`} id={styles.root}>
+            {head}
+            {props.forExport ? null : renderAdminButtons()}
+            <div className={`${styles.portfolio} ${props.forExport ? styles.forExport : 'force-light'}`} id={styles.root}>
                 <div className={styles.head}>
                     <h1>
                         Portfolio
@@ -204,9 +201,9 @@ function PortfolioView( props: IPortfolioProps ) {
                     </p>
                 </div>
                 <div className={styles.experiences}>
-                    {portfolioExps.map((portfolioExp: IPortfolioExperience, idx: number) => (
+                    {props.portfolioExps.map((portfolioExp: IPortfolioExperience, idx: number) => (
                         <PortfolioExperience forExport={props.forExport} editModeEnabled={editModeEnabled} isAdmin={props.isAdmin}
-                                             portfolioExperience={portfolioExp} key={idx} isLast={idx === (portfolioExps.length - 1)}
+                                             portfolioExperience={portfolioExp} key={portfolioExp.experience._id ?? idx} isLast={idx === (props.portfolioExps.length - 1)}
                                              gallery={gallery} addPictureToGallery={addPictureToGallery} />
                     ))}
                 </div>
@@ -220,9 +217,13 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
         const session = await getServerSession(context.req, context.res, getAuthOptions());
         const isAdmin = session?.user?.role === 'admin';
         const db = await getDb();
-        const props = await loadPortfolioData(db, { audience: isAdmin ? 'admin' : 'public' });
+        const [props, hasPortfolio] = await Promise.all([
+            loadPortfolioData(db, { audience: isAdmin ? 'admin' : 'public' }),
+            hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
+        ]);
         props.forExport = false;
         props.isAdmin = isAdmin;
+        Object.assign(props, { now: Date.now(), hasPortfolio });
         if (isAdmin) context.res.setHeader('Cache-Control', 'private, no-store');
         return { props: props as PortfolioPageProps };
     } catch (e) {

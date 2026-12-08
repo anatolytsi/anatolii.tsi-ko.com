@@ -4,7 +4,7 @@ const axiosMock = vi.hoisted(() => Object.assign(vi.fn(), { post: vi.fn() }));
 const axiosLoads = vi.hoisted(() => ({ count: 0 }));
 vi.mock('axios', () => { axiosLoads.count++; return { default: axiosMock }; });
 
-import { compCreate, compDelete, compUpdate, resetApiErrorAlerts, uploadFile, whenWritesSettled } from '@/components/resume/common/api-helpers';
+import { compCreate, compDelete, compUpdate, forgetFailedWrites, resetApiErrorAlerts, retryFailedWrites, uploadFile, whenWritesSettled } from '@/components/resume/common/api-helpers';
 
 const httpError = (status: number, error: string) => Object.assign(new Error(`HTTP ${status}`), { response: { status, data: { error } } });
 
@@ -122,5 +122,57 @@ describe('client API helpers', () => {
     void compUpdate('resume', 'languages', {}, 'a');
     void compUpdate('resume', 'languages', {}, 'b');
     await expect(whenWritesSettled()).resolves.toBe(1);
+  });
+});
+
+describe('retrying failed saves', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    forgetFailedWrites();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  const retried = async () => {
+    axiosMock.mockClear();
+    axiosMock.mockResolvedValue({ status: 201, data: {} });
+    retryFailedWrites();
+    await whenWritesSettled();
+    return axiosMock.mock.calls.map(([request]) => request.data);
+  };
+  const fail = () => axiosMock.mockRejectedValueOnce(httpError(500, 'down'));
+
+  it('sends a failed save again, once', async () => {
+    fail();
+    await compUpdate('resume', 'languages', { n: 1 }, 'a');
+    expect(await retried()).toEqual([{ n: 1 }]);
+    expect(await retried()).toEqual([]);
+  });
+
+  it('drops a failed save that a newer write or a delete replaced', async () => {
+    fail();
+    await compUpdate('resume', 'languages', { n: 1 }, 'a');
+    axiosMock.mockResolvedValue({ status: 200, data: {} });
+    await compUpdate('resume', 'languages', { n: 2 }, 'a');
+    fail();
+    await compUpdate('resume', 'languages', { n: 3 }, 'b');
+    await compDelete('resume', 'languages', 'b');
+    expect(await retried()).toEqual([]);
+  });
+
+  it('retries a create only when it saves an edit', async () => {
+    fail();
+    await compCreate('resume', 'languages', { n: 'add' });
+    fail();
+    const callback = vi.fn();
+    await compCreate('portfolio', 'expPortfolios', { n: 'edit' }, callback, 'portfolio:x');
+    expect(await retried()).toEqual([{ n: 'edit' }]);
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets failed saves when the page goes away', async () => {
+    fail();
+    await compUpdate('resume', 'languages', { n: 1 }, 'a');
+    forgetFailedWrites();
+    expect(await retried()).toEqual([]);
   });
 });

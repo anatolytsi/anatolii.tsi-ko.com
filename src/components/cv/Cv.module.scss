@@ -5,7 +5,7 @@
   max-width: var(--sheet-w);
   margin: 0 auto;
   background: var(--paper);
-  border: 1px solid #e4e4e2;
+  border: 1px solid var(--edge);
   box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
   padding: 44px 56px 48px calc(56px + var(--hang) - 14px);
 
@@ -20,6 +20,13 @@
     text-underline-offset: 2px;
   }
   a:hover { text-decoration-color: currentColor; }
+}
+
+// The sheet rises 6px and fades in once per page view; never in exports, print or with reduced motion. `backwards`:
+// no transform stays on the sheet once the animation ends.
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  :global(body:not(.pdf-export)) .sheet { animation: rise .32s ease-out backwards; }
 }
 
 // Names that are links (company, school, certificate, publication): underlined on hover only.

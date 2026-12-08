@@ -18,7 +18,7 @@ export const safeLink = (value: unknown): string | null => {
   }
 };
 
-const safeImage = (value: unknown): string | null =>
+export const safeImage = (value: unknown): string | null =>
   typeof value === 'string' && value.length <= 2048 &&
   /^\/api\/(resume|portfolio)\/file\/[A-Za-z0-9._-]+$/.test(value) &&
   !value.includes('..') ? value : null;

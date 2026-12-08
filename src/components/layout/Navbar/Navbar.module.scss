@@ -1,15 +1,27 @@
 // v7 nav (reviews/ui-design.md §3): name left, page links right; current page bold ink, others muted.
+// Sticky and frosted: the page shows through, blurred; a hairline appears once the page scrolls under it.
 .header {
-  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  border-bottom: 1px solid transparent;
+  transition: border-color .2s;
 }
+.scrolled { border-bottom-color: var(--rule); }
+@media (prefers-reduced-motion: reduce) { .header { transition: none; } }
+@media print { .header { display: none; } }
 
 .nav {
   max-width: var(--sheet-w);
+  min-height: var(--nav-h);
   margin: 0 auto;
-  padding: 14px 4px;
+  padding: 0 4px;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 16px;
   font-size: 16px;
 }
@@ -41,7 +53,7 @@
 }
 
 @media screen and (max-width: 760px) {
-  .nav { padding: 12px 16px; font-size: 15px; }
+  .nav { padding: 0 16px; font-size: 15px; }
   .list { gap: 16px; }
   // 44px touch targets without changing the look
   .name, .item { display: inline-block; padding: 12px 0; margin: -12px 0; }
