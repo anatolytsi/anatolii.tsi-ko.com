@@ -1,0 +1,23 @@
+/* The small pages sent in place of a PDF (src/lib/pdf-response.ts): the v7 sheet, without the app's bundle. Tokens
+   copied from src/styles/globals.scss. */
+@font-face{font-family:Carlito;font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/carlito/carlito-400-latin.woff2) format('woff2')}
+@font-face{font-family:Carlito;font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/carlito/carlito-700-latin.woff2) format('woff2')}
+:root{
+  color-scheme:light dark;
+  --ink:light-dark(#1d1d1f,#e8e8ea);
+  --muted:light-dark(#5b5f66,#a3a7ae);
+  --link-line:light-dark(#a9adb3,#6c7077);
+  --bg:light-dark(#f2f2f0,#121213);
+  --paper:light-dark(#fff,#1c1c1e);
+  --edge:light-dark(#e4e4e2,#2a2a2d);
+}
+*{box-sizing:border-box}
+body{margin:0;padding:48px 16px;background:var(--bg);color:var(--ink);font:14.5px/1.45 Carlito,Calibri,Arial,sans-serif}
+.sheet{max-width:520px;margin:0 auto;background:var(--paper);border:1px solid var(--edge);box-shadow:0 1px 3px rgba(0,0,0,.06);padding:32px 36px}
+h1{margin:0;font-size:19px;line-height:1.25}
+p{margin:0}
+.lede{margin-top:8px;color:var(--muted)}
+.lnk{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--link-line);text-underline-offset:2px}
+a:hover{text-decoration-color:currentColor}
+@media (max-width:560px){body{padding:16px 0}.sheet{border-left:0;border-right:0;padding:24px 20px}}

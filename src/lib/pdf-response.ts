@@ -2,6 +2,29 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { allowRequestWithinLimit } from '@/lib/request-rate-limit';
 import { ExportBusyError, ExportKey, getExport, isExportCached } from '@/lib/export-service';
 
+/** Where the small HTML page sent in place of a PDF points: the PDF URL again, and the page it was downloaded from. */
+export type PdfLinks = { retry: string; back: string; backLabel: string };
+
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** A small page in place of the PDF (busy, rate-limited), styled by public/css/status.css: no inline script or style. */
+export const pdfStatusPage = (title: string, lede: string, links: PdfLinks): string => `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><link rel="stylesheet" href="/css/status.css"></head>
+<body><main class="sheet"><h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(lede)}</p>
+<p class="lnk"><a href="${escapeHtml(links.retry)}">Try again</a><a href="${escapeHtml(links.back)}">${escapeHtml(links.backLabel)}</a></p></main></body></html>
+`;
+
+const sendStatusPage = (res: NextApiResponse, status: number, retryAfter: string, html: string) => {
+  res.statusCode = status;
+  res.setHeader('Retry-After', retryAfter);
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.end(html);
+};
+
 export const dateStamp = () => new Date().toISOString().slice(0, 10).replaceAll('-', '');
 
 /** A cached export costs nothing to serve; only a render is rate-limited per client. */
@@ -18,8 +41,10 @@ const allowPublicRender = (req: NextApiRequest, key: ExportKey) =>
 export const sendPdfExport = async (
   req: NextApiRequest,
   res: NextApiResponse,
-  { key, render, filename, owner = false, varyOnCookie = false }: {
+  { key, render, filename, links, owner = false, varyOnCookie = false }: {
     key: ExportKey;
+    /** For the page sent when the PDF cannot be served now. */
+    links: PdfLinks;
     render: () => Promise<Buffer>;
     filename: string;
     owner?: boolean;
@@ -28,10 +53,8 @@ export const sendPdfExport = async (
   },
 ): Promise<void> => {
   if (!owner && !allowPublicRender(req, key)) {
-    res.setHeader('Retry-After', '60');
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.statusCode = 429;
-    res.end('Too many exports; try again later.');
+    sendStatusPage(res, 429, '60', pdfStatusPage('Too many downloads',
+      'This address has asked for several new PDFs in a short time. Try again in a minute.', links));
     return;
   }
 
@@ -52,9 +75,7 @@ export const sendPdfExport = async (
     res.end(buffer);
   } catch (error) {
     if (!(error instanceof ExportBusyError)) throw error;
-    res.statusCode = 503;
-    res.setHeader('Retry-After', '30');
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.end('PDF export is busy; try again shortly.');
+    sendStatusPage(res, 503, '30', pdfStatusPage('The PDF is being prepared',
+      'Several downloads are running. Try again in a few seconds.', links));
   }
 };

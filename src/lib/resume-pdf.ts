@@ -22,6 +22,7 @@ export const sendResumePdf = async (req: NextApiRequest, res: NextApiResponse, s
     key,
     render: () => renderResumePdf(singlePage, forOwner),
     filename: `${dateStamp()}_${singlePage ? 'SinglePage_' : ''}Tsirkunenko_CV.pdf`,
+    links: { retry: singlePage ? '/resume-single-page.pdf' : '/resume.pdf', back: '/resume', backLabel: 'Back to the CV' },
     owner: forOwner,
     varyOnCookie: true,
   });
@@ -33,4 +34,5 @@ export const sendPortfolioPdf = (req: NextApiRequest, res: NextApiResponse): Pro
     key: 'portfolio:full',
     render: renderPortfolioPdf,
     filename: `${dateStamp()}_Tsirkunenko_Portfolio.pdf`,
+    links: { retry: '/portfolio.pdf', back: '/portfolio', backLabel: 'Back to the portfolio' },
   });

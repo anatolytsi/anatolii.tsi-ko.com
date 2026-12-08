@@ -49,7 +49,7 @@ const Navbar = ({ hasPortfolio = false }: { hasPortfolio?: boolean }) => {
           {session ? (
             <button type="button" className={styles.item} onClick={() => { signOut(); }}>Log out</button>
           ) : clickCounter > LOGIN_CLICKS ? (
-            <Link href="/api/auth/signin" className={styles.item}>Log in</Link>
+            <Link href="/account/login" className={styles.item}>Log in</Link>
           ) : null}
         </div>
       </nav>

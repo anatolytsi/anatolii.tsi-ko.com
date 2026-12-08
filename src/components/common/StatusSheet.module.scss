@@ -1,0 +1,10 @@
+// Sits on the CV sheet (src/components/cv/Cv.module.scss): margins are two classes deep to win over its reset.
+.meta.meta { margin-bottom: 4px; }
+.h1 { font-size: var(--f-name); line-height: 1.1; font-weight: 700; letter-spacing: -.005em; }
+.lede.lede { font-size: 17px; line-height: 1.5; margin-top: 10px; max-width: 62ch; }
+.links.links { margin-top: 16px; }
+.narrow.narrow { max-width: 440px; padding: 36px 40px 40px; }
+
+@media (max-width: 560px) {
+  .narrow.narrow { padding: 28px 20px 32px; }
+}

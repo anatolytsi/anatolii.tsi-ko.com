@@ -190,6 +190,7 @@ const buildAuthOptions = (): AuthOptions => ({
     // }),
     // ...add more providers here
   ],
+  pages: { signIn: '/account/login', error: '/account/login' },
   callbacks: {
     async jwt({ token, user }: {token: JWT, user: User}) {
       /* Step 1: update the token based on the user object */
