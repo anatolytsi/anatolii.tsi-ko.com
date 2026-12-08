@@ -1,78 +1,14 @@
-import { getMonth, getYear } from 'date-fns';
-import { range } from 'lodash';
-import ReactDatePicker, { ReactDatePickerCustomHeaderProps } from 'react-datepicker';
-import type { DatePickerProps } from 'react-datepicker';
-import 'react-datepicker/dist/react-datepicker.css';
+import dynamic from 'next/dynamic';
 
-const DatePickerHeader = ({ date,
-                            changeYear,
-                            changeMonth,
-                            decreaseMonth,
-                            increaseMonth,
-                            prevMonthButtonDisabled,
-                            nextMonthButtonDisabled }: ReactDatePickerCustomHeaderProps) => {
-    const years = range(1990, getYear(new Date()) + 1, 1);
-    const months = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
-    return (
-        <div
-            style={{
-                margin: 10,
-                display: "flex",
-                justifyContent: "center",
-            }}
-        >
-            <button onClick={decreaseMonth} disabled={prevMonthButtonDisabled}>
-                {"<"}
-            </button>
-            <select
-                value={getYear(date)}
-                onChange={({ target: { value } }) => changeYear(parseInt(value))}
-            >
-            {years.map((option) => (
-                <option key={option} value={option}>
-                    {option}
-                </option>
-            ))}
-            </select>
+import type { DatePickerEditorProps } from './DatePickerEditor';
+import { StaticDate } from './StaticDate';
 
-            <select
-                value={months[getMonth(date)]}
-                onChange={({ target: { value } }) =>
-                    changeMonth(months.indexOf(value))
-                }
-            >
-            {months.map((option) => (
-                <option key={option} value={option}>
-                    {option}
-                </option>
-            ))}
-            </select>
+// The editor chunk (react-datepicker, date-fns, floating-ui and the picker CSS) loads only when a field is editable.
+const DatePickerEditor = dynamic(() => import('./DatePickerEditor'), { ssr: false });
 
-            <button onClick={increaseMonth} disabled={nextMonthButtonDisabled}>
-                {">"}
-            </button>
-        </div>
-    );
+export interface DatePickerProps extends DatePickerEditorProps {
+    readOnly: boolean;
 }
 
-export const DatePicker = (props: DatePickerProps) => {
-    return (
-        <ReactDatePicker
-            {...props}
-            renderCustomHeader={DatePickerHeader}
-        />
-    );
-}
+export const DatePicker = ({ readOnly, ...props }: DatePickerProps) =>
+    readOnly ? <StaticDate {...props} /> : <DatePickerEditor {...props} />;

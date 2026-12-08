@@ -151,3 +151,8 @@ svg.svg-inline--fa:not(:host) { overflow: visible; box-sizing: content-box; }
 .svg-inline--fa.fa-xs { vertical-align: 0; }
 .svg-inline--fa.fa-lg { vertical-align: -.2em; }
 .svg-inline--fa.fa-xl { vertical-align: -.25em; }
+
+// Read-only date fields (src/components/resume/common/StaticDate.tsx) keep react-datepicker's markup; these are the
+// two layout rules from its stylesheet (MIT), which now loads only with the editor.
+.react-datepicker-wrapper { display: inline-block; padding: 0; border: 0; }
+.react-datepicker__input-container { position: relative; display: inline-block; width: 100%; }

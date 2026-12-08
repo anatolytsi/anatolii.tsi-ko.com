@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const axiosMock = vi.hoisted(() => Object.assign(vi.fn(), { post: vi.fn() }));
-vi.mock('axios', () => ({ default: axiosMock }));
+const axiosLoads = vi.hoisted(() => ({ count: 0 }));
+vi.mock('axios', () => { axiosLoads.count++; return { default: axiosMock }; });
 
 import { compCreate, compDelete, compUpdate, resetApiErrorAlerts, uploadFile } from '@/components/resume/common/api-helpers';
 
@@ -21,6 +22,14 @@ describe('client API helpers', () => {
   afterEach(() => {
     process.off('unhandledRejection', unhandled);
     vi.unstubAllGlobals();
+  });
+
+  // Visitors load these helpers with every résumé list; only the admin's saves need axios.
+  it('loads axios only when the first request is made', async () => {
+    expect(axiosLoads.count).toBe(0);
+    axiosMock.mockResolvedValue({ status: 200, data: {} });
+    await compUpdate('resume', 'languages', {}, 'id');
+    expect(axiosLoads.count).toBe(1);
   });
 
   it('reports a rejected save to the admin instead of failing silently', async () => {

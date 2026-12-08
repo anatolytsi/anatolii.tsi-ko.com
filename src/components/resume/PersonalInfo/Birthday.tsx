@@ -1,6 +1,5 @@
 import { Icon } from "@/components/common/Icon";
-import DatePicker from 'react-datepicker';
-import 'react-datepicker/dist/react-datepicker.css';
+import { DatePicker } from "../common/DatePicker";
 
 import { IPersonalInfoCommonProps } from "./common"
 import { faBirthdayCake } from "@/components/common/icons";
@@ -31,6 +30,7 @@ export const Birthday = ({ personalInfo, styles, setter, keyDown, isEditing }: I
           readOnly={!isEditing}
           onChange={(birthday: Date | null) => { if (birthday) setter({ ...personalInfo, birthday: birthday.toString() }); }}
           dateFormat="dd.MM.yyyy"
+          customHeader={false}
         />
         {age !== null && <div className={styles.years}>({age} years)</div>}
       </div>

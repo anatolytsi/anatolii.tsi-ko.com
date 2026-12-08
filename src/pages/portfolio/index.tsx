@@ -5,12 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { getServerSession } from "next-auth";
 import { getDb } from '@/lib/mongodb';
 import { faEllipsisV, faFilePdf, faPencil, faSave } from "@/components/common/icons";
-import axios from "axios";
 
 import styles from './portfolio.module.scss';
 import { IPortfolioExperience, PortfolioExperience } from "@/components/portfolio/PortfolioExperience";
 import { getAuthOptions } from "@/lib/auth-options";
 import { loadPortfolioData } from "@/lib/portfolio-data";
+import { reportApiError } from "@/components/resume/common/api-helpers";
 
 interface IPortfolioProps {
     forExport: boolean
@@ -42,10 +42,14 @@ const RestButton = () => {
   }, [isOpen]);
 
   const exportJson = () => {
-    axios.get('/api/portfolio', {responseType: 'blob'})
+    fetch('/api/portfolio')
       .then((response) => {
+        if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { response: { status: response.status } });
+        return response.blob();
+      })
+      .then((blob) => {
         // create file link in browser's memory
-        const href = URL.createObjectURL(response.data);
+        const href = URL.createObjectURL(blob);
     
         // create "a" HTML element with href to file & click
         const link = document.createElement('a');
@@ -58,7 +62,8 @@ const RestButton = () => {
         document.body.removeChild(link);
         URL.revokeObjectURL(href);
         setIsOpen(false);
-      });
+      })
+      .catch((error) => reportApiError('Export', error));
   }
 
   return (

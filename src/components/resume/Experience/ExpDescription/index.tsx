@@ -1,14 +1,9 @@
-import dynamic from 'next/dynamic';
-import 'easymde/dist/easymde.min.css';
+import { MarkdownEditor } from '../../common/MarkdownEditor';
 
 import { ICommonExperienceProps } from '../common';
 import { DescriptionClamp } from '../../common/DescriptionClamp';
 import { SafeMarkdown } from '@/components/common/SafeMarkdown';
 
-const SimpleMDEEditor = dynamic(
-    () => import('react-simplemde-editor'),
-    {ssr: false}
-);
 
 const MAIN_POINTS_PATTERN = /(\*\*[^\*]+\*\*)/g;
 const LINKS_PATTERN = /\[([^\[]+)\]/;
@@ -53,7 +48,7 @@ export const ExpDescription = ({ styles,
             onKeyDown={keyDown}
         >
             {isEditing ? 
-                <SimpleMDEEditor
+                <MarkdownEditor
                     value={getDescription()}
                     onChange={value =>
                         setter({ ...exp, description: value })
