@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  dateRange, duration, groupCertifications, monthYear, monthsInclusive, skillRows, stackItems, yearRange,
+  dateRange, duration, groupCertifications, limitBullets, monthYear, monthsInclusive, skillRows, stackItems, yearRange,
 } from '@/lib/cv-format';
 
 // Midnight on the 1st in Berlin is still the previous month in UTC.
@@ -68,5 +68,21 @@ describe('groupCertifications', () => {
     const { rows, groups } = groupCertifications([cert('a', 'X', 2020), cert('b', 'X', 2021)]);
     expect(groups).toEqual([]);
     expect(rows.map((c) => c.title)).toEqual(['b', 'a']);
+  });
+});
+
+describe('limitBullets', () => {
+  it('keeps the first n top-level items with their continuation lines', () => {
+    const md = '- one\n  more one\n- two\n  - nested\n- three\n  more three';
+    expect(limitBullets(md, 2)).toBe('- one\n  more one\n- two\n  - nested');
+    expect(limitBullets(md, 1)).toBe('- one\n  more one');
+  });
+  it('keeps text outside the list and resumes after a paragraph', () => {
+    const md = 'Intro line\n\n1. a\n2. b\n\nClosing paragraph';
+    expect(limitBullets(md, 1)).toBe('Intro line\n\n1. a\n\nClosing paragraph');
+  });
+  it('leaves text without a list, or with few items, unchanged', () => {
+    expect(limitBullets('Plain text', 1)).toBe('Plain text');
+    expect(limitBullets('* a\n* b', 5)).toBe('* a\n* b');
   });
 });

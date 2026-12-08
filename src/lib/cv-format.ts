@@ -102,3 +102,28 @@ export const groupCertifications = <T extends { date: number; issuer?: string }>
   });
   return { rows: sorted.filter((c) => !c.issuer || !grouped.has(c.issuer)), groups };
 };
+
+const BULLET = /^[-*+]\s|^\d+[.)]\s/;
+
+/**
+ * Keeps the first `max` top-level list items of a Markdown text and drops the rest (with their continuation
+ * lines). Text outside lists stays. The one-page CV uses it to trim older entries.
+ */
+export const limitBullets = (markdown: string, max: number): string => {
+  let count = 0;
+  let skipping = false;
+  let previousBlank = true;
+  const kept: string[] = [];
+  for (const line of markdown.split('\n')) {
+    const blank = !line.trim();
+    if (BULLET.test(line)) {
+      count += 1;
+      skipping = count > max;
+    } else if (!blank && previousBlank && !/^\s/.test(line)) {
+      skipping = false; // a new paragraph after a blank line ends the list
+    }
+    if (!skipping || blank) kept.push(line);
+    previousBlank = blank;
+  }
+  return kept.join('\n').trimEnd();
+};
