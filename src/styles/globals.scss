@@ -137,3 +137,8 @@ main {
 .fa-xs { font-size: 0.75em; line-height: 0.08333em; vertical-align: 0.125em; }
 .fa-lg { font-size: 1.25em; line-height: 0.05em; vertical-align: -0.075em; }
 .fa-xl { font-size: 1.5em; line-height: 0.04167em; vertical-align: -0.125em; }
+svg.svg-inline--fa:not(:root),
+svg.svg-inline--fa:not(:host) { overflow: visible; box-sizing: content-box; }
+.svg-inline--fa.fa-xs { vertical-align: 0; }
+.svg-inline--fa.fa-lg { vertical-align: -.2em; }
+.svg-inline--fa.fa-xl { vertical-align: -.25em; }
