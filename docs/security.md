@@ -60,7 +60,8 @@ steps are in [deployment.md](deployment.md).
 
 - Visitors' exports are built from public data only. An admin's own résumé export has the same public content plus
   the private contact details. It is cached under separate keys and sent with `Cache-Control: private, no-store`,
-  and public exports carry `Vary: Cookie`, so the two are never mixed up.
+  and the public résumé export carries `Vary: Cookie`, so the two are never mixed up. Public exports never carry a
+  `Set-Cookie`. Exports are served by API routes (`/resume.pdf`, `/resume-single-page.pdf`, `/portfolio.pdf`).
 - Chromium renders with JavaScript disabled, and every network request is blocked except inline `data:` resources.
   Each render uses a fresh temporary profile and has a hard timeout.
 - Renders are queued, and limited in concurrency and per client, so exports cannot exhaust CPU or memory. Results are
