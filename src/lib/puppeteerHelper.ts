@@ -9,38 +9,6 @@ import { readPublicImage } from '@/lib/image-files';
 const IMG_RE = /<img\b[^>]*?\bsrc="([^"]+)"/g;
 const OVERALL_TIMEOUT_MS = 45_000;
 
-const PATH_FONT_1 = `${process.env.ROOT_DIR || process.cwd()}/public/fonts/calibri.ttf`;
-const PATH_FONT_2 = `${process.env.ROOT_DIR || process.cwd()}/public/fonts/calibrib.ttf`;
-const HEAD_END_HTML = '</head>';
-const CUSTOM_FONT_CLASS_NAME = 'customFont';
-const SRC_TO_REPLACE_STR = 'sourceToReplace';
-const STYLE_CUSTOM_FONT = `
-<style>
-.${CUSTOM_FONT_CLASS_NAME} {
-    @font-face {
-        font-family: 'Tw Cen MT';
-        src: ${SRC_TO_REPLACE_STR};
-        font-weight: normal;
-        font-style: normal;
-    }
-}
-</style>`;
-const MAIN_START_HTML = '<main>';
-const MAIN_CUSTOM_FONT = `<main class="${CUSTOM_FONT_CLASS_NAME}">`;
-
-const addCustomFont = (html: string): string => {
-    html = html.replace(MAIN_START_HTML, MAIN_CUSTOM_FONT);
-
-    let font1 = fs.readFileSync(PATH_FONT_1);
-    let font2 = fs.readFileSync(PATH_FONT_2);
-    let fontStyle = STYLE_CUSTOM_FONT.replace(SRC_TO_REPLACE_STR, 
-        `url(data:application/font-woff2;charset=utf-8;base64,${font1.toString('base64')}),
-        url(data:application/font-woff;charset=utf-8;base64,${font2.toString('base64')})`)
-    html = html.replace(HEAD_END_HTML, `${fontStyle}\n${HEAD_END_HTML}`);
-
-    return html;
-}
-
 const inlineImages = async (html: string, imageUrl: string, imagesPath: string): Promise<string> => {
     const replacements = new Map<string, string>();
     for (const match of html.matchAll(IMG_RE)) {
@@ -61,7 +29,6 @@ export const preparePage = async (component: any, imageUrl: string, imagesPath: 
                                   viewport: Viewport = {width: 0, height: 0}) => {
     let html = renderToStaticMarkup(component);
     html = await inlineImages(html, imageUrl, imagesPath);
-    html = addCustomFont(html);
     const userDataDir = await mkdtemp(path.join(os.tmpdir(), 'chromium-'));
     const env: Record<string, string> = {};
     for (const name of ['PATH', 'HOME', 'TZ', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME']) {
