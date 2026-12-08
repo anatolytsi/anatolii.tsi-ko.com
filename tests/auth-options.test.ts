@@ -74,3 +74,9 @@ describe('authorize throttling', () => {
     expect(await authorize({ username: 'admin', password: 'correct horse' }, {})).not.toBeNull();
   });
 });
+
+describe('pages', () => {
+  it('sends sign-in and errors to the own sign-in page', () => {
+    expect(getAuthOptions().pages).toEqual({ signIn: '/account/login', error: '/account/login' });
+  });
+});

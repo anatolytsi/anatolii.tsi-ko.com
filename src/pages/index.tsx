@@ -2,7 +2,7 @@ import Head from 'next/head';
 import type { GetServerSidePropsContext } from 'next';
 import { useState } from 'react';
 
-import cv from '@/components/cv/Cv.module.scss';
+import { StatusSheet } from '@/components/common/StatusSheet';
 import { CvSheet } from '@/components/cv/CvSheet';
 import { HomeIntro } from '@/components/home/HomeIntro';
 import type { IResumeProps } from '@/components/resume/common';
@@ -32,10 +32,9 @@ export default function Home({ data, now: serverNow }: HomeProps) {
       {data ? (
         <CvSheet data={data} now={now} variant="onePage" intro={<HomeIntro info={data.personalInfo} />} />
       ) : (
-        <div className={cv.sheet}>
-          <HomeIntro />
-          <p className={cv.txt}>The CV is temporarily unavailable. Please try again later.</p>
-        </div>
+        <StatusSheet title="The site is unavailable right now">
+          Please try again in a few minutes. The CV as a PDF may still work: <a href="/resume.pdf">download it</a>.
+        </StatusSheet>
       )}
     </>
   );

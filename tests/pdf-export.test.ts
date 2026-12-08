@@ -16,7 +16,8 @@ vi.mock('@/lib/page-exports', () => ({ renderResumePdf: render, renderPortfolioP
 
 import resumeRoute from '@/pages/api/export/resume';
 import portfolioRoute from '@/pages/api/export/portfolio';
-import { resetExportServiceForTests } from '@/lib/export-service';
+import { ExportBusyError, resetExportServiceForTests } from '@/lib/export-service';
+import { pdfStatusPage } from '@/lib/pdf-response';
 
 let ipCounter = 0;
 const invoke = async (route: (req: any, res: any) => Promise<unknown>, { query = {}, method = 'GET', ip }: { query?: Record<string, string>; method?: string; ip?: string } = {}) => {
@@ -85,6 +86,13 @@ describe('GET /api/export/resume', () => {
     expect(render).toHaveBeenCalledWith(true, true);
   });
 
+  it('points the busy page at the PDF that was asked for and back to the CV', async () => {
+    render.mockRejectedValueOnce(new ExportBusyError());
+    const r = await call(true);
+    expect(r.status).toBe(503);
+    expect(r.body).toContain('<a href="/resume-single-page.pdf">Try again</a><a href="/resume">Back to the CV</a>');
+  });
+
   it('allows only GET and HEAD', async () => {
     const r = await invoke(resumeRoute, { method: 'POST' });
     expect(r.status).toBe(405);
@@ -118,8 +126,25 @@ describe('GET /api/export/portfolio', () => {
     const limited = await invoke(portfolioRoute, { ip });
     expect(limited.status).toBe(429);
     expect(limited.headers['retry-after']).toBe('60');
+    expect(limited.headers['content-type']).toBe('text/html; charset=utf-8');
+    expect(limited.headers['cache-control']).toBe('no-store');
+    expect(limited.body).toContain('<title>Too many downloads</title>');
+    expect(limited.body).toContain('href="/portfolio.pdf"');
     await invoke(portfolioRoute, { ip: '198.51.100.10' });   // another client fills the cache
     expect((await invoke(portfolioRoute, { ip })).status).toBe(200);
+  });
+
+  it('sends a small HTML page with 503 and Retry-After when the renderer is busy', async () => {
+    renderPortfolio.mockRejectedValueOnce(new ExportBusyError());
+    const r = await invoke(portfolioRoute);
+    expect(r.status).toBe(503);
+    expect(r.headers['retry-after']).toBe('30');
+    expect(r.headers['content-type']).toBe('text/html; charset=utf-8');
+    expect(r.headers['cache-control']).toBe('no-store');
+    expect(r.body).toMatch(/^<!DOCTYPE html>/);
+    expect(r.body).toContain('<link rel="stylesheet" href="/css/status.css">');
+    expect(r.body).toContain('<a href="/portfolio.pdf">Try again</a><a href="/portfolio">Back to the portfolio</a>');
+    expect(r.body).not.toMatch(/<script|style=/);
   });
 
   it('answers HEAD like GET', async () => {
@@ -133,6 +158,16 @@ describe('GET /api/export/portfolio', () => {
     expect(r.status).toBe(405);
     expect(r.headers['allow']).toBe('GET, HEAD');
     expect(renderPortfolio).not.toHaveBeenCalled();
+  });
+});
+
+describe('pdfStatusPage', () => {
+  it('escapes its text and links', () => {
+    const html = pdfStatusPage('<b>', 'a & b', { retry: '/x?a=1&b="2"', back: '/', backLabel: "it's" });
+    expect(html).toContain('<title>&lt;b&gt;</title>');
+    expect(html).toContain('a &amp; b');
+    expect(html).toContain('href="/x?a=1&amp;b=&quot;2&quot;"');
+    expect(html).toContain('it&#39;s');
   });
 });
 

@@ -1,29 +1,89 @@
-import Head from "next/head";
-import { signIn, signOut, useSession } from "next-auth/react";
+import Head from 'next/head';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { type FormEvent, useState } from 'react';
+import { signIn, signOut, useSession } from 'next-auth/react';
 
-export default function Home() {
-  const { data: session } = useSession();
+import cv from '@/components/cv/Cv.module.scss';
+import { safeCallbackUrl } from '@/lib/safe-callback';
+import s from './login.module.scss';
+
+const WRONG = 'Wrong username or password.';
+
+/**
+ * The admin's sign-in page (`pages.signIn` and `pages.error` in src/lib/auth-options.ts). A throttled login is answered
+ * like a wrong password by the server, so this page cannot tell the two apart and shows the same message.
+ */
+export default function Login() {
+  const router = useRouter();
+  const { data: session, status } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // NextAuth sends errors here as ?error=...; the code itself is not shown.
+  const shownError = error ?? (router.query.error ? 'Sign-in failed. Try again.' : null);
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await signIn('credentials', {
+        redirect: false,
+        username: String(form.get('username') ?? ''),
+        password: String(form.get('password') ?? ''),
+      });
+      if (result?.ok && !result.error) {
+        // A full load, so every page renders its admin state on the server.
+        window.location.assign(safeCallbackUrl(router.query.callbackUrl, window.location.origin));
+        return;
+      }
+      setError(WRONG);
+    } catch {
+      setError('The server did not answer. Try again.');
+    }
+    setBusy(false);
+  };
+
   return (
-    <div>
+    <>
       <Head>
         <title>Sign in</title>
-        <link rel="icon" href="/favicon.ico" />
+        <meta name="robots" content="noindex" />
       </Head>
-
-      <div>
-        {!session && (
+      <div className={`${cv.sheet} ${s.sheet}`}>
+        <h1 className={s.h1}>{session ? 'Signed in' : 'Sign in'}</h1>
+        {session ? (
           <>
-            <h1>Sign in to continue</h1>
-            <button onClick={() => { signIn(); }}>Sign in</button>
+            <p className={s.sub}>As {session.user?.name ?? 'the admin'}.</p>
+            <p className={`${cv.lnk} ${s.after}`}>
+              <Link href="/">Home</Link>
+              <Link href="/resume">CV</Link>
+              <button type="button" className={s.linkBtn} onClick={() => { signOut(); }}>Log out</button>
+            </p>
           </>
-        )}
-        {session && (
+        ) : (
           <>
-            <h1>Signed in as {session.user?.email}</h1>
-            <button onClick={() => { signOut(); }}>Sign out</button>
+            <p className={s.sub}>Admin only.</p>
+            {shownError && <p className={s.err} role="alert">{shownError}</p>}
+            <form onSubmit={onSubmit} noValidate>
+              <div className={s.fl}>
+                <label htmlFor="login-user">Username</label>
+                <input id="login-user" name="username" autoComplete="username" required
+                  aria-invalid={shownError === WRONG || undefined} />
+              </div>
+              <div className={s.fl}>
+                <label htmlFor="login-pass">Password</label>
+                <input id="login-pass" name="password" type="password" autoComplete="current-password" required
+                  aria-invalid={shownError === WRONG || undefined} />
+              </div>
+              <button className={s.btn} type="submit" disabled={busy || status === 'loading'}>
+                {busy ? 'Signing in…' : 'Sign in'}
+              </button>
+            </form>
           </>
         )}
       </div>
-    </div>
+    </>
   );
 }

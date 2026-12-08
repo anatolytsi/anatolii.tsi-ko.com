@@ -13,6 +13,7 @@ import { getAuthOptions } from "@/lib/auth-options";
 import { hasPublicPortfolio, loadPortfolioData } from "@/lib/portfolio-data";
 import { forgetFailedWrites, reportApiError, retryFailedWrites, whenWritesSettled } from "@/components/resume/common/api-helpers";
 import { PortfolioSheet, PortfolioTop, publicProjects } from "@/components/portfolio/PortfolioSheet";
+import { StatusSheet } from "@/components/common/StatusSheet";
 
 interface IPortfolioProps {
     forExport: boolean
@@ -91,7 +92,15 @@ const RestButton = () => {
 
 export default function Portfolio( props: PortfolioPageProps ) {
     if (props.unavailable) {
-        return <p>The portfolio is temporarily unavailable. Please try again later.</p>;
+        return (
+            <>
+                <Head><title>Portfolio unavailable</title></Head>
+                <PortfolioTop />
+                <StatusSheet title="The portfolio is unavailable right now">
+                    Please try again in a few minutes. The PDF download above may still work.
+                </StatusSheet>
+            </>
+        );
     }
     return <PortfolioView {...props} />;
 }

@@ -23,6 +23,7 @@ import { getDb } from '@/lib/mongodb';
 import Router from 'next/router';
 import { compUpdate, forgetFailedWrites, reportApiError, retryFailedWrites, whenWritesSettled } from '@/components/resume/common/api-helpers';
 import { CvSheet, CvTop } from '@/components/cv/CvSheet';
+import { StatusSheet } from '@/components/common/StatusSheet';
 import { getAuthOptions } from '@/lib/auth-options';
 import { loadResumeData } from '@/lib/resume-data';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
@@ -174,7 +175,15 @@ const PdfDownloadButtonSingle = () => {
 
 export default function Resume( props: ResumePageProps ) {
   if (props.unavailable) {
-    return <p>The resume is temporarily unavailable. Please try again later.</p>;
+    return (
+      <>
+        <Head><title>CV unavailable</title></Head>
+        <CvTop />
+        <StatusSheet title="The CV is unavailable right now">
+          Please try again in a few minutes. The PDF downloads above may still work.
+        </StatusSheet>
+      </>
+    );
   }
   return <ResumeView {...props} />;
 }

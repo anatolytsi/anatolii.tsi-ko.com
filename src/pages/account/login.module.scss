@@ -1,0 +1,54 @@
+// The sign-in page (reviews/v7/e4 mockup): a narrow CV sheet. Margins two classes deep to win over the sheet reset.
+.sheet.sheet { max-width: 440px; margin-top: 28px; padding: 36px 40px 40px; }
+.h1 { font-size: var(--f-name); line-height: 1.1; font-weight: 700; }
+.sub.sub { color: var(--muted); margin-top: 6px; }
+.after.after { margin-top: 16px; }
+.err.err { color: var(--err); margin-top: 14px; }
+.fl {
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  label { font-weight: 700; }
+  input {
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    background: var(--field);
+    border: 1px solid var(--link-line);
+    border-radius: 6px;
+    padding: 9px 11px;
+    width: 100%;
+  }
+  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+  input[aria-invalid='true'] { border-color: var(--err); }
+}
+.btn {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+}
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn:disabled { opacity: .55; cursor: default; }
+.linkBtn {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--link-line);
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .sheet.sheet { margin-top: 0; padding: 28px 20px 32px; }
+}
