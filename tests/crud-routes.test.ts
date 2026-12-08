@@ -98,4 +98,13 @@ describe('crud routes', () => {
     expect(res.statusCode).toBe(400);
     expect(h.deleteOne).not.toHaveBeenCalled();
   });
+
+  it('invalidates exports even when the re-read after an update fails', async () => {
+    h.findOne.mockRejectedValue(new Error('re-read failed'));
+    const before = getContentGeneration();
+    const res = makeRes();
+    await crudRecordRoute('languages')(makeReq(), res).catch(() => undefined);
+    expect(h.updateOne).toHaveBeenCalledTimes(1);
+    expect(getContentGeneration()).toBeGreaterThan(before);
+  });
 });

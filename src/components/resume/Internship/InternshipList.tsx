@@ -53,7 +53,7 @@ export function InternshipList({ data,
       startDate: new Date().getTime(),
       endDate: new Date().getTime()
     }
-    compCreate(COMPONENT, URL_PATH, internship, (response) => setInternships([...internships, response.data]));
+    compCreate(COMPONENT, URL_PATH, internship, (response) => setInternships((current) => [...current, response.data]));
   };
 
   const expListProps: IExpListProps = {

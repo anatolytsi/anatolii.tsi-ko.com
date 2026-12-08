@@ -48,7 +48,7 @@ export const LanguagesList = ({ data, editModeEnabled, sectionVisible }: ILangua
         level: 'Level',
         isVisible: false,
       }
-      compCreate(COMPONENT, URL_PATH, language, (response) => setLanguages([...languages, response.data]));
+      compCreate(COMPONENT, URL_PATH, language, (response) => setLanguages((current) => [...current, response.data]));
     };
 
     return (
