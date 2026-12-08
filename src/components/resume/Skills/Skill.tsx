@@ -1,5 +1,6 @@
 import { Icon } from "@/components/common/Icon";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useSaveOnEditModeToggle } from '@/components/resume/common/useSaveOnEditModeToggle';
 import { faEye, faEyeSlash, faEdit, faSave, faTrash, faPlusCircle, faArrowUp, faArrowDown } from "@/components/common/icons";
 
 import styles from './Skills.module.scss';
@@ -83,11 +84,7 @@ export const GenericSkill = ({ skill,
         onUpdate(skill);
     };
 
-    useEffect(() => {
-        if (isEditing) {
-            handleSave();
-        }
-    }, [editModeEnabled]);
+    useSaveOnEditModeToggle(editModeEnabled, isEditing, handleSave);
 
     const getSkillStyle = () => {
         let className = `${styles[mainClsName]} ${isLast ? styles.last : ''}`;

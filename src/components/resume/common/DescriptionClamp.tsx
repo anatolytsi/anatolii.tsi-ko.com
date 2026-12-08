@@ -89,17 +89,13 @@ export const DescriptionClamp = ({ children,
         
             checkButtonAvailability();
             window.addEventListener("resize", debouncedCheck);
-            if (clamped) {
-                setAllElementsNormal();
-            } else {
-                setAllElementsInline();
-            }
-    
+
             return () => {
+                debouncedCheck.cancel();
                 window.removeEventListener("resize", debouncedCheck);
             };
         }
-    }, [clampContainerRef]);
+    }, [showClamp]);
     
     const renderClampButton = () => {
         if (showClampButton) {

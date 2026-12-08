@@ -16,7 +16,6 @@ const Navbar = () => {
   const { data: session } = useSession();
   const [navActive, setNavActive] = useState(false);
   const [clickCounter, setClickCounter] = useState(0);
-  const showLogin = useRef(false);
   const router = useRouter();
   const ref = useRef<HTMLDivElement>(null);
   const [transparent, setTransparent] = useState(true);
@@ -29,12 +28,6 @@ const Navbar = () => {
       }
   };
   
-  useEffect(() => {
-    if (clickCounter > 5) {
-      showLogin.current = true;
-    }
-  }, [clickCounter])
-
   useEffect(() => {
     function handleClickOutside(event: any) {
       if (navActive && ref.current && !ref.current.contains(event.target)) {
@@ -69,7 +62,7 @@ const Navbar = () => {
         </div>
       );
     } else {
-      if (showLogin.current) {
+      if (clickCounter > 5) {
         return (
           <Link 
             href='/api/auth/signin'

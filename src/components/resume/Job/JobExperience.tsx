@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useSaveOnEditModeToggle } from '../common/useSaveOnEditModeToggle';
 
 import { Content, Dates, Description, EditableContent, Header, HeaderLine, Place, Title, Topic, WorkType, handleExpKeyDown } from '../Experience';
 import styles from './Job.module.scss';
@@ -33,14 +34,11 @@ export function JobExperience({ experience: jobExperience, onUpdate, onDelete, e
   
   const handleSave = () => {
     setIsEditing(false);
+    setcompUpdated(false);
     onUpdate(experience);
   };
 
-  useEffect(() => {
-      if (isEditing || compUpdated) {
-          handleSave();
-      }
-  }, [editModeEnabled]);
+  useSaveOnEditModeToggle(editModeEnabled, isEditing || compUpdated, handleSave);
 
   const handleKeyDown = (event: any) => {
     handleExpKeyDown(event, isEditing, experience, setExperience, handleSave)

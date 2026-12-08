@@ -23,28 +23,18 @@ const PhotoUpload = ({children, isEditing, uploadPhoto}: any) => {
 const COMPONENT = 'resume';
 
 export const Photo = ({ personalInfo, styles, setter, forExport, isEditing }: IPersonalInfoCommonProps) => {
-    const [file, setFile] = useState(null);
     const [photoExist, setPhotoExist] = useState(false);
-
-    const checkPhotoExists = async () => {
-      try {
-        let response = await axios.get(personalInfo?.photoSrc);
-        setPhotoExist(response.status !== 404);
-      } catch(e) {
-        setPhotoExist(false);
-      }
-    }
+    const photoSrc = personalInfo?.photoSrc;
 
     useEffect(() => {
-      checkPhotoExists();
-      
-      if (!file) {
-        return;
-      }
-      const body = new FormData();
-      body.append('media', file);
-      uploadFile(COMPONENT, 'file', body, (response) => setter({...personalInfo, photoSrc: response.data.data.urls[0]}));
-    }, [file]);
+      if (!photoSrc) return;
+      let cancelled = false;
+      axios.get(photoSrc).then(
+        (response) => { if (!cancelled) setPhotoExist(response.status !== 404); },
+        () => { if (!cancelled) setPhotoExist(false); },
+      );
+      return () => { cancelled = true; };
+    }, [photoSrc]);
 
     const handlePhotoUpload = (event: any) => {
         if (event.target.files.length > 0) {
@@ -55,7 +45,9 @@ export const Photo = ({ personalInfo, styles, setter, forExport, isEditing }: IP
             }
             const filePreviewUrl = URL.createObjectURL(loadedFile);
             setter({...personalInfo, photoSrc: filePreviewUrl});
-            setFile(loadedFile);
+            const body = new FormData();
+            body.append('media', loadedFile);
+            uploadFile(COMPONENT, 'file', body, (response) => setter({...personalInfo, photoSrc: response.data.data.urls[0]}));
         }
     };
     return (

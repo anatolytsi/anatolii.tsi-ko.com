@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useSaveOnEditModeToggle } from '../common/useSaveOnEditModeToggle';
 
 import { Content, Credentials, Date, EditableContent, Header, HeaderLine, Issuer, Title, handleExpKeyDown } from '../Experience';
 import styles from './Certification.module.scss';
@@ -34,14 +35,11 @@ export function Certification({ certification, onUpdate, onDelete, editModeEnabl
 
   const handleSave = () => {
     setIsEditing(false);
+    setcompUpdated(false);
     onUpdate(experience);
   };
 
-  useEffect(() => {
-      if (isEditing || compUpdated) {
-          handleSave();
-      }
-  }, [editModeEnabled]);
+  useSaveOnEditModeToggle(editModeEnabled, isEditing || compUpdated, handleSave);
 
   const handleKeyDown = (event: any) => {
     handleExpKeyDown(event, isEditing, experience, setExperience, handleSave)

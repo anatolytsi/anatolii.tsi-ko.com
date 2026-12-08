@@ -1,5 +1,6 @@
 import dynamic from 'next/dynamic';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useSaveOnEditModeToggle } from '../common/useSaveOnEditModeToggle';
 import styles from './PersonalInfo.module.scss';
 import { compUpdate } from '../common/api-helpers';
 import { IPersonalInfo, IPersonalInfoCommonProps } from './common';
@@ -33,11 +34,7 @@ export function PersonalInfo({ data, editModeEnabled, forExport=false, singlePag
     compUpdate('resume', 'personalInfo', personalInfo, personalInfo._id, (response) => setPersonalInfo(personalInfo));
   };
 
-  useEffect(() => {
-      if (isEditing) {
-          handleSave();
-      }
-  }, [editModeEnabled]);
+  useSaveOnEditModeToggle(editModeEnabled, isEditing, handleSave);
 
   const handleKeyDown = (event: any) => {
     if (isEditing) {

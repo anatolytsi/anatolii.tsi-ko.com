@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useSaveOnEditModeToggle } from '../common/useSaveOnEditModeToggle';
 
 import { Content, Dates, Description, EditableContent, Grades, Header, HeaderLine, Place, Title, Topic, handleExpKeyDown } from '../Experience';
 import styles from './Education.module.scss';
@@ -34,14 +35,11 @@ export function EduExperience({ experience: eduExperience, onUpdate, onDelete, e
 
   const handleSave = () => {
     setIsEditing(false);
+    setcompUpdated(false);
     onUpdate(experience);
   };
 
-  useEffect(() => {
-      if (isEditing || compUpdated) {
-          handleSave();
-      }
-  }, [editModeEnabled]);
+  useSaveOnEditModeToggle(editModeEnabled, isEditing || compUpdated, handleSave);
 
   const handleKeyDown = (event: any) => {
     handleExpKeyDown(event, isEditing, experience, setExperience, handleSave);
