@@ -10,7 +10,7 @@ export default function Home() {
         <link rel="icon" href="/favicon.ico" />
       </Head>
 
-      <main>
+      <div>
         {!session && (
           <>
             <h1>Sign in to continue</h1>
@@ -23,7 +23,7 @@ export default function Home() {
             <button onClick={() => { signOut(); }}>Sign out</button>
           </>
         )}
-      </main>
+      </div>
     </div>
   );
 }

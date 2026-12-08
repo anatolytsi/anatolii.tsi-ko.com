@@ -1,98 +1,43 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/router";
 import { signOut, useSession } from "next-auth/react";
-
-import NavItem from "./NavItem";
-import styles from './Navbar.module.scss';
 import Link from "next/link";
+
+import styles from './Navbar.module.scss';
 
 const MENU_LIST = [
   { text: "Home", href: "/" },
-  { text: "Resume", href: "/resume" },
-  { text: "Portfolio", href: "/portfolio" },
+  { text: "CV", href: "/resume" },
 ];
+
+// The login link appears after a few clicks on the bar: there is no public sign-in entry point.
+const LOGIN_CLICKS = 5;
 
 const Navbar = () => {
   const { data: session } = useSession();
-  const [navActive, setNavActive] = useState(false);
   const [clickCounter, setClickCounter] = useState(0);
   const router = useRouter();
-  const ref = useRef<HTMLDivElement>(null);
-  const [transparent, setTransparent] = useState(true);
-
-  const changeNavbarTransparent = () => {
-      if (window.scrollY >= 95) {
-          setTransparent(false);
-      } else {
-          setTransparent(true);
-      }
-  };
-  
-  useEffect(() => {
-    function handleClickOutside(event: any) {
-      if (navActive && ref.current && !ref.current.contains(event.target)) {
-        setNavActive(false);
-      }
-    }
-    // Bind the event listener
-    document.addEventListener("mousedown", handleClickOutside);
-    
-    return () => {
-      // Unbind the event listener on clean up
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [navActive]);
-
-  useEffect(() => {
-    window.addEventListener('scroll', changeNavbarTransparent);
-
-    return () => {
-      window.removeEventListener('scroll', changeNavbarTransparent);
-    };
-  });
-
-  const renderAuthButtons = () => {
-    if (session) {
-      return (
-        <div
-          className={styles.item}
-          onClick={() => {signOut()}}
-        >
-          Logout
-        </div>
-      );
-    } else {
-      if (clickCounter > 5) {
-        return (
-          <Link 
-            href='/api/auth/signin'
-            className={styles.item}
-          >
-            Login
-          </Link>
-        );
-      } else {
-        return (<></>);
-      }
-    }
-  }
 
   return (
-    <header className={styles.header} onClick={() => {setClickCounter(clickCounter + 1)}}>
-      <nav className={`${styles.nav} ${transparent ? styles.transparent : ''}`}>
-        <div
-          onClick={() => setNavActive(prevNavActive => !prevNavActive)}
-          className={styles.bar}
-        >
-          <div></div>
-          <div></div>
-          <div></div>
-        </div>
-        <div className={`${navActive ? styles.active : ""} ${styles.list}`} ref={ref}>
-          {MENU_LIST.map((menu, idx) => (
-            <NavItem active={menu.href === router.pathname} {...menu} key={idx} closeNav={() => setNavActive(false)}/>
+    <header className={styles.header} onClick={() => setClickCounter((n) => n + 1)}>
+      <nav className={styles.nav} aria-label="Main">
+        <Link href="/" className={styles.name}>Anatolii Tsirkunenko</Link>
+        <div className={styles.list}>
+          {MENU_LIST.map((menu) => (
+            <Link
+              key={menu.href}
+              href={menu.href}
+              className={styles.item}
+              aria-current={menu.href === router.pathname ? 'page' : undefined}
+            >
+              {menu.text}
+            </Link>
           ))}
-          {renderAuthButtons()}
+          {session ? (
+            <button type="button" className={styles.item} onClick={() => { signOut(); }}>Log out</button>
+          ) : clickCounter > LOGIN_CLICKS ? (
+            <Link href="/api/auth/signin" className={styles.item}>Log in</Link>
+          ) : null}
         </div>
       </nav>
     </header>

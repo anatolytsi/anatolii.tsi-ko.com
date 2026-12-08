@@ -307,7 +307,7 @@ function ResumeView( props: IResumeProps ) {
   }
 
   return (
-    <main>
+    <>
     <Head>
       <title>Resume{props.forExport ? ' Export' : ''} | Anatolii Tsirkunenko</title>
       <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -380,7 +380,7 @@ function ResumeView( props: IResumeProps ) {
         </>
       }
     </div>
-    </main>
+    </>
   );
 }
 

@@ -17,14 +17,59 @@
 @font-face{font-family:Carlito;font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/carlito/carlito-700-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:Carlito;font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/carlito/carlito-700-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 
+// v7 design tokens (reviews/ui-design.md §1-2).
+:root {
+  --ink: #1d1d1f;
+  --muted: #5b5f66;
+  --rule: #dcdcdc;
+  --rule-strong: #1d1d1f;
+  --link-line: #a9adb3;
+  --bg: #f2f2f0;
+  --paper: #fff;
+  --accent: #1f4e8f;
+  --f-name: 28px;
+  --f-sec: 19px;
+  --f-title: 16px;
+  --f-body: 14.5px;
+  --hang: 34px;
+  --date-w: 9.4em;
+  --dur-w: 6.6em;
+  --sheet-w: 1040px;
+}
+
+@media screen and (max-width: 760px) {
+  :root { --f-name: 26px; --hang: 0px; }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--f-body)/1.38 Carlito, 'Carlito Fallback', Calibri, sans-serif;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+// PDF exports (src/components/resume/PdfLayout) render on white paper.
+body.pdf-export { background: #fff; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+main:focus { outline: none; }
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -100px;
+  z-index: 100;
+  padding: 8px 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.skip-link:focus { top: 8px; }
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
@@ -36,105 +81,8 @@ code {
 }
 
 main {
-  min-height: calc(100vh - $nav-list-heigth - calc(2.75 * $footer-heigth));
+  min-height: calc(100vh - 160px);
 }
-
-// @import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;700&display=swap');
-// * {
-//   margin: 0;
-//   padding: 0;
-//   outline: none;
-//   box-sizing: border-box;
-//   font-family: 'Work Sans', sans-serif;
-// }
-// a{
-//   text-decoration: none;
-//   color: inherit;
-// }
-// header{
-//   position: sticky;
-//   z-index: 30;
-//   top: 0;
-// }
-// nav{
-//   display: flex;
-//   padding: 16px;
-//   justify-content: space-between;
-//   align-items: center;
-//   background-color: #f1f1f1;
-// }
-// .nav__menu-bar{
-//   display: flex;
-//   flex-direction: column;
-//   row-gap: 6px;
-//   cursor: pointer;
-// }
-// .nav__menu-bar div{
-//   width: 40px;
-//   height: 4px;
-//   background-color: black;
-//   border-radius: 2px;
-// }
-// .nav__menu-list{
-//   display: flex;
-//   flex-direction: column;
-//   position: fixed;
-//   top: 60px;
-//   width: 288px;
-//   row-gap: 24px;
-//   right: -288px;
-//   padding: 24px 16px;
-//   transition: all 0.2s;
-//   min-height: calc(100vh - 60px);
-//   background-color: #f1f1f1;
-// }
-// .nav__menu-list.active{
-//   right: 0;
-// }
-// .nav__link{
-//   font-size: 18px; 
-//   position: relative;
-//   transition: all 0.2s;
-// }
-
-// .nav__link:hover{
-//  font-weight: bold;
-// }
-
-// .center{
-//   min-height: 600px;
-//   display: flex;
-//   justify-content: center;
-//   align-items: center;
-// }
-// @media screen and (min-width: 768px) {
-//   .nav__menu-bar{
-//     display: none;
-//   }
-//   .nav__menu-list{
-//     position: unset;
-//     flex-direction: row;
-//     min-height: fit-content;
-//     width: fit-content;
-//     column-gap: 24px;
-//     align-items: center;
-//   }
-//   .nav__link::before{
-//     content: '';
-//     position: absolute;
-//     width: 0%;
-//     height: 6px;
-//     bottom: -16px;
-//     left: 0;
-//     background-color: black;
-//     transition: all 0.2s;
-//   }
-  
-//   .nav__link:hover:before{
-//    width: 100%;
-//   }
-// }
-
 
 // Inline SVG icons (src/components/common/Icon.tsx): the rules used from Font Awesome Free's stylesheet (MIT).
 .svg-inline--fa {
