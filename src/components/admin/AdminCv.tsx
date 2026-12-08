@@ -235,7 +235,7 @@ function CvEditor({ data, now, show, onClose }: {
     <>
       <EditBar changes={changes} saving={saving} onSave={() => void save()}
                onDiscard={() => void discard()} onClose={closeEditor} />
-      <div inert={saving}>{sheet}</div>
+      <div inert={saving} className={s.still}>{sheet}</div>
     </>
   );
 }

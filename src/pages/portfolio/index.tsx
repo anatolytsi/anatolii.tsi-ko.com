@@ -1,17 +1,14 @@
-import { Icon } from "@/components/common/Icon";
 import { GetServerSidePropsContext } from "next";
 import Head from "next/head";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { getServerSession } from "next-auth";
 import { getDb } from '@/lib/mongodb';
-import { faEllipsisV, faPencil, faSave } from "@/components/common/icons";
-import Router from "next/router";
 
 import styles from './portfolio.module.scss';
 import { IPortfolioExperience, PortfolioExperience } from "@/components/portfolio/PortfolioExperience";
 import { getAuthOptions } from "@/lib/auth-options";
 import { hasPublicPortfolio, loadPortfolioData } from "@/lib/portfolio-data";
-import { forgetFailedWrites, reportApiError, retryFailedWrites, whenWritesSettled } from "@/components/resume/common/api-helpers";
 import { PortfolioSheet, PortfolioTop, publicProjects } from "@/components/portfolio/PortfolioSheet";
 import { StatusSheet } from "@/components/common/StatusSheet";
 
@@ -26,69 +23,12 @@ type PortfolioPageProps = IPortfolioProps & { unavailable?: boolean; now?: numbe
 
 export const DEFAULT_PREVIEW_URL = '/api/pagePreviews/Portfolio.jpg';
 
-const RestButton = () => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    function handleClickOutside(event: any) {
-      if (isOpen && ref.current && !ref.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    }
-    // Bind the event listener
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      // Unbind the event listener on clean up
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isOpen]);
-
-  const exportJson = () => {
-    fetch('/api/portfolio')
-      .then((response) => {
-        if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { response: { status: response.status } });
-        return response.blob();
-      })
-      .then((blob) => {
-        // create file link in browser's memory
-        const href = URL.createObjectURL(blob);
-    
-        // create "a" HTML element with href to file & click
-        const link = document.createElement('a');
-        link.href = href;
-        link.setAttribute('download', `${(new Date()).toISOString().slice(0, 10).replaceAll('-', '')}_portfolioData.json`); //or any other extension
-        document.body.appendChild(link);
-        link.click();
-    
-        // clean up "a" element & remove ObjectURL
-        document.body.removeChild(link);
-        URL.revokeObjectURL(href);
-        setIsOpen(false);
-      })
-      .catch((error) => reportApiError('Export', error));
-  }
-
-  return (
-    <>
-      <div 
-        className={`${styles.restButton}`}
-        onClick={() => {setIsOpen(!isOpen)}}
-      >
-        <Icon icon={faEllipsisV} size='xl' />
-      </div>
-      <div className={isOpen ? `${styles.restPanel} ${styles.opened}` : styles.restPanel}
-           ref={ref}>
-        <p className={styles.restEl}>
-          Import JSON (temporarily disabled)
-        </p>
-        <p className={styles.restEl} onClick={exportJson}>
-          Export JSON
-        </p>
-      </div>
-    </>
-  );
-}
+// The admin's bar, toasts and editor: loaded only for the admin, in the browser (src/components/admin). A failed chunk
+// load leaves the page as visitors see it.
+const AdminPortfolio = dynamic(() => import('@/components/admin/AdminPortfolio').catch((error) => {
+  console.error('Loading the editor failed', error);
+  return () => null;
+}), { ssr: false });
 
 export default function Portfolio( props: PortfolioPageProps ) {
     if (props.unavailable) {
@@ -105,72 +45,12 @@ export default function Portfolio( props: PortfolioPageProps ) {
     return <PortfolioView {...props} />;
 }
 
-/** view: the v7 sheet; edit: the editors; saving: the editors, read-only, until the saves finish and the page has
- * reloaded its data (as on the CV page). */
-type Mode = 'view' | 'edit' | 'saving';
-
 function PortfolioView( props: PortfolioPageProps ) {
-    const [mode, setMode] = useState<Mode>('view');
-    const [gallery, setGallery] = useState(props.photosList);
+    const [editing, setEditing] = useState(false);
     const [firstNow] = useState(() => props.now ?? Date.now());
     const now = props.now ?? firstNow;
-    const editModeEnabled = mode === 'edit';
-    // The export renders the editors' layout until the PDFs are rebuilt (Phase G).
-    const showSheet = mode === 'view' && !props.forExport;
-
-    const startEditing = () => setMode('edit');
-    const stopEditing = () => setMode((current) => current === 'edit' ? 'saving' : current);
-
-    useEffect(() => forgetFailedWrites, []);
-
-    useEffect(() => {
-      if (mode !== 'saving') return;
-      let active = true;
-      // The items' own saves have been sent by now (child effects run first); resend any that failed before.
-      retryFailedWrites();
-      whenWritesSettled()
-        .then(async (failed) => {
-          // A failed save was reported; stay in the editors so the unsaved text is still there to retry.
-          if (failed) return 'edit' as const;
-          await Router.replace(Router.asPath, undefined, { scroll: false });
-          return 'view' as const;
-        })
-        .catch((error) => { console.error('Reload after saving failed', error); return 'view' as const; })
-        .then((next) => { if (active) setMode(next); });
-      return () => { active = false; };
-    }, [mode]);
-
-    useEffect(() => {
-      function handleKeyDown(e: KeyboardEvent) {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-            e.preventDefault();
-            // Commit the field being typed in first: the editors take a field's value on blur.
-            (document.activeElement as HTMLElement | null)?.blur?.();
-            stopEditing();
-        }
-      }
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, []);
-
-    const addPictureToGallery = (pictureUrl: string) => {
-      setGallery((current) => [...current, pictureUrl]);
-    }
-
-    const renderAdminButtons = () => {
-      if (!props.isAdmin) return null;
-      return (
-        <>
-          <div
-            className={`${styles.editPortfolio} ${mode === 'view' ? styles.edit : styles.stop}`}
-            onClick={mode === 'view' ? startEditing : stopEditing}
-          >
-            <Icon icon={mode === 'view' ? faPencil : faSave} size='xl' />
-          </div>
-          <RestButton/>
-        </>
-      );
-    }
+    // The export renders the legacy layout until the PDFs are rebuilt (Phase G).
+    const showSheet = !props.forExport;
 
     const head = (
       <Head>
@@ -189,9 +69,12 @@ function PortfolioView( props: PortfolioPageProps ) {
       return (
         <>
           {head}
-          {renderAdminButtons()}
-          {hasProjects && <PortfolioTop />}
-          <PortfolioSheet items={props.portfolioExps} now={now} onAdd={props.isAdmin ? startEditing : undefined} />
+          {props.isAdmin && <AdminPortfolio items={props.portfolioExps} now={now} editing={editing} setEditing={setEditing} />}
+          {/* Kept mounted while editing: back in view mode the sheet does not fade in a second time. */}
+          <div hidden={editing}>
+            {hasProjects && <PortfolioTop />}
+            <PortfolioSheet items={props.portfolioExps} now={now} onAdd={props.isAdmin ? () => setEditing(true) : undefined} />
+          </div>
         </>
       );
     }
@@ -199,7 +82,6 @@ function PortfolioView( props: PortfolioPageProps ) {
     return (
         <>
             {head}
-            {props.forExport ? null : renderAdminButtons()}
             <div className={`${styles.portfolio} ${props.forExport ? styles.forExport : 'force-light'}`} id={styles.root}>
                 <div className={styles.head}>
                     <h1>
@@ -211,9 +93,9 @@ function PortfolioView( props: PortfolioPageProps ) {
                 </div>
                 <div className={styles.experiences}>
                     {props.portfolioExps.map((portfolioExp: IPortfolioExperience, idx: number) => (
-                        <PortfolioExperience forExport={props.forExport} editModeEnabled={editModeEnabled} isAdmin={props.isAdmin}
+                        <PortfolioExperience forExport={props.forExport} editModeEnabled={false} isAdmin={false}
                                              portfolioExperience={portfolioExp} key={portfolioExp.experience._id ?? idx} isLast={idx === (props.portfolioExps.length - 1)}
-                                             gallery={gallery} addPictureToGallery={addPictureToGallery} />
+                                             gallery={props.photosList} addPictureToGallery={() => {}} />
                     ))}
                 </div>
             </div>
