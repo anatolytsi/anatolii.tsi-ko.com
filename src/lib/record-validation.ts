@@ -34,7 +34,8 @@ const schemas: Record<string, RecordSchema> = {
       // The v7 title line: "<title> · <titleAt>", e.g. "Software Engineer · Company".
       title: 'string', titleAt: 'string',
     },
-    required: ['fullName', 'birthday', 'address', 'phone', 'email', 'summary'],
+    // No birthday in the v7 CV: optional, and "" when the stored one is unreadable (the loader blanks it).
+    required: ['fullName', 'address', 'phone', 'email', 'summary'],
   },
   expPortfolios: { fields: { experience: 'string', description: 'string' }, required: ['experience', 'description'] },
 };
@@ -87,7 +88,8 @@ export const validateRecord = (collection: string, input: unknown): Record<strin
   if (!schema.required.every((key) => Object.prototype.hasOwnProperty.call(input, key))) return null;
   if (collection === 'resumeSections' && !SECTION_NAMES.has(String(input.name))) return null;
   if (collection === 'expPortfolios' && (typeof input.experience !== 'string' || !/^[a-f\d]{24}$/i.test(input.experience))) return null;
-  if (collection === 'personalInfo' && (typeof input.birthday !== 'string' || !Number.isFinite(Date.parse(input.birthday)))) return null;
+  if (collection === 'personalInfo' && 'birthday' in input &&
+      (typeof input.birthday !== 'string' || (input.birthday !== '' && !Number.isFinite(Date.parse(input.birthday))))) return null;
   // The editor previews a new photo as a blob: URL until the upload returns; a save in between must not store it.
   if (collection === 'personalInfo' && typeof input.photoSrc === 'string' && !/^(\/|https?:\/\/|$)/.test(input.photoSrc)) return null;
 

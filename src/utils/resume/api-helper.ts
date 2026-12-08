@@ -72,21 +72,38 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
   if (updateId) {
     const result = await collectionRef.updateOne({ _id: updateId }, { $set: record });
     if (!result.matchedCount) return res.status(404).json({ error: 'Record not found' });
-    // Invalidate exports right after the write: if the re-read below fails, the cache must not stay stale.
     written(req, collection, updateId);
-    const updated = await collectionRef.findOne({ _id: updateId });
-    return res.status(200).json(updated);
+    // The answer is the stored fields, not a re-read: a failed read after a successful write must not look like a
+    // failed save (the editor would send it again).
+    return res.status(200).json({ ...record, _id: updateId });
   }
+  // The editor names a new record itself (`_id`, 24 hex): a create sent again after a lost answer finds it stored
+  // and updates it (the admin may have edited it since) instead of inserting a second copy. No new power: the
+  // admin can update any record of the collection anyway.
+  const clientId = objectIdFromQuery(typeof req.body?._id === 'string' ? req.body._id : undefined);
+  const storeAgain = async (id: ObjectId) => {
+    await collectionRef.updateOne({ _id: id }, { $set: record });
+    written(req, collection, id);
+    return res.status(201).json({ ...record, _id: id });
+  };
+  if (clientId && await collectionRef.findOne({ _id: clientId }, { projection: { _id: 1 } })) return storeAgain(clientId);
   if (['personalInfo', 'skills'].includes(collection) && await collectionRef.countDocuments({}) > 0) {
     return res.status(409).json({ error: 'This collection allows one record only' });
   }
   if (await collectionRef.countDocuments({}) >= 500) {
     return res.status(409).json({ error: 'Collection record limit reached' });
   }
-  const result = await collectionRef.insertOne(record);
+  let result;
+  try {
+    result = await collectionRef.insertOne(clientId ? { ...record, _id: clientId } : record);
+  } catch (error) {
+    // Two copies of the same create racing: the other one stored it.
+    if (clientId && (error as { code?: number })?.code === 11000) return storeAgain(clientId);
+    throw error;
+  }
   written(req, collection, result.insertedId);
-  const inserted = await collectionRef.findOne({ _id: result.insertedId });
-  return res.status(201).json(inserted);
+  // No re-read (see above).
+  return res.status(201).json({ ...record, _id: result.insertedId });
 };
 
 const deleteRecord = (collection: string) => async (req: NextApiRequest, res: NextApiResponse) => {

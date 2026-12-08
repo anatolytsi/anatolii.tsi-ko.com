@@ -22,6 +22,18 @@ import s from './Cv.module.scss';
 
 type Section = { name: string; isVisible: boolean; order: number };
 
+/**
+ * The admin editor's hooks (src/components/admin/CvEditor.tsx). With them the sheet shows every section and entry,
+ * hidden and future ones included, and the editor adds its tools and forms around them. Visitors never load it.
+ */
+export interface SheetEdit {
+  entry(collection: string, record: IExperience, view: ReactNode): ReactNode;
+  sectionTools(name: string): ReactNode;
+  sectionAdd(name: string): ReactNode;
+  isSectionHidden(name: string): boolean;
+  block(kind: 'header' | 'skills' | 'hobbies', view: ReactNode): ReactNode;
+}
+
 export const A = ({ href, quiet, children }: { href?: string; quiet?: boolean; children: ReactNode }) => {
   const safe = safeLink(href);
   if (!safe) return <>{children}</>;
@@ -35,14 +47,25 @@ const visible = <T extends { isVisible?: boolean }>(items: T[] | undefined): T[]
 const byRecency = <T extends IExperience>(items: T[]): T[] =>
   [...items].sort((a, b) => (b.endDate || Infinity) - (a.endDate || Infinity) || (b.startDate ?? 0) - (a.startDate ?? 0));
 
-function CvSection({ icon, title, children, className }: { icon: IconDef; title: string; children: ReactNode; className?: string }) {
+function CvSection({ icon, title, children, className, name, edit }: {
+  icon: IconDef; title: string; children: ReactNode; className?: string; name?: string; edit?: SheetEdit;
+}) {
+  const hidden = !!(edit && name && edit.isSectionHidden(name));
   return (
-    <section className={`${s.s} ${className ?? ''}`}>
-      <h2><Icon icon={icon} className={s.i} />{title}</h2>
+    <section className={[s.s, className, hidden && s.hid].filter(Boolean).join(' ')}>
+      <h2>
+        <Icon icon={icon} className={s.i} />{title}
+        {hidden && <span className={s.htag}>Hidden from visitors</span>}
+        {edit && name && edit.sectionTools(name)}
+      </h2>
       {children}
+      {edit && name && edit.sectionAdd(name)}
     </section>
   );
 }
+
+const wrap = (edit: SheetEdit | undefined, collection: string, record: IExperience, view: ReactNode) =>
+  edit ? <Fragment key={record._id}>{edit.entry(collection, record, view)}</Fragment> : view;
 
 /** "Org, City": short names never wrap; the city is hidden where the column is narrow. */
 function Org({ name, link, location }: { name?: string; link?: string; location?: string }) {
@@ -97,11 +120,13 @@ export const Body = ({ markdown }: { markdown?: string }) =>
   markdown?.trim() ? <div className={s.body}><SafeMarkdown>{markdown}</SafeMarkdown></div> : null;
 
 /** byStart: internships list by start date, as their editor does. */
-function Experiences({ items, now, byStart }: { items: IExperience[]; now: number; byStart?: boolean }) {
+function Experiences({ items, now, byStart, collection, edit }: {
+  items: IExperience[]; now: number; byStart?: boolean; collection: string; edit?: SheetEdit;
+}) {
   const sorted = byStart ? [...items].sort((a, b) => (b.startDate ?? 0) - (a.startDate ?? 0)) : byRecency(items);
   return (
     <>
-      {sorted.map((job, i) => (
+      {sorted.map((job, i) => wrap(edit, collection, job,
         <Entry
           key={job._id ?? i}
           title={<>
@@ -125,10 +150,12 @@ const gradeLine = (grade?: string) => {
 };
 
 /** bullets(i): how many list items the i-th entry (newest first) keeps; all when not given. */
-function Education({ items, bullets }: { items: (IExperience & { grade?: string })[]; bullets?: (i: number) => number }) {
+function Education({ items, bullets, edit }: {
+  items: (IExperience & { grade?: string })[]; bullets?: (i: number) => number; edit?: SheetEdit;
+}) {
   return (
     <>
-      {byRecency(items).map((edu, i) => (
+      {byRecency(items).map((edu, i) => wrap(edit, 'education', edu,
         <Entry
           key={edu._id ?? i}
           title={<>{edu.title}<Org name={edu.place} link={edu.placeLink} location={edu.placeLocation} /></>}
@@ -145,12 +172,12 @@ function Education({ items, bullets }: { items: (IExperience & { grade?: string 
   );
 }
 
-function Projects({ items }: { items: IExperience[] }) {
+function Projects({ items, edit }: { items: IExperience[]; edit?: SheetEdit }) {
   return (
     <>
       {byRecency(items).map((project, i) => {
         const links = (project.websites ?? []).filter((w) => w.name && safeLink(w.link));
-        return (
+        return wrap(edit, 'projects', project,
           <Entry
             key={project._id ?? i}
             title={<>
@@ -171,10 +198,10 @@ function Projects({ items }: { items: IExperience[] }) {
   );
 }
 
-function Publications({ items }: { items: IExperience[] }) {
+function Publications({ items, edit }: { items: IExperience[]; edit?: SheetEdit }) {
   return (
     <>
-      {[...items].sort((a, b) => (b.date ?? 0) - (a.date ?? 0)).map((pub, i) => (
+      {[...items].sort((a, b) => (b.date ?? 0) - (a.date ?? 0)).map((pub, i) => wrap(edit, 'publications', pub,
         <Entry
           key={pub._id ?? i}
           title={<>
@@ -189,9 +216,10 @@ function Publications({ items }: { items: IExperience[] }) {
   );
 }
 
-function Skills({ markdown, languages }: { markdown: string; languages: { title: string; level?: string }[] }) {
+function Skills({ markdown, languages }: { markdown: string; languages: { title: string; level?: string; order?: number }[] }) {
   const rows = skillRows(markdown);
-  const languageLine = languages.map((l) => [l.title, l.level].filter(Boolean).join(' ')).join(', ');
+  // Highest order first, as the editor lists them.
+  const languageLine = [...languages].sort((a, b) => (b.order ?? 0) - (a.order ?? 0)).map((l) => [l.title, l.level].filter(Boolean).join(' ')).join(', ');
   if (!rows) {
     return (
       <div className={s.skills}>
@@ -222,6 +250,21 @@ function CertRow({ cert, withIssuer }: { cert: Cert; withIssuer: boolean }) {
       {/* the comma shows where the side column puts the date after the issuer: "Coursera, Oct 2023" */}
       <span className={s.tm}>{withIssuer && cert.issuer && <span className={s.cm}>, </span>}{monthYear(cert.date)}</span>
     </li>
+  );
+}
+
+/** In the editor every certificate is its own entry (no groups), newest first, so each has its tools. */
+function CertEntries({ items, edit }: { items: Cert[]; edit: SheetEdit }) {
+  return (
+    <>
+      {[...items].sort((a, b) => (b.date ?? 0) - (a.date ?? 0)).map((cert) => wrap(edit, 'certifications', cert,
+        <Entry
+          key={cert._id}
+          title={<>{cert.title}{cert.issuer && <span className={s.org}>{SEP}{cert.issuer}</span>}</>}
+          when={cert.date ? <When range={monthYear(cert.date)} /> : null}
+        />
+      ))}
+    </>
   );
 }
 
@@ -300,56 +343,61 @@ const SIDE_REST = new Set(['certifications', 'publications', 'hobbies']);
  * full: the CV page. onePage: the home page (reviews/ui-design.md §4): no header band (the intro above says who),
  * two columns, main | side, with Skills first in the DOM (first on mobile and in the text layer), shorter Education.
  */
-export function CvSheet({ data, now, variant = 'full', intro }: {
-  data: IResumeProps; now: number; variant?: 'full' | 'onePage'; intro?: ReactNode;
+export function CvSheet({ data, now, variant = 'full', intro, edit }: {
+  data: IResumeProps; now: number; variant?: 'full' | 'onePage'; intro?: ReactNode; edit?: SheetEdit;
 }) {
   const onePage = variant === 'onePage';
   const sections = [...((data.resumeSections ?? []) as Section[])]
-    .filter((section) => section.isVisible)
+    .filter((section) => edit || section.isVisible)
     .sort((a, b) => b.order - a.order);
 
-  // The public loader drops entries that have not started yet; do the same so the admin's view matches it.
+  // The public loader drops hidden entries and those that have not started yet; do the same so the admin's view
+  // matches it. The editor shows them all (and marks them).
+  const shown = <T extends { isVisible?: boolean }>(items: T[] | undefined): T[] => edit ? [...(items ?? [])] : visible(items);
   const started = <T extends IExperience>(items: T[] | undefined): T[] =>
-    visible(items).filter((item) => !item.startDate || item.startDate < now);
+    edit ? [...(items ?? [])] : visible(items).filter((item) => !item.startDate || item.startDate < now);
+  // A section the editor shows even when empty (it has an Add button), and one visitors see only with entries.
+  const section = (name: string, icon: IconDef, title: string, count: number, body: ReactNode) =>
+    count || edit ? <CvSection icon={icon} title={title} name={name} edit={edit}>{body}</CvSection> : null;
 
   const render = (name: string): ReactNode => {
     switch (name) {
-      case 'skills':
-        return data.skills?.description?.trim()
-          ? <CvSection icon={faLaptopCode} title="Skills"><Skills markdown={data.skills.description} languages={visible(data.languages)} /></CvSection>
-          : null;
+      case 'skills': {
+        const markdown = data.skills?.description ?? '';
+        if (!markdown.trim() && !edit) return null;
+        const view = <Skills markdown={markdown} languages={visible(data.languages)} />;
+        return section('skills', faLaptopCode, 'Skills', 1, edit ? edit.block('skills', view) : view);
+      }
       case 'jobExperience': {
         const items = started(data.jobExperience);
-        return items.length ? <CvSection icon={faSuitcase} title="Experience"><Experiences items={items} now={now} /></CvSection> : null;
+        return section(name, faSuitcase, 'Experience', items.length, <Experiences items={items} now={now} collection={name} edit={edit} />);
       }
       case 'internships': {
         const items = started(data.internships);
-        return items.length ? <CvSection icon={faMicroscope} title="Internships"><Experiences items={items} now={now} byStart /></CvSection> : null;
+        return section(name, faMicroscope, 'Internships', items.length, <Experiences items={items} now={now} byStart collection={name} edit={edit} />);
       }
       case 'education': {
         const items = started(data.education);
         const bullets = onePage ? (i: number) => (i === 0 ? 2 : 1) : undefined;
-        return items.length ? <CvSection icon={faGraduationCap} title="Education"><Education items={items} bullets={bullets} /></CvSection> : null;
+        return section(name, faGraduationCap, 'Education', items.length, <Education items={items} bullets={bullets} edit={edit} />);
       }
       case 'projects': {
         const items = started(data.projects);
-        return items.length ? <CvSection icon={faRulerCombined} title="Projects"><Projects items={items} /></CvSection> : null;
+        return section(name, faRulerCombined, 'Projects', items.length, <Projects items={items} edit={edit} />);
       }
       case 'publications': {
-        const items = visible(data.publications);
-        return items.length
-          ? <CvSection icon={faBookOpen} title={items.length > 1 ? 'Publications' : 'Publication'}><Publications items={items} /></CvSection>
-          : null;
+        const items = shown(data.publications);
+        return section(name, faBookOpen, items.length > 1 ? 'Publications' : 'Publication', items.length, <Publications items={items} edit={edit} />);
       }
       case 'certifications': {
-        const items = visible(data.certifications) as Cert[];
-        return items.length ? <CvSection icon={faAward} title="Certifications"><Certifications items={items} /></CvSection> : null;
+        const items = shown(data.certifications) as Cert[];
+        return section(name, faAward, 'Certifications', items.length,
+          edit ? <CertEntries items={items} edit={edit} /> : <Certifications items={items} />);
       }
       case 'hobbies': {
         const items = [...visible(data.hobbies)].sort((a, b) => b.order - a.order); // the editor lists the highest order first
-        return items.length
-          ? <CvSection icon={faMagic} title="Interests"><p className={s.txt}>{items.map((h) => h.title).join(SEP)}</p></CvSection>
-          : null;
+        const view = <p className={s.txt}>{items.map((h) => h.title).join(SEP)}</p>;
+        return section(name, faMagic, 'Interests', items.length, edit ? edit.block('hobbies', view) : view);
       }
       default:
         return null; // languages: a row in Skills
@@ -363,7 +411,7 @@ export function CvSheet({ data, now, variant = 'full', intro }: {
     return (
       <div className={s.sheet}>
         {intro}
-        <Header info={data.personalInfo} />
+        {edit ? edit.block('header', <Header info={data.personalInfo} />) : <Header info={data.personalInfo} />}
         {list(sections)}
       </div>
     );

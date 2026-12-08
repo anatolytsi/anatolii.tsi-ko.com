@@ -40,6 +40,42 @@ export const yearRange = (start: number, end?: number): string => {
   return from === to ? String(from) : `${from} – ${to}`;
 };
 
+const hourInBerlin = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: 'numeric', hourCycle: 'h23' });
+
+/** The stored form of a month the admin enters: midnight on the 1st in Europe/Berlin, like the existing records. */
+export const monthStart = (year: number, month: number): number => {
+  const utc = Date.UTC(year, month - 1, 1);
+  const hour = Number(hourInBerlin.formatToParts(new Date(utc)).find((part) => part.type === 'hour')?.value ?? 0);
+  return utc - hour * 3_600_000;
+};
+
+/**
+ * A month typed by the admin: "Mar 2020", "march 2020", "2020-03", "03/2020", "3.2020". Null when it is not one
+ * (or outside 1900–2100).
+ */
+export const parseMonth = (text: string): { year: number; month: number } | null => {
+  const value = text.trim().toLowerCase();
+  let year: number;
+  let month: number;
+  let match: RegExpExecArray | null;
+  if ((match = /^([a-z]{3,9})\.?\s+(\d{4})$/.exec(value))) {
+    month = MONTHS.findIndex((name) => match![1].startsWith(name.toLowerCase())) + 1;
+    if (!month || !'january february march april may june july august september october november december'
+      .split(' ')[month - 1].startsWith(match[1])) return null;
+    year = Number(match[2]);
+  } else if ((match = /^(\d{4})-(\d{1,2})$/.exec(value))) {
+    year = Number(match[1]);
+    month = Number(match[2]);
+  } else if ((match = /^(\d{1,2})\s*[/.]\s*(\d{4})$/.exec(value))) {
+    month = Number(match[1]);
+    year = Number(match[2]);
+  } else {
+    return null;
+  }
+  if (month < 1 || month > 12 || year < 1900 || year > 2100) return null;
+  return { year, month };
+};
+
 /** Months counted inclusively: Mar 2020 – Nov 2023 is 45 months. */
 export const monthsInclusive = (start: number, end: number | undefined, now: number): number => {
   const a = yearMonth(start);
