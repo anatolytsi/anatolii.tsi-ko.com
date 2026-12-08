@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AddSkill } from '@/components/resume/Skills';
 import { IHobby, Hobby } from "./Hobby";
-import { faMagic } from '@fortawesome/free-solid-svg-icons';
+import { faMagic } from "@/components/common/icons";
 
 import styles from './Hobbies.module.scss';
 import { ISkillsListProps } from "../Skills/Skill";

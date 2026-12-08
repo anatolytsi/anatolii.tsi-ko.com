@@ -1,5 +1,5 @@
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
+import { Icon } from "@/components/common/Icon";
+import { faArrowUpRightFromSquare } from "@/components/common/icons";
 import React from 'react';
 import { ICommonExperienceProps } from '../common';
 
@@ -67,7 +67,7 @@ export const ExpPlace = ({ styles,
                     {exp?.placeLink ? (
                         <a href={exp?.placeLink}>
                             <h4>
-                                <FontAwesomeIcon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
+                                <Icon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
                                 {exp?.place}
                             </h4>
                         </a>

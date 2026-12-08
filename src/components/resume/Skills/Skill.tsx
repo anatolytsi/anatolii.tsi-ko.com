@@ -1,6 +1,6 @@
+import { Icon } from "@/components/common/Icon";
 import { useEffect, useState } from "react";
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faEdit, faSave, faTrash, faPlusCircle, faArrowUp, faArrowDown } from '@fortawesome/free-solid-svg-icons';
+import { faEye, faEyeSlash, faEdit, faSave, faTrash, faPlusCircle, faArrowUp, faArrowDown } from "@/components/common/icons";
 
 import styles from './Skills.module.scss';
 import { IResumeSectionComponent } from "../common";
@@ -56,7 +56,7 @@ export const AddSkill = ({editModeEnabled, handleAddSkill}: IAddSkillProps) => {
                 onClick={handleAddSkill}
                 className={styles.skillAdd}
             >
-                <FontAwesomeIcon icon={faPlusCircle} />
+                <Icon icon={faPlusCircle} />
             </button>
         : ''}
         </>
@@ -113,7 +113,7 @@ export const GenericSkill = ({ skill,
                             onClick={handleSave}
                             className={`${styles.editButton} ${styles.isEditing}`}
                         >
-                            <FontAwesomeIcon icon={faSave} />
+                            <Icon icon={faSave} />
                         </button>
                     ) : (
                         <>
@@ -124,9 +124,9 @@ export const GenericSkill = ({ skill,
                             >
                                 {skill.isVisible ? 
                                     (
-                                        <FontAwesomeIcon icon={faEye} />
+                                        <Icon icon={faEye} />
                                     ) : (
-                                        <FontAwesomeIcon icon={faEyeSlash} />
+                                        <Icon icon={faEyeSlash} />
                                     )
                                 }
                             </button>
@@ -135,28 +135,28 @@ export const GenericSkill = ({ skill,
                                 onClick={() => reorderSkill(1)}
                                 className={styles.editButton}
                             >
-                                <FontAwesomeIcon icon={faArrowUp} />
+                                <Icon icon={faArrowUp} />
                             </button>
                             <button 
                                 type="button" 
                                 onClick={() => reorderSkill(-1)}
                                 className={styles.editButton}
                             >
-                                <FontAwesomeIcon icon={faArrowDown} />
+                                <Icon icon={faArrowDown} />
                             </button>
                             <button 
                                 type="button" 
                                 onClick={handleEdit}
                                 className={styles.editButton}
                             >
-                                <FontAwesomeIcon icon={faEdit} />
+                                <Icon icon={faEdit} />
                             </button>
                             <button 
                                 type="button" 
                                 onClick={() => onDelete(skill._id)}
                                 className={styles.deleteButton}
                             >
-                                <FontAwesomeIcon icon={faTrash} />
+                                <Icon icon={faTrash} />
                             </button>
                         </>
                     )}

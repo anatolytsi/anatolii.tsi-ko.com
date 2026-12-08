@@ -1,7 +1,7 @@
+import { Icon } from "@/components/common/Icon";
 import React from 'react';
 import { ICommonExperienceProps } from '../common';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUpRightFromSquare } from "@/components/common/icons";
 
 export const ExpIssuer = ({ styles,
                            setter,
@@ -49,7 +49,7 @@ export const ExpIssuer = ({ styles,
                     {exp?.issuerLink ? (
                         <a href={exp?.issuerLink}>
                             <h4>
-                                <FontAwesomeIcon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
+                                <Icon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
                                 {exp?.issuer}
                             </h4>
                         </a>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ISkillsListProps,  ISimpleSkills } from "./Skill";
-import { faLaptopCode } from '@fortawesome/free-solid-svg-icons';
+import { faLaptopCode } from "@/components/common/icons";
 
 import styles from './Skills.module.scss';
 import { ICommonResumeSectionProps } from "../common";

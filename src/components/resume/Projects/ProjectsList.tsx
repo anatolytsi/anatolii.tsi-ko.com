@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { faRulerCombined } from '@fortawesome/free-solid-svg-icons';
+import { faRulerCombined } from "@/components/common/icons";
 
 import {Project, IProject} from './Project';
 import { ICommonResumeSectionProps } from '../common';

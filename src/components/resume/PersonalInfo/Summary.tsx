@@ -1,6 +1,6 @@
+import { Icon } from "@/components/common/Icon";
 import dynamic from 'next/dynamic';
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faListAlt } from "@fortawesome/free-solid-svg-icons";
+import { faListAlt } from "@/components/common/icons";
 import { SafeMarkdown } from '@/components/common/SafeMarkdown';
 
 import { IPersonalInfoCommonProps } from "./common"
@@ -15,7 +15,7 @@ export const Summary = ({ personalInfo, styles, setter, keyDown, isEditing, forE
     return (
         <>
             <h2>
-                <FontAwesomeIcon icon={faListAlt} />
+                <Icon icon={faListAlt} />
                 Summary
             </h2>
             <div className={styles.summary} onKeyDown={keyDown}>

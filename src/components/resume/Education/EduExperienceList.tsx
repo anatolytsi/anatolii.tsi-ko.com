@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { faGraduationCap } from '@fortawesome/free-solid-svg-icons';
+import { faGraduationCap } from "@/components/common/icons";
 
 import { EduExperience, IEduExperience } from './EduExperience';
 import { AddNew, IExpListProps, IExperienceListProps, List } from '../Experience';

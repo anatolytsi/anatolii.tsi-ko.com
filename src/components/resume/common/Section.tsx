@@ -1,5 +1,5 @@
+import { Icon } from "@/components/common/Icon";
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import { SectionControls, ICommonResumeSectionProps } from ".";
 
@@ -33,7 +33,7 @@ export const CommonSection = ({ styles,
                 shortVersion={shortVersion}
             >
                 <h2 className={styles.sectionTitle}>
-                    <FontAwesomeIcon icon={faIcon} />
+                    <Icon icon={faIcon} />
                     {sectionTitle}
                 </h2>
             </SectionControls>

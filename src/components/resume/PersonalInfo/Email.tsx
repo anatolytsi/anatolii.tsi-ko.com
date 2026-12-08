@@ -1,13 +1,13 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Icon } from "@/components/common/Icon";
 import { IPersonalInfoCommonProps } from "./common"
-import { faEnvelope } from "@fortawesome/free-solid-svg-icons";
+import { faEnvelope } from "@/components/common/icons";
 
 export const Email = ({ personalInfo, styles, setter, keyDown, isEditing }: IPersonalInfoCommonProps) => {
     const isDisplayed = !!personalInfo?.email || isEditing;
     return (
         <div className={isDisplayed ? styles.contactItem : ''}>
             {isDisplayed ? 
-                <FontAwesomeIcon icon={faEnvelope} />
+                <Icon icon={faEnvelope} />
             :<></>}
             <a href={`mailto:${personalInfo?.email}`}>
                 <span

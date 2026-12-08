@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { faBookOpen } from '@fortawesome/free-solid-svg-icons';
+import { faBookOpen } from "@/components/common/icons";
 
 import {Publication, IPublication} from './Publication';
 import { ICommonResumeSectionProps, sortByKey } from '../common';

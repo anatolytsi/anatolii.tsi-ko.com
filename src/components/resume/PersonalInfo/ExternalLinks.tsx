@@ -1,11 +1,11 @@
+import { Icon } from "@/components/common/Icon";
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGlobe,
   faChain
-} from '@fortawesome/free-solid-svg-icons';
-import { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { faGithub, faLinkedinIn } from '@fortawesome/free-brands-svg-icons';
+} from "@/components/common/icons";
+import type { IconDef } from "@/components/common/icons";
+import { faGithub, faLinkedinIn } from "@/components/common/icons";
 
 import { EWebsite, IPersonalInfoCommonProps } from "./common"
 
@@ -15,7 +15,7 @@ interface IExternalLinkProps {
     styles: any
     name: EWebsite
     link: string | undefined
-    icon: IconProp
+    icon: IconDef
     updater: any
 }
 
@@ -43,8 +43,8 @@ export const ExternalLink = ({ isEditing,
     } else {
         if (link) {
             return (
-                <a className={styles.extLink} href={link}>
-                <FontAwesomeIcon icon={icon} />
+                <a className={styles.extLink} href={link} aria-label={name}>
+                <Icon icon={icon} />
                 </a>
             );
         } else {
@@ -63,7 +63,7 @@ export const ExternalLinks = ({ personalInfo, styles, isEditing, setter }: IPers
         <div className={styles.contactItem}>
             <div className={styles.websites}>
                 {anyWebsites || isEditing ? 
-                    <FontAwesomeIcon icon={faChain} />
+                    <Icon icon={faChain} />
                 : <></>}
                 <ExternalLink isEditing={isEditing} name={EWebsite.website} link={personalInfo?.websites?.[EWebsite.website]} icon={faGlobe} updater={updateWebsite} styles={styles}/>
                 <ExternalLink isEditing={isEditing} name={EWebsite.github} link={personalInfo?.websites?.[EWebsite.github]} icon={faGithub} updater={updateWebsite} styles={styles}/>

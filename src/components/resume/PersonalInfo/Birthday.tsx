@@ -1,9 +1,9 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Icon } from "@/components/common/Icon";
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 
 import { IPersonalInfoCommonProps } from "./common"
-import { faBirthdayCake } from "@fortawesome/free-solid-svg-icons";
+import { faBirthdayCake } from "@/components/common/icons";
 import { useEffect, useState } from "react";
 
 export const Birthday = ({ personalInfo, styles, setter, keyDown, isEditing }: IPersonalInfoCommonProps) => {
@@ -26,7 +26,7 @@ export const Birthday = ({ personalInfo, styles, setter, keyDown, isEditing }: I
 
     return (
       <div className={styles.contactItem}>
-        <FontAwesomeIcon icon={faBirthdayCake} />
+        <Icon icon={faBirthdayCake} />
         <DatePicker
           wrapperClassName={styles.birthday}
           selected={birthdayUnnormal ? new Date(birthdayUnnormal.getTime() - birthdayUnnormal.getTimezoneOffset() * -60000) : null}

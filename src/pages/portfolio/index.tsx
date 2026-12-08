@@ -1,11 +1,10 @@
+import { Icon } from "@/components/common/Icon";
 import { GetServerSidePropsContext } from "next";
 import Head from "next/head";
 import { useEffect, useRef, useState } from "react";
 import { getServerSession } from "next-auth";
 import { getDb } from '@/lib/mongodb';
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEllipsisV, faFilePdf, faPencil, faSave } from "@fortawesome/free-solid-svg-icons";
-import '@fortawesome/fontawesome-svg-core/styles.css';
+import { faEllipsisV, faFilePdf, faPencil, faSave } from "@/components/common/icons";
 import axios from "axios";
 
 import styles from './portfolio.module.scss';
@@ -71,7 +70,7 @@ const RestButton = () => {
         className={`${styles.restButton}`}
         onClick={() => {setIsOpen(!isOpen)}}
       >
-        <FontAwesomeIcon icon={faEllipsisV} size='xl' />
+        <Icon icon={faEllipsisV} size='xl' />
       </div>
       <div className={isOpen ? `${styles.restPanel} ${styles.opened}` : styles.restPanel}
            ref={ref}>
@@ -99,7 +98,7 @@ const PdfDownloadButtonSingle = () => {
         <span className={styles.downloadTooltipText}>
           Download PDF
         </span>
-          <FontAwesomeIcon icon={faFilePdf} size='xl' />
+          <Icon icon={faFilePdf} size='xl' />
       </div>
     </a>
   );
@@ -147,7 +146,7 @@ function PortfolioView( props: IPortfolioProps ) {
               setEditModeEnabled(false);
             }}
           >
-            <FontAwesomeIcon icon={faSave} size='xl' />
+            <Icon icon={faSave} size='xl' />
           </div>
         );
       } else {
@@ -156,7 +155,7 @@ function PortfolioView( props: IPortfolioProps ) {
             className={`${styles.editPortfolio} ${styles.edit}`}
             onClick={() => {setEditModeEnabled(true)}}
           >
-            <FontAwesomeIcon icon={faPencil} size='xl' />
+            <Icon icon={faPencil} size='xl' />
           </div>
         );
       }

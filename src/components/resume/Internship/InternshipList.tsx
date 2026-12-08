@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { faMicroscope } from '@fortawesome/free-solid-svg-icons';
+import { faMicroscope } from "@/components/common/icons";
 
 import {Internship, IInternship} from './Internship';
 
