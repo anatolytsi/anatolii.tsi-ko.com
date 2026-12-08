@@ -7,11 +7,11 @@ export {
   Footer
 }
 
-export function Layout({ children }: { children: ReactNode }) {
+export function Layout({ children, hasPortfolio }: { children: ReactNode; hasPortfolio?: boolean }) {
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      <Navbar />
+      <Navbar hasPortfolio={hasPortfolio} />
       <main id="main" tabIndex={-1}>{children}</main>
       <Footer />
     </>

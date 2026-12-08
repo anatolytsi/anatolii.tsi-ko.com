@@ -8,6 +8,7 @@ import { HomeIntro } from '@/components/home/HomeIntro';
 import type { IResumeProps } from '@/components/resume/common';
 import { getDb } from '@/lib/mongodb';
 import { loadResumeData } from '@/lib/resume-data';
+import { hasPublicPortfolio } from '@/lib/portfolio-data';
 
 /** `now`: the server's clock, so the dates hydrate to the same text. */
 type HomeProps = { data?: IResumeProps; now?: number };
@@ -43,8 +44,11 @@ export default function Home({ data, now: serverNow }: HomeProps) {
 export const getServerSideProps = async (context: GetServerSidePropsContext) => {
   try {
     const db = await getDb();
-    const data = await loadResumeData(db, { audience: 'public' });
-    return { props: { data, now: Date.now() } };
+    const [data, hasPortfolio] = await Promise.all([
+      loadResumeData(db, { audience: 'public' }),
+      hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
+    ]);
+    return { props: { data, now: Date.now(), hasPortfolio } };
   } catch (e) {
     console.error(e);
     context.res.statusCode = 503;

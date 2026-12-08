@@ -8,6 +8,8 @@ import { useSaveOnEditModeToggle } from '@/components/resume/common/useSaveOnEdi
 
 export interface IPortfolioExperience {
     _id?: string
+    /** The CV collection the experience comes from (src/lib/portfolio-data.ts). */
+    kind?: 'job' | 'education' | 'internship' | 'project'
     experience: IExperience
     description: string
 }

@@ -1,0 +1,79 @@
+// The v7 portfolio (reviews/v7/e4 mockup). It sits on the CV sheet (src/components/cv/Cv.module.scss), whose reset
+// and tokens apply; rules that set margins are two classes deep so they win over that reset (`.sheet p`).
+
+.h1 { font-size: var(--f-name); line-height: 1.1; font-weight: 700; letter-spacing: -.005em; }
+.lede.lede { font-size: 17px; line-height: 1.5; margin-top: 10px; max-width: 62ch; }
+.muted { color: var(--muted); font-weight: 400; }
+
+// Index, from two projects up: title · org | stack | years.
+.idx.idx {
+  margin-top: 18px;
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto var(--date-w);
+    gap: 16px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  li:last-child { border-bottom: 0; }
+}
+.tm { text-align: right; white-space: nowrap; }
+
+// One project: the CV section heading (icon, title, years right), then role, stack, text and figure.
+.pj.pj { margin-top: 30px; }
+.pj > h2 { gap: 0; }
+.pj > h2 .tm { margin-left: auto; padding-left: 16px; font-size: var(--f-body); font-weight: 400; }
+.kind.kind { color: var(--muted); margin-top: 4px; }
+.pb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 28px;
+  align-items: start;
+}
+.txt.txt { margin-top: 8px; }
+.txt :is(h1, h2, h3, h4, h5, h6) { font-size: var(--f-body); font-weight: 700; margin: 12px 0 0; }
+.txt :is(p, ul, ol) + :is(p, ul, ol) { margin-top: 8px; }
+.txt img { max-width: 100%; height: auto; }
+.links.links { margin-top: 12px; }
+.fig.fig {
+  margin: 10px 0 0;
+  img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: var(--tint); }
+  figcaption { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+}
+
+// No projects.
+.empty.empty {
+  padding: 22px 0 8px;
+  max-width: 58ch;
+  p + p { margin-top: 12px; }
+}
+.add {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+  svg { width: 14px; height: 14px; }
+}
+
+@media screen and (max-width: 960px) {
+  .pb { grid-template-columns: minmax(0, 1fr) 260px; }
+}
+
+@media screen and (max-width: 760px) {
+  .pj > h2 { flex-wrap: wrap; }
+  .pj > h2 .tm { margin-left: 0; padding-left: 0; flex-basis: 100%; color: var(--muted); text-align: left; }
+  .pb { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pb .fig { grid-row: 1; }
+  .idx.idx li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+  .idx .st { grid-column: 1 / -1; grid-row: 2; }
+  .add { min-height: 44px; }
+}

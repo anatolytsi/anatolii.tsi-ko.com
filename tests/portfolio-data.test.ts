@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/pages/api/portfolio/file', () => ({ getImages: vi.fn(async () => []), IMAGES_URL: '/x' }));
 
-import { loadPortfolioData } from '@/lib/portfolio-data';
+import { hasPublicPortfolio, loadPortfolioData } from '@/lib/portfolio-data';
+import { onContentChanged } from '@/lib/content-version';
 
 describe('loadPortfolioData', () => {
   it('reads the experience collections in parallel', async () => {
@@ -31,5 +32,55 @@ describe('loadPortfolioData', () => {
     expect(data.portfolioExps).toEqual([]);
     // 4 collections x (current + past) reads, all started together.
     expect(maxInFlight).toBe(8);
+  });
+});
+
+const ID = '0123456789abcdef01234567';
+
+/** A db whose `expPortfolios` holds one written entry for a visible job when `written` is true. */
+const fakeDb = (state: { written: boolean; reads: number }) => ({
+  collection: (name: string) => ({
+    find: () => {
+      const cursor: any = {
+        sort: () => cursor,
+        limit: () => cursor,
+        maxTimeMS: () => cursor,
+        toArray: async () => {
+          state.reads += 1;
+          if (name === 'jobExperience') return [{ _id: ID, title: 'Job', isVisible: true, startDate: 1, endDate: 2 }];
+          if (name === 'expPortfolios') return state.written ? [{ _id: 'p1', experience: ID, description: 'Text' }] : [];
+          return [];
+        },
+      };
+      return cursor;
+    },
+  }),
+}) as any;
+
+describe('portfolio kinds', () => {
+  it('tags each entry with the CV collection it comes from', async () => {
+    const data = await loadPortfolioData(fakeDb({ written: true, reads: 0 }), { audience: 'public' });
+    // The fake answers the current and the past query alike, so the job comes twice.
+    expect(data.portfolioExps.map((p: any) => p.kind)).toEqual(['job', 'job']);
+  });
+});
+
+describe('hasPublicPortfolio', () => {
+  it('caches the answer until the content changes, sharing one read', async () => {
+    onContentChanged();
+    const state = { written: false, reads: 0 };
+    const db = fakeDb(state);
+    const [a, b] = await Promise.all([hasPublicPortfolio(db), hasPublicPortfolio(db)]);
+    expect([a, b]).toEqual([false, false]);
+    const reads = state.reads;
+    expect(reads).toBeGreaterThan(0);
+
+    state.written = true;
+    expect(await hasPublicPortfolio(db)).toBe(false); // cached
+    expect(state.reads).toBe(reads);
+
+    onContentChanged();
+    expect(await hasPublicPortfolio(db)).toBe(true);
+    expect(state.reads).toBe(reads * 2);
   });
 });

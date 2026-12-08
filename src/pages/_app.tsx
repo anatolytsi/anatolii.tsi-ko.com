@@ -17,7 +17,7 @@ export default function App({
       />
       <Script src="/ga-init.js" strategy="afterInteractive" />
       <SessionProvider session={session}>
-        <Layout>
+        <Layout hasPortfolio={pageProps.hasPortfolio === true}>
           <Component {...pageProps} />
         </Layout>
       </SessionProvider>

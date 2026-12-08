@@ -25,9 +25,10 @@ import { compUpdate, reportApiError, whenWritesSettled } from '@/components/resu
 import { CvSheet, CvTop } from '@/components/cv/CvSheet';
 import { getAuthOptions } from '@/lib/auth-options';
 import { loadResumeData } from '@/lib/resume-data';
+import { hasPublicPortfolio } from '@/lib/portfolio-data';
 
 /** `now`: the server's clock, so durations hydrate to the same text. */
-type ResumePageProps = IResumeProps & { unavailable?: boolean; now?: number };
+type ResumePageProps = IResumeProps & { unavailable?: boolean; now?: number; hasPortfolio?: boolean };
 
 interface IResumeSection {
   _id?: string
@@ -365,7 +366,7 @@ function ResumeView( props: ResumePageProps ) {
         {renderAdminButtons()}
       </>
     )}
-    <div className={`${styles.resume} ${props.forExport ? styles.forExport : ''}`} id={styles.root}>
+    <div className={`${styles.resume} ${props.forExport ? styles.forExport : 'force-light'}`} id={styles.root}>
       {props.shortVersion ? 
         <div className={styles.onePage}>
           <PersonalInfo
@@ -429,7 +430,11 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
     const session = await getServerSession(context.req, context.res, getAuthOptions());
     const isAdmin = session?.user?.role === 'admin';
     const db = await getDb();
-    const props = await loadResumeData(db, { audience: isAdmin ? 'admin' : 'public' });
+    const [props, hasPortfolio] = await Promise.all([
+      loadResumeData(db, { audience: isAdmin ? 'admin' : 'public' }),
+      hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
+    ]);
+    (props as ResumePageProps).hasPortfolio = hasPortfolio;
     props.shortVersion = context.query.singlePage === 'true';
     props.forExport = false;
     props.isAdmin = isAdmin;
