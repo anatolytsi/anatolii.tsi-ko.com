@@ -35,7 +35,7 @@ export default function Login() {
       });
       if (result?.ok && !result.error) {
         // A full load, so every page renders its admin state on the server.
-        window.location.assign(safeCallbackUrl(router.query.callbackUrl));
+        window.location.assign(safeCallbackUrl(router.query.callbackUrl, window.location.origin));
         return;
       }
       setError(WRONG);
