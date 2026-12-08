@@ -43,7 +43,7 @@ export const ExternalLink = ({ isEditing,
     } else {
         if (link) {
             return (
-                <a className={styles.extLink} href={link}>
+                <a className={styles.extLink} href={link} aria-label={name}>
                 <Icon icon={icon} />
                 </a>
             );

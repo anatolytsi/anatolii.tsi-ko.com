@@ -146,7 +146,7 @@ export const PortfolioExperience = (props: IPortfolioExperienceProps) => {
                         ?
                             <div className={styles.photoGallery}>
                                 {gallery.map((picUrl: string, idx: number) => (
-                                    <img src={picUrl} key={idx} className={styles.galleryPic} onClick={() => {navigator.clipboard.writeText(picUrl)}} draggable="false" unselectable="on"/>
+                                    <img src={picUrl} key={idx} alt={`Gallery image ${idx + 1}`} className={styles.galleryPic} onClick={() => {navigator.clipboard.writeText(picUrl)}} draggable="false" unselectable="on"/>
                                 ))}
                             </div>
                         : <></>}
