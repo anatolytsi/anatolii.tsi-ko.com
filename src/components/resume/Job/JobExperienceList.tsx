@@ -55,7 +55,7 @@ export function JobExperienceList({ data,
       startDate: new Date().getTime(),
       endDate: new Date().getTime()
     }
-    compCreate(COMPONENT, URL_PATH, experience, (response) => setJobExperiences([...jobExperiences, response.data]));
+    compCreate(COMPONENT, URL_PATH, experience, (response) => setJobExperiences((current) => [...current, response.data]));
   };
 
   const expListProps: IExpListProps = {

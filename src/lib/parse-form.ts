@@ -27,29 +27,25 @@ export const convertToAbsolutePath = (filePath: string) => {
 export const parseForm = async (
   req: NextApiRequest, uploadPath: string
 ): Promise<{ fields: formidable.Fields; files: formidable.Files }> => {
-  return await new Promise(async (resolve, reject) => {
-    const contentLength = Number(req.headers['content-length'] || 0);
-    if (contentLength > MAX_UPLOAD_REQUEST_SIZE) {
-      reject(new FormidableError('Upload request exceeds the 12 MB limit.', 0, 413));
-      return;
-    }
-    const uploadDir = join(
-      process.env.ROOT_DIR || process.cwd(),
-      uploadPath
-    );
+  const contentLength = Number(req.headers['content-length'] || 0);
+  if (contentLength > MAX_UPLOAD_REQUEST_SIZE) {
+    throw new FormidableError('Upload request exceeds the 12 MB limit.', 0, 413);
+  }
+  const uploadDir = join(
+    process.env.ROOT_DIR || process.cwd(),
+    uploadPath
+  );
 
-    try {
-      await stat(uploadDir);
-    } catch (e: any) {
-      if (e.code === "ENOENT") {
-        await mkdir(uploadDir, { recursive: true, mode: 0o750 });
-      } else {
-        console.error(e);
-        reject(e);
-        return;
-      }
-    }
+  // Prepare the directory before the Promise: an error thrown inside an async executor would leave the
+  // promise pending forever and the upload request hanging.
+  try {
+    await stat(uploadDir);
+  } catch (e: any) {
+    if (e.code !== "ENOENT") throw e;
+    await mkdir(uploadDir, { recursive: true, mode: 0o750 });
+  }
 
+  return await new Promise((resolve, reject) => {
     const form = formidable({
       maxFiles: 10,
       maxFileSize: 1024 * 1024 * 10, // 10mb

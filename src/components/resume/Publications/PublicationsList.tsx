@@ -51,7 +51,7 @@ export function PublicationsList({ data,
       date: new Date().getTime(),
       isVisible: false,
     }
-    compCreate(COMPONENT, URL_PATH, publication, (response) => setPublications([...publications, response.data]));
+    compCreate(COMPONENT, URL_PATH, publication, (response) => setPublications((current) => [...current, response.data]));
   };
 
   const expListProps: IExpListProps = {

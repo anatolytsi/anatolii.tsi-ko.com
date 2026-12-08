@@ -52,7 +52,7 @@ export function CertificationList({ data,
       date: new Date().getTime(),
       isVisible: false,
     }
-    compCreate(COMPONENT, URL_PATH, certification, (response) => setCertifications([...certifications, response.data]));
+    compCreate(COMPONENT, URL_PATH, certification, (response) => setCertifications((current) => [...current, response.data]));
   };
 
   const expListProps: IExpListProps = {

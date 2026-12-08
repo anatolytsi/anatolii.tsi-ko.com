@@ -72,8 +72,9 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
   if (updateId) {
     const result = await collectionRef.updateOne({ _id: updateId }, { $set: record });
     if (!result.matchedCount) return res.status(404).json({ error: 'Record not found' });
-    const updated = await collectionRef.findOne({ _id: updateId });
+    // Invalidate exports right after the write: if the re-read below fails, the cache must not stay stale.
     written(req, collection, updateId);
+    const updated = await collectionRef.findOne({ _id: updateId });
     return res.status(200).json(updated);
   }
   if (['personalInfo', 'skills'].includes(collection) && await collectionRef.countDocuments({}) > 0) {
@@ -83,8 +84,8 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
     return res.status(409).json({ error: 'Collection record limit reached' });
   }
   const result = await collectionRef.insertOne(record);
-  const inserted = await collectionRef.findOne({ _id: result.insertedId });
   written(req, collection, result.insertedId);
+  const inserted = await collectionRef.findOne({ _id: result.insertedId });
   return res.status(201).json(inserted);
 };
 

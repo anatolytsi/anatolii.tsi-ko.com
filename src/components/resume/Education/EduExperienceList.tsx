@@ -56,7 +56,7 @@ export function EduExperienceList({ data,
       startDate: new Date().getTime(),
       endDate: new Date().getTime()
     }
-    compCreate(COMPONENT, URL_PATH, experience, (response) => setEduExperiences([...eduExperiences, response.data]));
+    compCreate(COMPONENT, URL_PATH, experience, (response) => setEduExperiences((current) => [...current, response.data]));
   };
 
   const expListProps: IExpListProps = {

@@ -52,3 +52,30 @@ describe('loadResumeData', () => {
     expect(finds.jobExperience[0]).toEqual({});
   });
 });
+
+describe('loadResumeData singleton reads', () => {
+  it('bounds personalInfo and skills reads with maxTimeMS and runs them in parallel', async () => {
+    const { db } = makeDb();
+    const options: Record<string, any> = {};
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const original = db.collection;
+    db.collection = (name: string) => {
+      const chain = original(name);
+      const findOne = chain.findOne;
+      chain.findOne = async (filter: unknown, opts: unknown) => {
+        options[name] = opts;
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        inFlight -= 1;
+        return findOne(filter, opts);
+      };
+      return chain;
+    };
+    await loadResumeData(db, { audience: 'public' });
+    expect(options.personalInfo).toMatchObject({ maxTimeMS: expect.any(Number) });
+    expect(options.skills).toMatchObject({ maxTimeMS: expect.any(Number) });
+    expect(maxInFlight).toBe(2);
+  });
+});

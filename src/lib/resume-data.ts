@@ -23,8 +23,10 @@ export const loadResumeData = async (
     revealContact?: boolean;
   },
 ): Promise<IResumeProps> => {
-  const personalInfoRecord = await db.collection('personalInfo').findOne();
-  const skillsRecord = await db.collection('skills').findOne();
+  const [personalInfoRecord, skillsRecord] = await Promise.all([
+    db.collection('personalInfo').findOne({}, { maxTimeMS: MAX_TIME_MS }),
+    db.collection('skills').findOne({}, { maxTimeMS: MAX_TIME_MS }),
+  ]);
   const personalInfo = sanitizePersistedRecords('personalInfo', personalInfoRecord ? [personalInfoRecord] : [])[0];
   const skills = sanitizePersistedRecords('skills', skillsRecord ? [skillsRecord] : [])[0];
   if (!personalInfo || !skills) {

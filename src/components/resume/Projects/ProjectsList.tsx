@@ -55,7 +55,7 @@ export function ProjectsList({ data,
       startDate: new Date().getTime(),
       endDate: new Date().getTime()
     }
-    compCreate(COMPONENT, URL_PATH, experience, (response) => setProjects([...projects, response.data]));
+    compCreate(COMPONENT, URL_PATH, experience, (response) => setProjects((current) => [...current, response.data]));
   };
 
   const expListProps: IExpListProps = {

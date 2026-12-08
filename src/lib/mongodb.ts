@@ -11,6 +11,8 @@ const connect = (): Promise<MongoClient> => {
   // Read lazily so a missing secret fails the request (fail closed) instead of the build.
   const client = new MongoClient(readRuntimeSecret('MONGODB_URI'), {
     serverSelectionTimeoutMS: 5000,
+    // Bound a hung connection: maxTimeMS only limits server-side work, not a stalled socket.
+    socketTimeoutMS: 20000,
     maxPoolSize: 10,
     appName: 'anatolii-site',
   });

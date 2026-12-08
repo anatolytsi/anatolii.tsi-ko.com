@@ -46,7 +46,7 @@ export const HobbiesList = ({ data, editModeEnabled, sectionVisible, shortVersio
         order: 0,
         isVisible: false,
       }
-      compCreate(COMPONENT, URL_PATH, hobby, (response) => setHobbies([...hobbies, response.data]));
+      compCreate(COMPONENT, URL_PATH, hobby, (response) => setHobbies((current) => [...current, response.data]));
     };
 
     return (

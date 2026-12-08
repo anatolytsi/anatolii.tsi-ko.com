@@ -35,16 +35,19 @@ export const loadPortfolioData = async (db: Db, { audience }: { audience: Audien
     const collection = db.collection(name);
     const find = (filter: any, sort: any) =>
       collection.find(filter).sort(sort).limit(LIMIT).maxTimeMS(MAX_TIME_MS).toArray();
+    const [current, past] = await Promise.all([find(filterCurrent, sortCurrent), find(filterPast, sortPast)]);
     return [
-      ...sanitizePersistedRecords(name as any, await find(filterCurrent, sortCurrent)),
-      ...sanitizePersistedRecords(name as any, await find(filterPast, sortPast)),
+      ...sanitizePersistedRecords(name as any, current),
+      ...sanitizePersistedRecords(name as any, past),
     ];
   };
 
-  const jobExperiences = await readBoth('jobExperience');
-  const education = await readBoth('education');
-  const internships = await readBoth('internships');
-  const projects = await readBoth('projects');
+  const [jobExperiences, education, internships, projects] = await Promise.all([
+    readBoth('jobExperience'),
+    readBoth('education'),
+    readBoth('internships'),
+    readBoth('projects'),
+  ]);
 
   const experiences = [...jobExperiences, ...education, ...internships, ...projects];
   const experienceIds = experiences.flatMap(({ _id }) => {
