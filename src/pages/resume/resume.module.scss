@@ -78,7 +78,8 @@ $edit-button-margin: 15px;
 }
 
 .resume {
-  font-family: Carlito, Calibri, sans-serif;
+  // Same fallback chain as the former next/font setup, so PDFs (which cannot load the web font) are unchanged.
+  font-family: Carlito, 'Carlito Fallback';
 
   .sectionHidden {
     color: gray !important;
