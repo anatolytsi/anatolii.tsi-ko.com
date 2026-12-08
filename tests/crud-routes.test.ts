@@ -99,12 +99,28 @@ describe('crud routes', () => {
     expect(h.deleteOne).not.toHaveBeenCalled();
   });
 
-  it('invalidates exports even when the re-read after an update fails', async () => {
+  it('answers an update with the stored fields, without a re-read that could fail after the write', async () => {
     h.findOne.mockRejectedValue(new Error('re-read failed'));
     const before = getContentGeneration();
     const res = makeRes();
-    await crudRecordRoute('languages')(makeReq(), res).catch(() => undefined);
+    await crudRecordRoute('languages')(makeReq(), res);
     expect(h.updateOne).toHaveBeenCalledTimes(1);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toMatchObject({ ...record, _id: expect.anything() });
+    expect(String(res.body._id)).toBe(ID);
     expect(getContentGeneration()).toBeGreaterThan(before);
+  });
+
+  it('answers a create with the new id, without a re-read (a lost answer would make the editor insert twice)', async () => {
+    const insertOne = vi.fn().mockResolvedValue({ insertedId: ID });
+    const countDocuments = vi.fn().mockResolvedValue(0);
+    h.findOne.mockRejectedValue(new Error('re-read failed'));
+    h.getDb.mockResolvedValue({ collection: () => ({ insertOne, countDocuments, findOne: h.findOne }) });
+    const res = makeRes();
+    await crudCollectionRoute('languages')(makeReq({ query: {} }), res);
+    expect(insertOne).toHaveBeenCalledTimes(1);
+    expect(res.statusCode).toBe(201);
+    expect(res.body).toEqual({ ...record, _id: ID });
+    expect(h.findOne).not.toHaveBeenCalled();
   });
 });

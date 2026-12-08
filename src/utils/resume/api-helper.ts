@@ -72,10 +72,10 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
   if (updateId) {
     const result = await collectionRef.updateOne({ _id: updateId }, { $set: record });
     if (!result.matchedCount) return res.status(404).json({ error: 'Record not found' });
-    // Invalidate exports right after the write: if the re-read below fails, the cache must not stay stale.
     written(req, collection, updateId);
-    const updated = await collectionRef.findOne({ _id: updateId });
-    return res.status(200).json(updated);
+    // The answer is the stored fields, not a re-read: a failed read after a successful write must not look like a
+    // failed save (the editor would send it again).
+    return res.status(200).json({ ...record, _id: updateId });
   }
   if (['personalInfo', 'skills'].includes(collection) && await collectionRef.countDocuments({}) > 0) {
     return res.status(409).json({ error: 'This collection allows one record only' });
@@ -85,8 +85,8 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
   }
   const result = await collectionRef.insertOne(record);
   written(req, collection, result.insertedId);
-  const inserted = await collectionRef.findOne({ _id: result.insertedId });
-  return res.status(201).json(inserted);
+  // No re-read (see above): for a create, a lost answer would make the editor insert the record twice.
+  return res.status(201).json({ ...record, _id: result.insertedId });
 };
 
 const deleteRecord = (collection: string) => async (req: NextApiRequest, res: NextApiResponse) => {
