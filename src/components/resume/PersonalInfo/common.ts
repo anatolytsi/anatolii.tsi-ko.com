@@ -18,6 +18,9 @@ export interface IPersonalInfo {
     email: string
     summary: string
     websites?: IWebsite;
+    /** v7 title line: "<title> · <titleAt>" */
+    title?: string
+    titleAt?: string
 }
 
 export interface IPersonalInfoCommonProps {

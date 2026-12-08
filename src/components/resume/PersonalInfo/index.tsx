@@ -10,6 +10,7 @@ import { Phone } from './Phone';
 import { Address } from './Address';
 import { Birthday } from './Birthday';
 import { FullName } from './FullName';
+import { TitleLine } from './TitleLine';
 import { Photo } from './Photo';
 import { Summary } from './Summary';
 import { EditButton } from './EditButton';
@@ -71,6 +72,7 @@ export function PersonalInfo({ data, editModeEnabled, forExport=false, singlePag
           <Photo {...commonProps}/>
           <div className={styles.contact}>
             <FullName {...commonProps}/>
+            <TitleLine {...commonProps}/>
             <Birthday {...commonProps}/>
             <Address {...commonProps}/>
             <Email {...commonProps}/>

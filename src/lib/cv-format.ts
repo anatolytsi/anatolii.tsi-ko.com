@@ -1,0 +1,104 @@
+/**
+ * Text formatting for the v7 CV (reviews/ui-design.md §3): dates, durations, the Skills ledger and the
+ * certificate grouping. Pure functions, so the server and the browser render the same text.
+ */
+
+/** Dates are stored as UTC timestamps of a local (German) date: format them in Europe/Berlin, never in the
+ * server's or visitor's zone, or a 1st-of-month 00:00 date shows the previous month. */
+const TIME_ZONE = 'Europe/Berlin';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const NBSP = ' ';
+/** "·" separator: a no-break space before (a line never starts with the dot), a normal space after. */
+export const SEP = `${NBSP}· `;
+
+const parts = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, year: 'numeric', month: 'numeric' });
+
+export const yearMonth = (timestamp: number): { year: number; month: number } => {
+  const fields = parts.formatToParts(new Date(timestamp));
+  const get = (type: string) => Number(fields.find((part) => part.type === type)?.value);
+  return { year: get('year'), month: get('month') };
+};
+
+/** "Mar 2020" */
+export const monthYear = (timestamp: number): string => {
+  const { year, month } = yearMonth(timestamp);
+  return `${MONTHS[month - 1]} ${year}`;
+};
+
+/** A stored end date of 0 (or none) means "ongoing". */
+const isOngoing = (end?: number) => !end;
+
+/** "Mar 2020 – Nov 2023", "Mar 2020 – Present" */
+export const dateRange = (start: number, end?: number): string =>
+  `${monthYear(start)} – ${isOngoing(end) ? 'Present' : monthYear(end!)}`;
+
+/** Projects show years only: "2019", "2019 – 2022", "2023 – Present". */
+export const yearRange = (start: number, end?: number): string => {
+  const from = yearMonth(start).year;
+  if (isOngoing(end)) return `${from} – Present`;
+  const to = yearMonth(end!).year;
+  return from === to ? String(from) : `${from} – ${to}`;
+};
+
+/** Months counted inclusively: Mar 2020 – Nov 2023 is 45 months. */
+export const monthsInclusive = (start: number, end: number | undefined, now: number): number => {
+  const a = yearMonth(start);
+  const b = yearMonth(isOngoing(end) ? now : end!);
+  return Math.max(1, (b.year - a.year) * 12 + b.month - a.month + 1);
+};
+
+/** "3 yrs 9 mo", "1 yr", "5 mo" (no-break space inside). */
+export const duration = (start: number, end: number | undefined, now: number): string => {
+  const total = monthsInclusive(start, end, now);
+  const years = Math.floor(total / 12);
+  const months = total % 12;
+  const out: string[] = [];
+  if (years) out.push(`${years}${NBSP}${years > 1 ? 'yrs' : 'yr'}`);
+  if (months) out.push(`${months}${NBSP}mo`);
+  return out.join(NBSP);
+};
+
+/** "C / RTOS / CAN" -> ["C", "RTOS", "CAN"] */
+export const stackItems = (stack?: string): string[] =>
+  (stack ?? '').split('/').map((item) => item.trim()).filter(Boolean);
+
+export type SkillRow = { label: string; items: string };
+
+/**
+ * The Skills record is Markdown with one paragraph per group: "**Label** items". Returns the ledger rows, or
+ * null when any paragraph has another shape (the caller then renders the Markdown as it is).
+ */
+export const skillRows = (markdown: string): SkillRow[] | null => {
+  const paragraphs = markdown.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  if (!paragraphs.length) return null;
+  const rows: SkillRow[] = [];
+  for (const paragraph of paragraphs) {
+    const match = /^\*\*([^*\n]+)\*\*:?\s+([\s\S]+)$/.exec(paragraph);
+    if (!match) return null;
+    rows.push({ label: match[1].trim().replace(/:$/, ''), items: match[2].replace(/\s*\n\s*/g, ' ').trim() });
+  }
+  return rows;
+};
+
+/** Issuers with this many certificates or more fold into one expandable row. */
+export const CERT_GROUP_MIN = 4;
+
+export type CertGroup<T> = { issuer: string; items: T[]; years: string };
+
+/** Newest first; certificates of one prolific issuer (e.g. a course platform) fold into a group, listed last. */
+export const groupCertifications = <T extends { date: number; issuer?: string }>(
+  certificates: T[],
+  min = CERT_GROUP_MIN,
+): { rows: T[]; groups: CertGroup<T>[] } => {
+  const sorted = [...certificates].sort((a, b) => b.date - a.date);
+  const counts = new Map<string, number>();
+  for (const c of sorted) if (c.issuer) counts.set(c.issuer, (counts.get(c.issuer) ?? 0) + 1);
+  const grouped = new Set([...counts].filter(([, n]) => n >= min).map(([issuer]) => issuer));
+  const groups = [...grouped].map((issuer) => {
+    const items = sorted.filter((c) => c.issuer === issuer);
+    const first = yearMonth(items[items.length - 1].date).year;
+    const last = yearMonth(items[0].date).year;
+    return { issuer, items, years: first === last ? String(first) : `${first} – ${last}` };
+  });
+  return { rows: sorted.filter((c) => !c.issuer || !grouped.has(c.issuer)), groups };
+};

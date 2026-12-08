@@ -21,11 +21,13 @@ import { GetServerSidePropsContext } from 'next';
 import Head from 'next/head';
 import { getDb } from '@/lib/mongodb';
 import Router from 'next/router';
-import { compUpdate, reportApiError } from '@/components/resume/common/api-helpers';
+import { compUpdate, reportApiError, whenWritesSettled } from '@/components/resume/common/api-helpers';
+import { CvSheet, CvTop } from '@/components/cv/CvSheet';
 import { getAuthOptions } from '@/lib/auth-options';
 import { loadResumeData } from '@/lib/resume-data';
 
-type ResumePageProps = IResumeProps & { unavailable?: boolean };
+/** `now`: the server's clock, so durations hydrate to the same text. */
+type ResumePageProps = IResumeProps & { unavailable?: boolean; now?: number };
 
 interface IResumeSection {
   _id?: string
@@ -176,7 +178,11 @@ export default function Resume( props: ResumePageProps ) {
   return <ResumeView {...props} />;
 }
 
-function ResumeView( props: IResumeProps ) {
+/** view: the v7 sheet; edit: the editors; saving: the editors, read-only, until the saves finish and the page has
+ * reloaded its data. */
+type Mode = 'view' | 'edit' | 'saving';
+
+function ResumeView( props: ResumePageProps ) {
   let resumeListsMapping: IResumeComponentLists = {
     jobExperience: JobExperienceList,
     education: EduExperienceList,
@@ -202,15 +208,36 @@ function ResumeView( props: IResumeProps ) {
   }
 
   const [resumeSections, setResumeSections] = useState<IResumeSection[]>(sortByKey(props.resumeSections, 'order', true));
-  const [editModeEnabled, setEditModeEnabled] = useState(false);
-  const [isReloadPending, setIsReloadPending] = useState(false);
+  const [mode, setMode] = useState<Mode>('view');
+  const [now] = useState(() => props.now ?? Date.now());
+  const editModeEnabled = mode === 'edit';
+  // The exports render the editors' layout until the PDFs are rebuilt (Phase G).
+  const showSheet = mode === 'view' && !props.forExport && !props.shortVersion;
+
+  const startEditing = () => {
+    setResumeSections(sortByKey([...props.resumeSections], 'order', true));
+    setMode('edit');
+  };
+  // Leaving edit mode re-renders the editors with editModeEnabled false, which makes each changed item save. Once
+  // every save has finished, reload the page data (also picks up a new section order) and show the sheet again.
+  const stopEditing = () => setMode((current) => current === 'edit' ? 'saving' : current);
+
+  useEffect(() => {
+    if (mode !== 'saving') return;
+    let active = true;
+    whenWritesSettled()
+      .then(() => Router.replace(Router.asPath, undefined, { scroll: false }))
+      .catch((error) => console.error('Reload after saving failed', error))
+      .finally(() => { if (active) setMode('view'); });
+    return () => { active = false; };
+  }, [mode]);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       let charCode = String.fromCharCode(e.which).toLowerCase();
       if ((e.ctrlKey || e.metaKey) && charCode === 's') {
           e.preventDefault();
-          setEditModeEnabled(false);
+          stopEditing();
       }
     }
 
@@ -244,24 +271,14 @@ function ResumeView( props: IResumeProps ) {
 
   const handleSectionOrder: TResumeSectionOrder = (section, order) => {
     changeResumeSection(section, 'order', order);
-    setIsReloadPending(true);
-  }
-
-  const updateResumeSections = () => {
-    if (isReloadPending) {
-      Router.reload();
-    }
   }
 
   const renderEditResume = () => {
-    if (editModeEnabled) {
+    if (mode !== 'view') {
       return (
         <div 
           className={`${styles.editResume} ${styles.stop}`}
-          onClick={() => {
-            setEditModeEnabled(false);
-            updateResumeSections();
-          }}
+          onClick={stopEditing}
         >
           <Icon icon={faSave} size='xl' />
         </div>
@@ -270,7 +287,7 @@ function ResumeView( props: IResumeProps ) {
       return (
         <div 
           className={`${styles.editResume} ${styles.edit}`}
-          onClick={() => {setEditModeEnabled(true)}}
+          onClick={startEditing}
         >
           <Icon icon={faPencil} size='xl' />
         </div>
@@ -306,10 +323,9 @@ function ResumeView( props: IResumeProps ) {
     shortVersion: props.shortVersion
   }
 
-  return (
-    <>
+  const head = (
     <Head>
-      <title>Resume{props.forExport ? ' Export' : ''} | Anatolii Tsirkunenko</title>
+      <title>{showSheet ? `${props.personalInfo?.fullName || 'Anatolii Tsirkunenko'} · CV` : `Resume${props.forExport ? ' Export' : ''} | Anatolii Tsirkunenko`}</title>
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="author" content="Anatolii Tsirkunenko"/>
       <meta name="description" content="Software Developer with Embedded and Web experience"/>
@@ -317,6 +333,22 @@ function ResumeView( props: IResumeProps ) {
       <meta name="google-site-verification" content="Bg2kkqcxN64RJ2TRKNBikJO7p4K0vYgD5jgG_HI2JPk" />
       <link rel="icon" href="/favicon.ico" />
     </Head>
+  );
+
+  if (showSheet) {
+    return (
+      <>
+        {head}
+        {renderAdminButtons()}
+        <CvTop />
+        <CvSheet data={props} now={now} />
+      </>
+    );
+  }
+
+  return (
+    <>
+    {head}
     {props.forExport ? (
       <></>
     ) : (
@@ -336,22 +368,22 @@ function ResumeView( props: IResumeProps ) {
           />
           <div className={styles.container}>
             <div className={styles.left}>
-              {resumeSectionsMapping['jobExperience']({ ...commonSectionProps, sectionName: 'jobExperience' })}
-              {resumeListsMapping['jobExperience']({ ...commonSectionCompProps, data: props['jobExperience'] })}
-              {resumeSectionsMapping['projects']({ ...commonSectionProps, sectionName: 'projects' })}
-              {resumeListsMapping['projects']({ ...commonSectionCompProps, data: props['projects'] })}
-              {resumeSectionsMapping['education']({ ...commonSectionProps, sectionName: 'education' })}
-              {resumeListsMapping['education']({ ...commonSectionCompProps, data: props['education'] })}
+              {React.createElement(resumeSectionsMapping['jobExperience'], { ...commonSectionProps, sectionName: 'jobExperience' })}
+              {React.createElement(resumeListsMapping['jobExperience'], { ...commonSectionCompProps, data: props['jobExperience'] })}
+              {React.createElement(resumeSectionsMapping['projects'], { ...commonSectionProps, sectionName: 'projects' })}
+              {React.createElement(resumeListsMapping['projects'], { ...commonSectionCompProps, data: props['projects'] })}
+              {React.createElement(resumeSectionsMapping['education'], { ...commonSectionProps, sectionName: 'education' })}
+              {React.createElement(resumeListsMapping['education'], { ...commonSectionCompProps, data: props['education'] })}
             </div>
             <div className={styles.right}>
-              {resumeSectionsMapping['skills']({ ...commonSectionProps, sectionName: 'skills' })}
-              {resumeListsMapping['skills']({ ...commonSectionCompProps, data: props['skills'] })}
-              {resumeSectionsMapping['certifications']({ ...commonSectionProps, sectionName: 'certifications' })}
-              {resumeListsMapping['certifications']({ ...commonSectionCompProps, data: props['certifications'] })}
-              {resumeSectionsMapping['publications']({ ...commonSectionProps, sectionName: 'publications' })}
-              {resumeListsMapping['publications']({ ...commonSectionCompProps, data: props['publications'] })}
-              {resumeSectionsMapping['hobbies']({ ...commonSectionProps, sectionName: 'hobbies' })}
-              {resumeListsMapping['hobbies']({ ...commonSectionCompProps, data: props['hobbies'] })}
+              {React.createElement(resumeSectionsMapping['skills'], { ...commonSectionProps, sectionName: 'skills' })}
+              {React.createElement(resumeListsMapping['skills'], { ...commonSectionCompProps, data: props['skills'] })}
+              {React.createElement(resumeSectionsMapping['certifications'], { ...commonSectionProps, sectionName: 'certifications' })}
+              {React.createElement(resumeListsMapping['certifications'], { ...commonSectionCompProps, data: props['certifications'] })}
+              {React.createElement(resumeSectionsMapping['publications'], { ...commonSectionProps, sectionName: 'publications' })}
+              {React.createElement(resumeListsMapping['publications'], { ...commonSectionCompProps, data: props['publications'] })}
+              {React.createElement(resumeSectionsMapping['hobbies'], { ...commonSectionProps, sectionName: 'hobbies' })}
+              {React.createElement(resumeListsMapping['hobbies'], { ...commonSectionCompProps, data: props['hobbies'] })}
             </div>
           </div>
         </div>
@@ -364,13 +396,13 @@ function ResumeView( props: IResumeProps ) {
           />
           {resumeSections.map((resumeSection: IResumeSection, idx: number) => (
             <div key={idx}>
-              {resumeSectionsMapping[resumeSection.name]({ editModeEnabled: editModeEnabled, 
+              {React.createElement(resumeSectionsMapping[resumeSection.name], { editModeEnabled: editModeEnabled, 
                                                           sectionName: resumeSection.name,
                                                           order: resumeSection.order, 
                                                           isVisible: resumeSection.isVisible,
                                                           orderSetter: handleSectionOrder,
                                                           visibilitySetter: handleSectionVisibility })}
-              {resumeListsMapping[resumeSection.name]({ data: props[resumeSection.name],
+              {React.createElement(resumeListsMapping[resumeSection.name], { data: props[resumeSection.name],
                                                         editModeEnabled: editModeEnabled, 
                                                         sectionVisible: resumeSection.isVisible,
                                                         forExport: props.forExport,
@@ -393,6 +425,7 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
     props.shortVersion = context.query.singlePage === 'true';
     props.forExport = false;
     props.isAdmin = isAdmin;
+    (props as ResumePageProps).now = Date.now();
     if (isAdmin) context.res.setHeader('Cache-Control', 'private, no-store');
     return { props: props as ResumePageProps };
   } catch (e) {

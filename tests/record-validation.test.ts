@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateRecord } from '@/lib/record-validation';
+import { sanitizePersistedRecords, validateRecord } from '@/lib/record-validation';
 
 describe('validateRecord (smoke)', () => {
   it('rejects Mongo operator keys', () => {
@@ -7,5 +7,27 @@ describe('validateRecord (smoke)', () => {
   });
   it('accepts a valid record', () => {
     expect(validateRecord('hobbies', { title: 'Chess', order: 1, isVisible: true })).toEqual({ title: 'Chess', order: 1, isVisible: true });
+  });
+});
+
+describe('v7 optional fields', () => {
+  const job = { title: 'Engineer', isVisible: true, startDate: Date.UTC(2020, 0, 1), endDate: 0 };
+  const person = { fullName: 'A B', birthday: 'Mon Nov 24 1997', address: 'Munich', phone: '', email: 'a@b.c', summary: 's' };
+
+  it('accepts a stack line on experience records', () => {
+    expect(validateRecord('jobExperience', { ...job, stack: 'C / RTOS / CAN' })).toMatchObject({ stack: 'C / RTOS / CAN' });
+    expect(validateRecord('projects', { ...job, stack: 'Next.js / MongoDB' })).toMatchObject({ stack: 'Next.js / MongoDB' });
+  });
+  it('rejects a non-string stack', () => {
+    expect(validateRecord('jobExperience', { ...job, stack: ['C'] })).toBeNull();
+  });
+  it('accepts a title line on personal info', () => {
+    expect(validateRecord('personalInfo', { ...person, title: 'Engineer', titleAt: 'Company' }))
+      .toMatchObject({ title: 'Engineer', titleAt: 'Company' });
+  });
+  it('keeps the title line when loading persisted records', () => {
+    expect(sanitizePersistedRecords('personalInfo', [{ ...person, title: 'Engineer', titleAt: 'Company' }])[0])
+      .toMatchObject({ title: 'Engineer', titleAt: 'Company' });
+    expect(sanitizePersistedRecords('jobExperience', [{ ...job, stack: 'C / CAN' }])[0]).toMatchObject({ stack: 'C / CAN' });
   });
 });

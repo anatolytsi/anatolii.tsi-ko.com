@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSaveOnEditModeToggle } from '../common/useSaveOnEditModeToggle';
 
-import { Content, Dates, Description, EditableContent, Header, HeaderLine, Place, Title, Topic, WorkType, handleExpKeyDown } from '../Experience';
+import { Content, Dates, Description, EditableContent, Header, HeaderLine, Place, Stack, Title, Topic, WorkType, handleExpKeyDown } from '../Experience';
 import styles from './Job.module.scss';
 import { ICommonExperienceProps, IExperience, IExperienceProps } from '../Experience/common';
 
@@ -76,6 +76,7 @@ export function JobExperience({ experience: jobExperience, onUpdate, onDelete, e
             <Dates {...expProps}/>
           </HeaderLine>
           <Topic {...expProps}/>
+          <Stack {...expProps}/>
         </Header>
         <Description {...expProps} shortVersion={shortVersion && !!(experience.topic?.length)}/>
       </Content>

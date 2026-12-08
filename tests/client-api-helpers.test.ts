@@ -4,7 +4,7 @@ const axiosMock = vi.hoisted(() => Object.assign(vi.fn(), { post: vi.fn() }));
 const axiosLoads = vi.hoisted(() => ({ count: 0 }));
 vi.mock('axios', () => { axiosLoads.count++; return { default: axiosMock }; });
 
-import { compCreate, compDelete, compUpdate, resetApiErrorAlerts, uploadFile } from '@/components/resume/common/api-helpers';
+import { compCreate, compDelete, compUpdate, resetApiErrorAlerts, uploadFile, whenWritesSettled } from '@/components/resume/common/api-helpers';
 
 const httpError = (status: number, error: string) => Object.assign(new Error(`HTTP ${status}`), { response: { status, data: { error } } });
 
@@ -97,5 +97,22 @@ describe('client API helpers', () => {
     const result = compUpdate('resume', 'languages', {}, 'id', () => { throw new Error('callback bug'); });
     await expect(result).rejects.toThrow('callback bug');
     expect(alert).not.toHaveBeenCalled();
+  });
+
+  // Leaving edit mode reloads the saved data: it must wait for every save, failed ones included.
+  it('whenWritesSettled waits for pending writes, including failed ones', async () => {
+    const order: string[] = [];
+    let finishSave!: (value: unknown) => void;
+    axiosMock.mockImplementationOnce(() => new Promise((resolve) => { finishSave = resolve; }));
+    axiosMock.mockRejectedValueOnce(httpError(500, 'boom'));
+    void compUpdate('resume', 'languages', {}, 'a', () => { order.push('save a'); });
+    void compDelete('resume', 'languages', 'b');
+    const settled = whenWritesSettled().then(() => order.push('settled'));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(order).toEqual([]);
+    finishSave({ status: 200, data: {} });
+    await settled;
+    expect(order).toEqual(['save a', 'settled']);
+    await expect(whenWritesSettled()).resolves.toBeUndefined();
   });
 });

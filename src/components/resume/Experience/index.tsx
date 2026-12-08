@@ -11,6 +11,7 @@ import { ExpList as List, IExpListProps } from './ExpList';
 import { ExpPlace as Place } from './ExpPlace';
 import { ExpTitle as Title } from './ExpTitle';
 import { ExpTopic as Topic } from './ExpTopic';
+import { ExpStack as Stack } from './ExpStack';
 import { ExpWebsite as Website } from './ExpWebsite';
 import { ExpWebsites as Websites } from './ExpWebsite';
 import { ExpIssuer as Issuer } from './ExpIssuer';
@@ -40,6 +41,7 @@ export {
     Place,
     Title,
     Topic,
+    Stack,
     Website,
     Websites,
     Issuer,

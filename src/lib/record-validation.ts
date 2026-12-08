@@ -12,6 +12,8 @@ const experience: Record<string, Rule> = {
   grades: 'string', grade: 'string', issuer: 'string', issuerLink: 'url',
   credentialId: 'string', credentialLink: 'url', conference: 'string',
   conferenceLink: 'url', workType: 'string', websites: 'websites',
+  // "C / RTOS / CAN": the v7 stack line under the title (jobs, projects).
+  stack: 'string',
 };
 
 const schemas: Record<string, RecordSchema> = {
@@ -26,7 +28,12 @@ const schemas: Record<string, RecordSchema> = {
   resumeSections: { fields: { name: 'string', order: 'number', isVisible: 'boolean' }, required: ['name', 'order', 'isVisible'] },
   skills: { fields: { description: 'string' }, required: ['description'] },
   personalInfo: {
-    fields: { fullName: 'string', birthday: 'string', photoSrc: 'string', address: 'string', phone: 'string', email: 'string', summary: 'string', websites: 'websites' },
+    fields: {
+      fullName: 'string', birthday: 'string', photoSrc: 'string', address: 'string', phone: 'string', email: 'string',
+      summary: 'string', websites: 'websites',
+      // The v7 title line: "<title> · <titleAt>", e.g. "Software Engineer · Company".
+      title: 'string', titleAt: 'string',
+    },
     required: ['fullName', 'birthday', 'address', 'phone', 'email', 'summary'],
   },
   expPortfolios: { fields: { experience: 'string', description: 'string' }, required: ['experience', 'description'] },

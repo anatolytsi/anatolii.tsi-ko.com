@@ -32,13 +32,29 @@ export const reportApiError = (action: string, error: unknown) => {
     }
 };
 
+const pendingWrites = new Set<Promise<unknown>>();
+
+/** Writes are fire-and-forget for the editors; the page waits for them before it reloads the saved data. */
+const track = <T,>(write: Promise<T>): Promise<T> => {
+    pendingWrites.add(write);
+    const done = () => { pendingWrites.delete(write); };
+    write.then(done, done);
+    return write;
+};
+
+/** Resolves once every create, update, delete and upload started so far (and any they start) has finished. */
+export const whenWritesSettled = async () => {
+    while (pendingWrites.size) await Promise.allSettled([...pendingWrites]);
+};
+
 export const compCreate = (component: string, urlPath: string, data: any, callback: Callback = () => {}) =>
+    track(
     loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}`, method: "post", data, headers: JSON_HEADERS }))
         .then((response) => {
             if (response.status === 201) {
                 callback(response);
             }
-        }, (error) => reportApiError('Create', error));
+        }, (error) => reportApiError('Create', error)));
 
 export const compGet = (component: string, urlPath: string, compId: any, callback: Callback = () => {}) =>
     loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "get", headers: JSON_HEADERS }))
@@ -49,21 +65,24 @@ export const compGet = (component: string, urlPath: string, compId: any, callbac
         }, (error) => reportApiError('Load', error));
 
 export const compUpdate = (component: string, urlPath: string, data: any, compId: any, callback: Callback = () => {}) =>
+    track(
     loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "post", data, headers: JSON_HEADERS }))
-        .then(callback, (error) => reportApiError('Save', error));
+        .then(callback, (error) => reportApiError('Save', error)));
 
 export const compDelete = (component: string, urlPath: string, compId: any, callback: Callback = () => {}) =>
+    track(
     loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "delete", headers: JSON_HEADERS }))
         .then((response) => {
             if (response.status === 200) {
                 callback(response);
             }
-        }, (error) => reportApiError('Delete', error));
+        }, (error) => reportApiError('Delete', error)));
 
 export const uploadFile = (component: string, urlPath: string, data: any, callback: Callback = () => {}) =>
+    track(
     loadAxios().then((axios) => axios.post(`/api/${component}/${urlPath}`, data, { headers: { 'Content-Type': 'multipart/form-data' } }))
         .then((response) => {
             if (response.status === 200) {
                 callback(response);
             }
-        }, (error) => reportApiError('Upload', error));
+        }, (error) => reportApiError('Upload', error)));
