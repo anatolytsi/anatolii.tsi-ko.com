@@ -2,7 +2,8 @@
 const isDev = process.env.NODE_ENV !== 'production';
 
 const nextConfig = {
-  experimental: { isrFlushToDisk: false },
+  // Sass imports use project-root paths such as 'src/styles/...'.
+  sassOptions: { loadPaths: [__dirname] },
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,

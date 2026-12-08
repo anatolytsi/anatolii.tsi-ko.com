@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Personal résumé and portfolio site: Next.js 15 Pages Router, NextAuth credentials login, MongoDB, PDF export
+Personal résumé and portfolio site: Next.js 16 Pages Router, NextAuth credentials login, MongoDB, PDF export
 through puppeteer-core with system Chromium, deployed with Docker Compose behind nginx. See `README.md` for setup,
 `docs/deployment.md` for operations and `docs/security.md` for the security model.
 

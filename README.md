@@ -11,7 +11,7 @@ styled PDFs.
 
 ## Stack
 
-Next.js 15 (Pages Router) with React 18 and TypeScript, NextAuth (credentials, JWT sessions), MongoDB 7,
+Next.js 16 (Pages Router) with React 18 and TypeScript, NextAuth (credentials, JWT sessions), MongoDB 7,
 puppeteer-core with the system Chromium, and SCSS modules. Runs in Docker Compose behind an nginx reverse proxy.
 Tests use Vitest; CI runs on GitHub Actions.
 
