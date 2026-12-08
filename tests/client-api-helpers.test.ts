@@ -26,10 +26,29 @@ describe('client API helpers', () => {
 
   // Visitors load these helpers with every résumé list; only the admin's saves need axios.
   it('loads axios only when the first request is made', async () => {
+    vi.resetModules();
+    axiosLoads.count = 0;
+    const helpers = await import('@/components/resume/common/api-helpers');
     expect(axiosLoads.count).toBe(0);
     axiosMock.mockResolvedValue({ status: 200, data: {} });
-    await compUpdate('resume', 'languages', {}, 'id');
+    await helpers.compUpdate('resume', 'languages', {}, 'id');
     expect(axiosLoads.count).toBe(1);
+  });
+
+  it('reports a save whose axios chunk fails to load', async () => {
+    vi.resetModules();
+    vi.doMock('axios', () => { throw new Error('Loading chunk failed'); });
+    try {
+      const helpers = await import('@/components/resume/common/api-helpers');
+      const callback = vi.fn();
+      await helpers.compUpdate('resume', 'languages', {}, 'id', callback);
+      expect(callback).not.toHaveBeenCalled();
+      expect(alert).toHaveBeenCalledTimes(1);
+      expect(alert.mock.calls[0][0]).toContain('network error');
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      vi.doMock('axios', () => { axiosLoads.count++; return { default: axiosMock }; });
+    }
   });
 
   it('reports a rejected save to the admin instead of failing silently', async () => {
