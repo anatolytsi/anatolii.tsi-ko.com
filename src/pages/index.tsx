@@ -30,7 +30,7 @@ export default function Home({resumePreviewUrl, portfolioPreviewUrl}: IHomeProps
         <meta name="google-site-verification" content="Bg2kkqcxN64RJ2TRKNBikJO7p4K0vYgD5jgG_HI2JPk" />
         <link rel="icon" href="/favicon.ico" />
       </Head>
-      <main>
+      <div>
         <div className={styles.welcomeSection}>
           <div className={styles.textPart}>
             <h1 className={styles.title}>
@@ -76,7 +76,7 @@ export default function Home({resumePreviewUrl, portfolioPreviewUrl}: IHomeProps
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </>
   )
 }

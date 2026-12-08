@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Navbar from "./Navbar/Navbar";
 import { Footer } from "./Footer";
 
@@ -6,11 +7,12 @@ export {
   Footer
 }
 
-export function Layout({ children }: any) {
+export function Layout({ children }: { children: ReactNode }) {
   return (
     <>
+      <a className="skip-link" href="#main">Skip to content</a>
       <Navbar />
-        <main>{children}</main>
+      <main id="main" tabIndex={-1}>{children}</main>
       <Footer />
     </>
   )

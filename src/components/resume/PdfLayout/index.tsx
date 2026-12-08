@@ -37,7 +37,7 @@ const PDFLayout = ({ children }: { children?: React.ReactNode }) => {
         <meta charSet="utf8" />
         {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
       </head>
-      <body>
+      <body className="pdf-export">
         {children}
       </body>
     </html>
