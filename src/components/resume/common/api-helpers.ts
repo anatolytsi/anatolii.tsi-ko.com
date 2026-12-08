@@ -1,4 +1,8 @@
-import axios, { AxiosResponse } from "axios";
+import type { AxiosResponse } from "axios";
+
+// Only the admin saves anything: load axios on first use so visitors don't download it. A failed chunk load is
+// reported like a network error by the same rejection handlers.
+const loadAxios = () => import("axios").then((module) => module.default);
 
 type Callback = (response: AxiosResponse<any, any>) => void;
 
@@ -29,7 +33,7 @@ export const reportApiError = (action: string, error: unknown) => {
 };
 
 export const compCreate = (component: string, urlPath: string, data: any, callback: Callback = () => {}) =>
-    axios({ url: `/api/${component}/${urlPath}`, method: "post", data, headers: JSON_HEADERS })
+    loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}`, method: "post", data, headers: JSON_HEADERS }))
         .then((response) => {
             if (response.status === 201) {
                 callback(response);
@@ -37,7 +41,7 @@ export const compCreate = (component: string, urlPath: string, data: any, callba
         }, (error) => reportApiError('Create', error));
 
 export const compGet = (component: string, urlPath: string, compId: any, callback: Callback = () => {}) =>
-    axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "get", headers: JSON_HEADERS })
+    loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "get", headers: JSON_HEADERS }))
         .then((response) => {
             if (response.status === 200) {
                 callback(response);
@@ -45,11 +49,11 @@ export const compGet = (component: string, urlPath: string, compId: any, callbac
         }, (error) => reportApiError('Load', error));
 
 export const compUpdate = (component: string, urlPath: string, data: any, compId: any, callback: Callback = () => {}) =>
-    axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "post", data, headers: JSON_HEADERS })
+    loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "post", data, headers: JSON_HEADERS }))
         .then(callback, (error) => reportApiError('Save', error));
 
 export const compDelete = (component: string, urlPath: string, compId: any, callback: Callback = () => {}) =>
-    axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "delete", headers: JSON_HEADERS })
+    loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "delete", headers: JSON_HEADERS }))
         .then((response) => {
             if (response.status === 200) {
                 callback(response);
@@ -57,7 +61,7 @@ export const compDelete = (component: string, urlPath: string, compId: any, call
         }, (error) => reportApiError('Delete', error));
 
 export const uploadFile = (component: string, urlPath: string, data: any, callback: Callback = () => {}) =>
-    axios.post(`/api/${component}/${urlPath}`, data, { headers: { 'Content-Type': 'multipart/form-data' } })
+    loadAxios().then((axios) => axios.post(`/api/${component}/${urlPath}`, data, { headers: { 'Content-Type': 'multipart/form-data' } }))
         .then((response) => {
             if (response.status === 200) {
                 callback(response);

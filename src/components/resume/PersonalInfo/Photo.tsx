@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 
 import { uploadFile } from '../common/api-helpers';
 import { IPersonalInfoCommonProps } from "./common"
-import axios from "axios";
 
 
 const PhotoUpload = ({children, isEditing, uploadPhoto}: any) => {
@@ -29,8 +28,8 @@ export const Photo = ({ personalInfo, styles, setter, forExport, isEditing }: IP
     useEffect(() => {
       if (!photoSrc) return;
       let cancelled = false;
-      axios.get(photoSrc).then(
-        (response) => { if (!cancelled) setPhotoExist(response.status !== 404); },
+      fetch(photoSrc).then(
+        (response) => { if (!cancelled) setPhotoExist(response.ok); },
         () => { if (!cancelled) setPhotoExist(false); },
       );
       return () => { cancelled = true; };

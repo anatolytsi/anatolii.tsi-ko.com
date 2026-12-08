@@ -20,9 +20,8 @@ import { getServerSession } from 'next-auth';
 import { GetServerSidePropsContext } from 'next';
 import Head from 'next/head';
 import { getDb } from '@/lib/mongodb';
-import axios from 'axios';
 import Router from 'next/router';
-import { compUpdate } from '@/components/resume/common/api-helpers';
+import { compUpdate, reportApiError } from '@/components/resume/common/api-helpers';
 import { getAuthOptions } from '@/lib/auth-options';
 import { loadResumeData } from '@/lib/resume-data';
 
@@ -56,10 +55,14 @@ const RestButton = () => {
   }, [isOpen]);
 
   const exportJson = () => {
-    axios.get('/api/resume', {responseType: 'blob'})
+    fetch('/api/resume')
       .then((response) => {
+        if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { response: { status: response.status } });
+        return response.blob();
+      })
+      .then((blob) => {
         // create file link in browser's memory
-        const href = URL.createObjectURL(response.data);
+        const href = URL.createObjectURL(blob);
     
         // create "a" HTML element with href to file & click
         const link = document.createElement('a');
@@ -72,7 +75,8 @@ const RestButton = () => {
         document.body.removeChild(link);
         URL.revokeObjectURL(href);
         setIsOpen(false);
-      });
+      })
+      .catch((error) => reportApiError('Export', error));
   }
 
   return (
