@@ -33,6 +33,12 @@ export const reportApiError = (action: string, error: unknown) => {
 };
 
 const pendingWrites = new Set<Promise<unknown>>();
+let failedWrites = 0;
+
+const reportWriteError = (action: string, error: unknown) => {
+    failedWrites++;
+    reportApiError(action, error);
+};
 
 /** Writes are fire-and-forget for the editors; the page waits for them before it reloads the saved data. */
 const track = <T,>(write: Promise<T>): Promise<T> => {
@@ -42,9 +48,14 @@ const track = <T,>(write: Promise<T>): Promise<T> => {
     return write;
 };
 
-/** Resolves once every create, update, delete and upload started so far (and any they start) has finished. */
-export const whenWritesSettled = async () => {
+/**
+ * Resolves once every create, update, delete and upload started so far (and any they start) has finished, with the
+ * number of those writes that failed after this call (a failed write is already reported to the admin).
+ */
+export const whenWritesSettled = async (): Promise<number> => {
+    const failedBefore = failedWrites;
     while (pendingWrites.size) await Promise.allSettled([...pendingWrites]);
+    return failedWrites - failedBefore;
 };
 
 export const compCreate = (component: string, urlPath: string, data: any, callback: Callback = () => {}) =>
@@ -54,7 +65,7 @@ export const compCreate = (component: string, urlPath: string, data: any, callba
             if (response.status === 201) {
                 callback(response);
             }
-        }, (error) => reportApiError('Create', error)));
+        }, (error) => reportWriteError('Create', error)));
 
 export const compGet = (component: string, urlPath: string, compId: any, callback: Callback = () => {}) =>
     loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "get", headers: JSON_HEADERS }))
@@ -67,7 +78,7 @@ export const compGet = (component: string, urlPath: string, compId: any, callbac
 export const compUpdate = (component: string, urlPath: string, data: any, compId: any, callback: Callback = () => {}) =>
     track(
     loadAxios().then((axios) => axios({ url: `/api/${component}/${urlPath}/${compId}`, method: "post", data, headers: JSON_HEADERS }))
-        .then(callback, (error) => reportApiError('Save', error)));
+        .then(callback, (error) => reportWriteError('Save', error)));
 
 export const compDelete = (component: string, urlPath: string, compId: any, callback: Callback = () => {}) =>
     track(
@@ -76,7 +87,7 @@ export const compDelete = (component: string, urlPath: string, compId: any, call
             if (response.status === 200) {
                 callback(response);
             }
-        }, (error) => reportApiError('Delete', error)));
+        }, (error) => reportWriteError('Delete', error)));
 
 export const uploadFile = (component: string, urlPath: string, data: any, callback: Callback = () => {}) =>
     track(
@@ -85,4 +96,4 @@ export const uploadFile = (component: string, urlPath: string, data: any, callba
             if (response.status === 200) {
                 callback(response);
             }
-        }, (error) => reportApiError('Upload', error)));
+        }, (error) => reportWriteError('Upload', error)));

@@ -96,10 +96,12 @@ function When({ range, dur }: { range: string; dur?: string }) {
 const Body = ({ markdown }: { markdown?: string }) =>
   markdown?.trim() ? <div className={s.body}><SafeMarkdown>{markdown}</SafeMarkdown></div> : null;
 
-function Experiences({ items, now }: { items: IExperience[]; now: number }) {
+/** byStart: internships list by start date, as their editor does. */
+function Experiences({ items, now, byStart }: { items: IExperience[]; now: number; byStart?: boolean }) {
+  const sorted = byStart ? [...items].sort((a, b) => (b.startDate ?? 0) - (a.startDate ?? 0)) : byRecency(items);
   return (
     <>
-      {byRecency(items).map((job, i) => (
+      {sorted.map((job, i) => (
         <Entry
           key={job._id ?? i}
           title={<>
@@ -293,6 +295,10 @@ export function CvSheet({ data, now }: { data: IResumeProps; now: number }) {
     .filter((section) => section.isVisible)
     .sort((a, b) => b.order - a.order);
 
+  // The public loader drops entries that have not started yet; do the same so the admin's view matches it.
+  const started = <T extends IExperience>(items: T[] | undefined): T[] =>
+    visible(items).filter((item) => !item.startDate || item.startDate < now);
+
   const render = (name: string): ReactNode => {
     switch (name) {
       case 'skills':
@@ -300,19 +306,19 @@ export function CvSheet({ data, now }: { data: IResumeProps; now: number }) {
           ? <CvSection icon={faLaptopCode} title="Skills"><Skills markdown={data.skills.description} languages={visible(data.languages)} /></CvSection>
           : null;
       case 'jobExperience': {
-        const items = visible(data.jobExperience);
+        const items = started(data.jobExperience);
         return items.length ? <CvSection icon={faSuitcase} title="Experience"><Experiences items={items} now={now} /></CvSection> : null;
       }
       case 'internships': {
-        const items = visible(data.internships);
-        return items.length ? <CvSection icon={faMicroscope} title="Internships"><Experiences items={items} now={now} /></CvSection> : null;
+        const items = started(data.internships);
+        return items.length ? <CvSection icon={faMicroscope} title="Internships"><Experiences items={items} now={now} byStart /></CvSection> : null;
       }
       case 'education': {
-        const items = visible(data.education);
+        const items = started(data.education);
         return items.length ? <CvSection icon={faGraduationCap} title="Education"><Education items={items} /></CvSection> : null;
       }
       case 'projects': {
-        const items = visible(data.projects);
+        const items = started(data.projects);
         return items.length ? <CvSection icon={faRulerCombined} title="Projects"><Projects items={items} /></CvSection> : null;
       }
       case 'publications': {

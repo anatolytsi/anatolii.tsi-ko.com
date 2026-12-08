@@ -88,6 +88,8 @@ export const validateRecord = (collection: string, input: unknown): Record<strin
   if (collection === 'resumeSections' && !SECTION_NAMES.has(String(input.name))) return null;
   if (collection === 'expPortfolios' && (typeof input.experience !== 'string' || !/^[a-f\d]{24}$/i.test(input.experience))) return null;
   if (collection === 'personalInfo' && (typeof input.birthday !== 'string' || !Number.isFinite(Date.parse(input.birthday)))) return null;
+  // The editor previews a new photo as a blob: URL until the upload returns; a save in between must not store it.
+  if (collection === 'personalInfo' && typeof input.photoSrc === 'string' && !/^(\/|https?:\/\/|$)/.test(input.photoSrc)) return null;
 
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input)) {

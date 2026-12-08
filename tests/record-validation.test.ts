@@ -31,3 +31,15 @@ describe('v7 optional fields', () => {
     expect(sanitizePersistedRecords('jobExperience', [{ ...job, stack: 'C / CAN' }])[0]).toMatchObject({ stack: 'C / CAN' });
   });
 });
+
+describe('personalInfo photoSrc', () => {
+  const person = { fullName: 'A B', birthday: 'Mon Nov 24 1997', address: 'Munich', phone: '', email: 'a@b.c', summary: 's' };
+  it('rejects a blob: preview URL and other non-path values', () => {
+    expect(validateRecord('personalInfo', { ...person, photoSrc: 'blob:http://localhost/abc' })).toBeNull();
+    expect(validateRecord('personalInfo', { ...person, photoSrc: 'data:image/png;base64,AA' })).toBeNull();
+  });
+  it('accepts an uploaded file path or none', () => {
+    expect(validateRecord('personalInfo', { ...person, photoSrc: '/api/resume/file/media-1.jpeg' })).not.toBeNull();
+    expect(validateRecord('personalInfo', { ...person, photoSrc: '' })).not.toBeNull();
+  });
+});

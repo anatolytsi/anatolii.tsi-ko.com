@@ -113,6 +113,14 @@ describe('client API helpers', () => {
     finishSave({ status: 200, data: {} });
     await settled;
     expect(order).toEqual(['save a', 'settled']);
-    await expect(whenWritesSettled()).resolves.toBeUndefined();
+    await expect(whenWritesSettled()).resolves.toBe(0);
+  });
+
+  it('whenWritesSettled counts the writes that failed while it waited', async () => {
+    axiosMock.mockRejectedValueOnce(httpError(400, 'bad'));
+    axiosMock.mockResolvedValueOnce({ status: 200, data: {} });
+    void compUpdate('resume', 'languages', {}, 'a');
+    void compUpdate('resume', 'languages', {}, 'b');
+    await expect(whenWritesSettled()).resolves.toBe(1);
   });
 });

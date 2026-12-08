@@ -209,7 +209,8 @@ function ResumeView( props: ResumePageProps ) {
 
   const [resumeSections, setResumeSections] = useState<IResumeSection[]>(sortByKey(props.resumeSections, 'order', true));
   const [mode, setMode] = useState<Mode>('view');
-  const [now] = useState(() => props.now ?? Date.now());
+  const [firstNow] = useState(() => props.now ?? Date.now());
+  const now = props.now ?? firstNow;
   const editModeEnabled = mode === 'edit';
   // The exports render the editors' layout until the PDFs are rebuilt (Phase G).
   const showSheet = mode === 'view' && !props.forExport && !props.shortVersion;
@@ -226,9 +227,14 @@ function ResumeView( props: ResumePageProps ) {
     if (mode !== 'saving') return;
     let active = true;
     whenWritesSettled()
-      .then(() => Router.replace(Router.asPath, undefined, { scroll: false }))
-      .catch((error) => console.error('Reload after saving failed', error))
-      .finally(() => { if (active) setMode('view'); });
+      .then(async (failed) => {
+        // A failed save was reported; stay in the editors so the unsaved text is still there to retry.
+        if (failed) return 'edit' as const;
+        await Router.replace(Router.asPath, undefined, { scroll: false });
+        return 'view' as const;
+      })
+      .catch((error) => { console.error('Reload after saving failed', error); return 'view' as const; })
+      .then((next) => { if (active) setMode(next); });
     return () => { active = false; };
   }, [mode]);
 
@@ -237,6 +243,8 @@ function ResumeView( props: ResumePageProps ) {
       let charCode = String.fromCharCode(e.which).toLowerCase();
       if ((e.ctrlKey || e.metaKey) && charCode === 's') {
           e.preventDefault();
+          // Commit the field being typed in first: the editors take a field's value on blur.
+          (document.activeElement as HTMLElement | null)?.blur?.();
           stopEditing();
       }
     }
