@@ -25,7 +25,6 @@ import Router from 'next/router';
 import { compUpdate } from '@/components/resume/common/api-helpers';
 import { getAuthOptions } from '@/lib/auth-options';
 import { loadResumeData } from '@/lib/resume-data';
-import { sendResumePdf } from '@/lib/resume-pdf';
 
 type ResumePageProps = IResumeProps & { unavailable?: boolean };
 
@@ -129,14 +128,14 @@ const PdfDownloadButton = () => {
       <div className={isOpen ? `${styles.downloadPanel} ${styles.opened}` : styles.downloadPanel}
            ref={ref}>
         <a className={styles.downloadEl}
-           href="/resume?pdf=true"
+           href="/resume.pdf"
            target="_blank"
            rel="noopener noreferrer"
         >
           Download Full
         </a>
         <a className={styles.downloadEl}
-           href="/resume?pdf=true&outline=true"
+           href="/resume-single-page.pdf"
            target="_blank"
            rel="noopener noreferrer"
         >
@@ -152,7 +151,7 @@ const PdfDownloadButtonSingle = () => {
 
   return (
     <a
-      href="/resume?pdf=true"
+      href="/resume.pdf"
       target="_blank"
       rel="noopener noreferrer"
     >
@@ -383,11 +382,6 @@ function ResumeView( props: IResumeProps ) {
 
 export const getServerSideProps = async (context: GetServerSidePropsContext) => {
   try {
-    if (context.query.pdf === 'true') {
-      await sendResumePdf(context, context.query.singlePage === 'true');
-      return { props: {} as ResumePageProps };
-    }
-
     const session = await getServerSession(context.req, context.res, getAuthOptions());
     const isAdmin = session?.user?.role === 'admin';
     const db = await getDb();

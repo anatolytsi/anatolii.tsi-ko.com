@@ -24,6 +24,19 @@ const nextConfig = {
         source: '/sitemap.xml',
         destination: '/api/sitemap',
       },
+      // PDF exports: public, crawlable URLs for the API routes (robots.txt disallows /api/).
+      { source: '/resume.pdf', destination: '/api/export/resume' },
+      { source: '/resume-single-page.pdf', destination: '/api/export/resume?singlePage=true' },
+      { source: '/portfolio.pdf', destination: '/api/export/portfolio' },
+    ];
+  },
+  async redirects() {
+    // The PDFs used to be served by the pages themselves at ?pdf=true; keep old links working.
+    const pdf = { type: 'query', key: 'pdf', value: 'true' };
+    return [
+      { source: '/resume', has: [pdf, { type: 'query', key: 'singlePage', value: 'true' }], destination: '/resume-single-page.pdf', permanent: false },
+      { source: '/resume', has: [pdf], destination: '/resume.pdf', permanent: false },
+      { source: '/portfolio', has: [pdf], destination: '/portfolio.pdf', permanent: false },
     ];
   },
   async headers() {

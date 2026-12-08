@@ -212,7 +212,7 @@ credentials. Then edit the content through the admin UI.
 3. **From another machine:**
    ```sh
    curl -sI https://<domain>/ | head -1                                          # 200
-   curl -sI 'https://<domain>/resume?pdf=true' | grep -i content-type             # application/pdf
+   curl -sI 'https://<domain>/resume.pdf' | grep -i content-type                   # application/pdf
    curl -s -o /dev/null -w '%{http_code}\n' 'https://<domain>/_next/image?url=/favicon.ico&w=64&q=75'   # 404
    nmap -Pn -p 1-65535 <server-ip>                                                # only 22, 80, 443 open
    ```
