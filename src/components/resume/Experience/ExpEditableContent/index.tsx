@@ -1,6 +1,6 @@
+import { Icon } from "@/components/common/Icon";
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faEdit, faSave, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faEye, faEyeSlash, faEdit, faSave, faTrash } from "@/components/common/icons";
 import { ICommonExperienceProps, IExperience } from '../common';
 
 
@@ -29,9 +29,9 @@ export const ExperienceEditButton = ({ editModeEnabled,
                 className={isEditing ? `${styles.editButton} ${styles.isEditing}` : styles.editButton}
             >
                 {isEditing ? (
-                    <FontAwesomeIcon icon={faSave} />
+                    <Icon icon={faSave} />
                 ) : (
-                    <FontAwesomeIcon icon={faEdit} />
+                    <Icon icon={faEdit} />
                 )}
             </button>
         )
@@ -63,9 +63,9 @@ export const ExperienceControlButtons = ( props: ExperienceEditButtonProps) => {
                     >
                         {experience.isVisible ? 
                             (
-                                <FontAwesomeIcon icon={faEye} />
+                                <Icon icon={faEye} />
                             ) : (
-                                <FontAwesomeIcon icon={faEyeSlash} />
+                                <Icon icon={faEyeSlash} />
                             )
                         }
                     </button>
@@ -80,7 +80,7 @@ export const ExperienceControlButtons = ( props: ExperienceEditButtonProps) => {
                                 onClick={() => onDelete(experience._id)}
                                 className={styles.deleteButton}
                             >
-                            <FontAwesomeIcon icon={faTrash} />
+                            <Icon icon={faTrash} />
                             </button>
                         </>
                     )}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AddSkill } from '@/components/resume/Skills';
 import { ILanguage, Language } from "./Language";
-import { faLanguage } from '@fortawesome/free-solid-svg-icons';
+import { faLanguage } from "@/components/common/icons";
 
 import styles from './Languages.module.scss';
 import { ISkillsListProps } from "../Skills/Skill";

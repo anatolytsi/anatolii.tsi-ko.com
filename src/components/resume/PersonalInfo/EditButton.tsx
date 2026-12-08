@@ -1,6 +1,6 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Icon } from "@/components/common/Icon";
 import { IPersonalInfoCommonProps } from "./common"
-import { faSave, faEdit } from "@fortawesome/free-solid-svg-icons";
+import { faSave, faEdit } from "@/components/common/icons";
 
 export const EditButton = ({ styles, setSave, setEdit, isEditing, editModeEnabled }: IPersonalInfoCommonProps) => {
     if (editModeEnabled) {
@@ -12,9 +12,9 @@ export const EditButton = ({ styles, setSave, setEdit, isEditing, editModeEnable
               className={isEditing ? `${styles.editButton} ${styles.isEditing}` : styles.editButton}
           >
               {isEditing ? (
-                  <FontAwesomeIcon icon={faSave} />
+                  <Icon icon={faSave} />
               ) : (
-                  <FontAwesomeIcon icon={faEdit} />
+                  <Icon icon={faEdit} />
               )}
           </button>
         </div>

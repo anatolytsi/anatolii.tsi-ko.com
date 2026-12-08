@@ -1,6 +1,6 @@
+import { Icon } from "@/components/common/Icon";
 import React, { useRef } from "react";
-import { faArrowDown, faArrowUp, faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faArrowDown, faArrowUp, faEye, faEyeSlash } from "@/components/common/icons";
 
 import { IPersonalInfo } from "@/components/resume/PersonalInfo/common";
 import { IJobExperience, JobExperienceList, JobExperienceSection } from '@/components/resume/Job';
@@ -144,14 +144,14 @@ export const SectionControls = ({ children,
                         onClick={() => orderSetter(sectionName, order + 1)}
                         className={styles.editButton}
                     >
-                        <FontAwesomeIcon icon={faArrowUp} size='lg' />
+                        <Icon icon={faArrowUp} size='lg' />
                     </button>
                     <button 
                         type="button" 
                         onClick={() => orderSetter(sectionName, order - 1)}
                         className={styles.editButton}
                     >
-                        <FontAwesomeIcon icon={faArrowDown} size='lg' />
+                        <Icon icon={faArrowDown} size='lg' />
                     </button>
                     <button
                         type='button'
@@ -160,9 +160,9 @@ export const SectionControls = ({ children,
                     >
                     {isVisible ? 
                         (
-                        <FontAwesomeIcon icon={faEye} size='lg' />
+                        <Icon icon={faEye} size='lg' />
                         ) : (
-                        <FontAwesomeIcon icon={faEyeSlash} size='lg' />
+                        <Icon icon={faEyeSlash} size='lg' />
                         )
                     }
                     </button>

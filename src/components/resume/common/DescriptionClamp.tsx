@@ -1,6 +1,6 @@
+import { Icon } from "@/components/common/Icon";
 import React, { useState, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUp, faArrowDown } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUp, faArrowDown } from "@/components/common/icons";
 import * as lodash from 'lodash';
 
 interface DescriptionClampProps {
@@ -110,7 +110,7 @@ export const DescriptionClamp = ({ children,
                         onClick={toggleClamp}
                     >
                     Read more
-                    <FontAwesomeIcon icon={faArrowDown} />
+                    <Icon icon={faArrowDown} />
                     </button>
                 );
             } else {
@@ -120,7 +120,7 @@ export const DescriptionClamp = ({ children,
                     onClick={toggleClamp}
                     >
                     Read less
-                    <FontAwesomeIcon icon={faArrowUp} />
+                    <Icon icon={faArrowUp} />
                     </button>
                 );
             }

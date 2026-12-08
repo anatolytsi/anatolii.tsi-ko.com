@@ -1,7 +1,7 @@
+import { Icon } from "@/components/common/Icon";
 import React from 'react';
 import { ICommonExperienceProps, IExpWebsite } from '../common';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUpRightFromSquare, faPlusCircle, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUpRightFromSquare, faPlusCircle, faTrash } from "@/components/common/icons";
 
 export const ExpWebsite = ({ styles,
                              setter,
@@ -31,7 +31,7 @@ export const ExpWebsite = ({ styles,
                     onClick={() => deleteWebsite(websiteIdx!)}
                     className={styles.deleteButton}
                 >
-                    <FontAwesomeIcon icon={faTrash} />
+                    <Icon icon={faTrash} />
                 </button>
                 <div>
                     <div className={styles.website}>
@@ -63,7 +63,7 @@ export const ExpWebsite = ({ styles,
                 {website!.link ? (
                     <a href={website!.link}>
                         <h4>
-                            <FontAwesomeIcon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
+                            <Icon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
                             {website!.name}
                         </h4>
                     </a>
@@ -98,7 +98,7 @@ export const ExpWebsites = (props: ICommonExperienceProps) => {
                     onClick={addWebsite}
                     className={props.styles.websiteAdd}
                 >
-                    <FontAwesomeIcon icon={faPlusCircle} /> Add website
+                    <Icon icon={faPlusCircle} /> Add website
                 </button>
             :<></>}
         </div>

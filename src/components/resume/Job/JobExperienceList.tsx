@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { faSuitcase } from '@fortawesome/free-solid-svg-icons';
+import { faSuitcase } from "@/components/common/icons";
 
 import {JobExperience, IJobExperience} from './JobExperience';
 import { ICommonResumeSectionProps } from '../common';

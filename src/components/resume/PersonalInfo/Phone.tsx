@@ -1,13 +1,13 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Icon } from "@/components/common/Icon";
 import { IPersonalInfoCommonProps } from "./common"
-import { faPhone } from "@fortawesome/free-solid-svg-icons";
+import { faPhone } from "@/components/common/icons";
 
 export const Phone = ({ personalInfo, styles, setter, keyDown, isEditing }: IPersonalInfoCommonProps) => {
     const isDisplayed = !!personalInfo?.phone || isEditing;
     return (
         <div className={isDisplayed ? styles.contactItem : ''}>
             {isDisplayed ? 
-                <FontAwesomeIcon icon={faPhone} />
+                <Icon icon={faPhone} />
             :<></>}
             <span
                 id='phone'

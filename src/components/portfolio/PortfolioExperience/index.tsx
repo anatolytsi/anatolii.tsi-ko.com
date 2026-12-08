@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from "react";
-import '@fortawesome/fontawesome-svg-core/styles.css';
 
 import styles from './PortfolioExperience.module.scss';
 import { Dates, Description, EditButton, Header, HeaderLine, ICommonExperienceProps, IExperience, Place, Title, Topic } from "@/components/resume/Experience";

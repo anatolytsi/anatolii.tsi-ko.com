@@ -1,6 +1,6 @@
+import { Icon } from "@/components/common/Icon";
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUpRightFromSquare } from "@/components/common/icons";
 import { ICommonExperienceProps } from '../common';
 
 
@@ -23,7 +23,7 @@ export const ExpTitle = ({ styles,
                         suppressContentEditableWarning
                         onKeyDown={keyDown}
                     >
-                        <FontAwesomeIcon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
+                        <Icon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
                         {exp?.title}{exp?.titleAdd}
                     </h3>
                 </a>

@@ -1,5 +1,5 @@
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChain, faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
+import { Icon } from "@/components/common/Icon";
+import { faChain, faArrowUpRightFromSquare } from "@/components/common/icons";
 import React from 'react';
 import { ICommonExperienceProps } from '../common';
 
@@ -49,7 +49,7 @@ export const ExpConference = ({ styles,
                     {exp?.conferenceLink ? (
                         <a href={exp?.conferenceLink}>
                             <h4>
-                                <FontAwesomeIcon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
+                                <Icon icon={faArrowUpRightFromSquare} size='xs' className={styles.inlineIconLeft} />
                                 {exp?.conference}
                             </h4>
                         </a>

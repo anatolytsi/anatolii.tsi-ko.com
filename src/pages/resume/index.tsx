@@ -1,8 +1,7 @@
+import { Icon } from "@/components/common/Icon";
 import React, { useEffect, useRef, useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFilePdf, faPencil, faSave, faEllipsisV } from '@fortawesome/free-solid-svg-icons';
+import { faFilePdf, faPencil, faSave, faEllipsisV } from "@/components/common/icons";
 
-import '@fortawesome/fontawesome-svg-core/styles.css';
 
 import { ICommonReqResumeSectionProps, IResumeComponentLists, IResumeComponentSections, IResumeProps, IResumeReqSectionComponent, TResumeSectionName, TResumeSectionOrder, TResumeSectionVisibility, sortByKey } from '@/components/resume/common';
 import { PersonalInfo } from '@/components/resume/PersonalInfo';
@@ -98,7 +97,7 @@ const RestButton = () => {
         className={`${styles.restButton}`}
         onClick={() => {setIsOpen(!isOpen)}}
       >
-        <FontAwesomeIcon icon={faEllipsisV} size='xl' />
+        <Icon icon={faEllipsisV} size='xl' />
       </div>
       <div className={isOpen ? `${styles.restPanel} ${styles.opened}` : styles.restPanel}
            ref={ref}>
@@ -140,7 +139,7 @@ const PdfDownloadButton = () => {
         <span className={isOpen ? `${styles.downloadTooltipText} ${styles.opened}` : styles.downloadTooltipText}>
           Download PDF
         </span>
-        <FontAwesomeIcon icon={faFilePdf} size='xl' />
+        <Icon icon={faFilePdf} size='xl' />
       </div>
       <div className={isOpen ? `${styles.downloadPanel} ${styles.opened}` : styles.downloadPanel}
            ref={ref}>
@@ -176,7 +175,7 @@ const PdfDownloadButtonSingle = () => {
         <span className={styles.downloadTooltipText}>
           Download PDF
         </span>
-          <FontAwesomeIcon icon={faFilePdf} size='xl' />
+          <Icon icon={faFilePdf} size='xl' />
       </div>
     </a>
   );
@@ -276,7 +275,7 @@ function ResumeView( props: IResumeProps ) {
             updateResumeSections();
           }}
         >
-          <FontAwesomeIcon icon={faSave} size='xl' />
+          <Icon icon={faSave} size='xl' />
         </div>
       );
     } else {
@@ -285,7 +284,7 @@ function ResumeView( props: IResumeProps ) {
           className={`${styles.editResume} ${styles.edit}`}
           onClick={() => {setEditModeEnabled(true)}}
         >
-          <FontAwesomeIcon icon={faPencil} size='xl' />
+          <Icon icon={faPencil} size='xl' />
         </div>
       );
     }

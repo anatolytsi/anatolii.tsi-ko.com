@@ -1,5 +1,5 @@
-import { faPlusCircle } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Icon } from "@/components/common/Icon";
+import { faPlusCircle } from "@/components/common/icons";
 
 interface IExpAddProps {
     editModeEnabled: boolean
@@ -17,7 +17,7 @@ export const ExpAdd = ({editModeEnabled, handleAddExperience, styles}: IExpAddPr
                     onClick={handleAddExperience}
                     className={styles.addExperience}
                 >
-                    <FontAwesomeIcon icon={faPlusCircle} size='lg' />
+                    <Icon icon={faPlusCircle} size='lg' />
                 </button>
             : ''}
         </>

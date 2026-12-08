@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { faAward } from '@fortawesome/free-solid-svg-icons';
+import { faAward } from "@/components/common/icons";
 
 import {Certification, ICertification} from './Certification';
 

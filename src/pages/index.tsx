@@ -3,7 +3,6 @@ import { Inter } from 'next/font/google'
 import styles from '@/styles/Home.module.scss'
 import { DEFAULT_PREVIEW_URL as DEFAULT_RESUME_PREVIEW_URL } from './resume'
 import { DEFAULT_PREVIEW_URL as DEFAULT_PORTFOLIO_PREVIEW_URL } from './portfolio'
-import '@fortawesome/fontawesome-svg-core/styles.css';
 import Link from 'next/link'
 import { PHASE_PRODUCTION_BUILD } from 'next/dist/shared/lib/constants'
 import { useState } from 'react'
