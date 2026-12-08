@@ -96,7 +96,7 @@ export const PortfolioExperience = (props: IPortfolioExperienceProps) => {
       } else {
         compCreate(COMPONENT, URL_PATH, data, (response) => {
           setPortfolioExp((current) => ({ ...current, _id: String(response.data._id) }));
-        });
+        }, `portfolio:${data.experience}`);
       }
     };
 

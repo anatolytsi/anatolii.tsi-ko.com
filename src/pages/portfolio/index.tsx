@@ -11,7 +11,7 @@ import styles from './portfolio.module.scss';
 import { IPortfolioExperience, PortfolioExperience } from "@/components/portfolio/PortfolioExperience";
 import { getAuthOptions } from "@/lib/auth-options";
 import { hasPublicPortfolio, loadPortfolioData } from "@/lib/portfolio-data";
-import { reportApiError, whenWritesSettled } from "@/components/resume/common/api-helpers";
+import { forgetFailedWrites, reportApiError, retryFailedWrites, whenWritesSettled } from "@/components/resume/common/api-helpers";
 import { PortfolioSheet, PortfolioTop, publicProjects } from "@/components/portfolio/PortfolioSheet";
 
 interface IPortfolioProps {
@@ -112,9 +112,13 @@ function PortfolioView( props: PortfolioPageProps ) {
     const startEditing = () => setMode('edit');
     const stopEditing = () => setMode((current) => current === 'edit' ? 'saving' : current);
 
+    useEffect(() => forgetFailedWrites, []);
+
     useEffect(() => {
       if (mode !== 'saving') return;
       let active = true;
+      // The items' own saves have been sent by now (child effects run first); resend any that failed before.
+      retryFailedWrites();
       whenWritesSettled()
         .then(async (failed) => {
           // A failed save was reported; stay in the editors so the unsaved text is still there to retry.

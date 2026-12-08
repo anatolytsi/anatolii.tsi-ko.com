@@ -38,7 +38,7 @@ describe('loadPortfolioData', () => {
 const ID = '0123456789abcdef01234567';
 
 /** A db whose `expPortfolios` holds one written entry for a visible job when `written` is true. */
-const fakeDb = (state: { written: boolean; reads: number }) => ({
+const fakeDb = (state: { written: boolean; reads: number; text?: string }) => ({
   collection: (name: string) => ({
     find: () => {
       const cursor: any = {
@@ -48,7 +48,7 @@ const fakeDb = (state: { written: boolean; reads: number }) => ({
         toArray: async () => {
           state.reads += 1;
           if (name === 'jobExperience') return [{ _id: ID, title: 'Job', isVisible: true, startDate: 1, endDate: 2 }];
-          if (name === 'expPortfolios') return state.written ? [{ _id: 'p1', experience: ID, description: 'Text' }] : [];
+          if (name === 'expPortfolios') return state.written ? [{ _id: 'p1', experience: ID, description: state.text ?? 'Text' }] : [];
           return [];
         },
       };
@@ -82,5 +82,18 @@ describe('hasPublicPortfolio', () => {
     onContentChanged();
     expect(await hasPublicPortfolio(db)).toBe(true);
     expect(state.reads).toBe(reads * 2);
+  });
+
+  it('agrees with the page: a blank write-up is not a project', async () => {
+    onContentChanged();
+    expect(await hasPublicPortfolio(fakeDb({ written: true, reads: 0, text: '  \n ' }))).toBe(false);
+  });
+
+  it('does not hand a caller on newer content an older pending read', async () => {
+    onContentChanged();
+    const older = hasPublicPortfolio(fakeDb({ written: false, reads: 0 }));
+    onContentChanged();
+    const newer = hasPublicPortfolio(fakeDb({ written: true, reads: 0 }));
+    expect(await Promise.all([older, newer])).toEqual([false, true]);
   });
 });

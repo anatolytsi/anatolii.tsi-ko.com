@@ -6,6 +6,7 @@ import { getImages, IMAGES_URL } from '@/pages/api/portfolio/file';
 import type { Audience } from '@/lib/resume-data';
 import { getContentGeneration } from '@/lib/content-version';
 import { processState } from '@/lib/process-state';
+import { publicProjects } from '@/lib/public-projects';
 
 /** The CV collection a portfolio entry's experience comes from. */
 export type PortfolioKind = 'job' | 'education' | 'internship' | 'project';
@@ -90,7 +91,8 @@ export const loadPortfolioData = async (db: Db, { audience }: { audience: Audien
 
 const NAV_TTL_MS = 10 * 60_000; // entries become public when their start date passes, without a content change
 
-type NavCache = { generation: number; at: number; value: boolean; pending: Promise<boolean> | null };
+type NavRead = { generation: number; promise: Promise<boolean> };
+type NavCache = { generation: number; at: number; value: boolean; pending: NavRead | null };
 const navCache = processState<NavCache>('hasPublicPortfolio', () => ({ generation: -1, at: 0, value: false, pending: null }));
 
 /**
@@ -100,13 +102,13 @@ const navCache = processState<NavCache>('hasPublicPortfolio', () => ({ generatio
 export const hasPublicPortfolio = async (db: Db): Promise<boolean> => {
   const generation = getContentGeneration();
   if (navCache.generation === generation && Date.now() - navCache.at < NAV_TTL_MS) return navCache.value;
-  if (navCache.pending) return navCache.pending;
-  const pending = loadPortfolioData(db, { audience: 'public' })
-    .then(({ portfolioExps }) => {
-      Object.assign(navCache, { generation, at: Date.now(), value: portfolioExps.length > 0 });
-      return navCache.value;
-    })
-    .finally(() => { navCache.pending = null; });
-  navCache.pending = pending;
-  return pending;
+  if (navCache.pending?.generation === generation) return navCache.pending.promise;
+  const promise = loadPortfolioData(db, { audience: 'public' }).then(({ portfolioExps }) => {
+    const value = publicProjects(portfolioExps, Date.now()).length > 0;
+    // An older read finishing late must not replace a newer answer.
+    if (generation >= navCache.generation) Object.assign(navCache, { generation, at: Date.now(), value });
+    return value;
+  }).finally(() => { if (navCache.pending?.promise === promise) navCache.pending = null; });
+  navCache.pending = { generation, promise };
+  return promise;
 };

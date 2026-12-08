@@ -13,11 +13,14 @@ import { SEP, countProjects, splitFigure, stackItems, yearRange } from '@/lib/cv
 import { imageSrcSet } from '@/lib/image-variants';
 
 import p from './Portfolio.module.scss';
+import { publicProjects } from '@/lib/public-projects';
 
 /**
  * The v7 portfolio (reviews/v7/e4 mockup), read-only: visitors, and the admin outside edit mode. Each project is a CV
  * entry with a longer write-up; the first image of the write-up becomes the figure beside the text.
  */
+
+export { publicProjects };
 
 const ICONS: Record<NonNullable<IPortfolioExperience['kind']>, IconDef> = {
   job: faSuitcase,
@@ -25,14 +28,6 @@ const ICONS: Record<NonNullable<IPortfolioExperience['kind']>, IconDef> = {
   internship: faMicroscope,
   project: faRulerCombined,
 };
-
-/** What a visitor sees (the admin's data also holds hidden, future and unwritten entries), newest first. */
-export const publicProjects = (items: IPortfolioExperience[], now: number): IPortfolioExperience[] =>
-  items
-    .filter(({ description, experience: e }) =>
-      description?.trim() && e.isVisible !== false && (!e.startDate || e.startDate < now))
-    .sort(({ experience: a }, { experience: b }) =>
-      (b.endDate || Infinity) - (a.endDate || Infinity) || (b.startDate ?? 0) - (a.startDate ?? 0));
 
 const anchor = (item: IPortfolioExperience, i: number) => `p-${item.experience._id ?? i}`;
 

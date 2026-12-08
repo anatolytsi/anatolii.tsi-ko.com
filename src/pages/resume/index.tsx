@@ -21,7 +21,7 @@ import { GetServerSidePropsContext } from 'next';
 import Head from 'next/head';
 import { getDb } from '@/lib/mongodb';
 import Router from 'next/router';
-import { compUpdate, reportApiError, whenWritesSettled } from '@/components/resume/common/api-helpers';
+import { compUpdate, forgetFailedWrites, reportApiError, retryFailedWrites, whenWritesSettled } from '@/components/resume/common/api-helpers';
 import { CvSheet, CvTop } from '@/components/cv/CvSheet';
 import { getAuthOptions } from '@/lib/auth-options';
 import { loadResumeData } from '@/lib/resume-data';
@@ -224,9 +224,13 @@ function ResumeView( props: ResumePageProps ) {
   // every save has finished, reload the page data (also picks up a new section order) and show the sheet again.
   const stopEditing = () => setMode((current) => current === 'edit' ? 'saving' : current);
 
+  useEffect(() => forgetFailedWrites, []);
+
   useEffect(() => {
     if (mode !== 'saving') return;
     let active = true;
+    // The items' own saves have been sent by now (child effects run first); resend any that failed before.
+    retryFailedWrites();
     whenWritesSettled()
       .then(async (failed) => {
         // A failed save was reported; stay in the editors so the unsaved text is still there to retry.
