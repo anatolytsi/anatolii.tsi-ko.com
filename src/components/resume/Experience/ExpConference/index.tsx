@@ -8,7 +8,7 @@ export const ExpConference = ({ styles,
                            keyDown,
                            exp,
                            isEditing=false }: ICommonExperienceProps) => {
-    let conference: JSX.Element;
+    let conference: React.JSX.Element;
     if (isEditing) {
       conference = (
         <>

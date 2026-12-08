@@ -25,7 +25,7 @@ const safeImage = (value: unknown): string | null =>
 export const SafeMarkdown = ({ children }: { children: string }) => (
   <Markdown options={{
     disableParsingRawHTML: true,
-    createElement: ((tag: string, props: Record<string, unknown>, ...content: React.ReactChild[]) => {
+    createElement: ((tag: string, props: Record<string, unknown>, ...content: React.ReactNode[]) => {
       if (!ALLOWED_TAGS.has(tag)) return <>{content}</>;
       if (tag === 'a') {
         const href = safeLink(props.href);
@@ -35,7 +35,7 @@ export const SafeMarkdown = ({ children }: { children: string }) => (
         const src = safeImage(props.src);
         return src ? <img src={src} alt={typeof props.alt === 'string' ? props.alt.slice(0, 500) : ''} /> : <></>;
       }
-      return React.createElement(tag as keyof JSX.IntrinsicElements, null, ...content);
+      return React.createElement(tag as keyof React.JSX.IntrinsicElements, null, ...content);
     }) as MarkdownToJSX.CreateElement,
   }}>{children}</Markdown>
 );

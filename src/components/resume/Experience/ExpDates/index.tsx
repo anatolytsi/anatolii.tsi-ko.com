@@ -24,7 +24,7 @@ export const ExpDate = ({ isEditing,
                 selected={date}
                 className={isEditing ? styles.editingDate : ''}
                 readOnly={!isEditing}
-                onChange={(date: Date) => setter({...exp, date: date.getTime()})}
+                onChange={(date: Date | null) => { if (date) setter({...exp, date: date.getTime()}); }}
                 dateFormat={DATE_FORMAT}
             />
         </div>
@@ -140,7 +140,7 @@ export const ExpDates = ({ isEditing,
                     selected={toSafeDate(exp?.startDate)}
                     className={isEditing ? styles.editingStartDate : ''}
                     readOnly={!isEditing}
-                    onChange={(date: Date) => updateDate('startDate', date)}
+                    onChange={(date: Date | null) => { if (date) updateDate('startDate', date); }}
                     dateFormat={DATES_FORMAT}
                 />
                 <span className={styles.datesDash}>—</span>
@@ -149,7 +149,7 @@ export const ExpDates = ({ isEditing,
                     selected={isCurrentDate(exp?.endDate) ? null : toSafeDate(exp?.endDate)}
                     className={isEditing ? styles.editingEndDate : ''}
                     readOnly={!isEditing}
-                    onChange={(date: Date) => updateDate('endDate', date)}
+                    onChange={(date: Date | null) => { if (date) updateDate('endDate', date); }}
                     dateFormat={DATES_FORMAT}
                     placeholderText="Current"
                 />

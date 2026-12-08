@@ -32,7 +32,7 @@ export const Birthday = ({ personalInfo, styles, setter, keyDown, isEditing }: I
           selected={birthdayUnnormal ? new Date(birthdayUnnormal.getTime() - birthdayUnnormal.getTimezoneOffset() * -60000) : null}
           className={isEditing ? styles.editingBirthday : ''}
           readOnly={!isEditing}
-          onChange={(birthday: Date) => setter({ ...personalInfo, birthday: birthday.toString() })}
+          onChange={(birthday: Date | null) => { if (birthday) setter({ ...personalInfo, birthday: birthday.toString() }); }}
           dateFormat="dd.MM.yyyy"
         />
         {age !== null && <div className={styles.years}>({age} years)</div>}

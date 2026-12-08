@@ -6,7 +6,7 @@ export const ExpCredentials = ({ styles,
                                  keyDown,
                                  exp,
                                  isEditing=false }: ICommonExperienceProps) => {
-    let credentials: JSX.Element;
+    let credentials: React.JSX.Element;
     if (isEditing) {
       credentials = (
         <>

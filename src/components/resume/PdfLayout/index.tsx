@@ -1,5 +1,4 @@
 import React from 'react';
-import PropTypes from 'prop-types';
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
@@ -30,7 +29,7 @@ const readInlineCss = (): string => {
   return css;
 };
 
-const PDFLayout = ({ children }: any) => {
+const PDFLayout = ({ children }: { children?: React.ReactNode }) => {
   const css = readInlineCss();
   return (
     <html>
@@ -43,9 +42,5 @@ const PDFLayout = ({ children }: any) => {
       </body>
     </html>
 )};
-
-PDFLayout.propTypes = {
-  children: PropTypes.node,
-};
 
 export default PDFLayout;
