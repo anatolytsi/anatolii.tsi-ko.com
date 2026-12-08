@@ -29,10 +29,12 @@ export function PersonalInfo({ data, editModeEnabled, forExport=false, singlePag
     setIsEditing(true);
   };
 
-  const handleSave = () => {
+  const saveValue = (next: IPersonalInfo) => {
     setIsEditing(false);
-    compUpdate('resume', 'personalInfo', personalInfo, personalInfo._id, (response) => setPersonalInfo(personalInfo));
+    compUpdate('resume', 'personalInfo', next, next._id);
   };
+
+  const handleSave = () => saveValue(personalInfo);
 
   useSaveOnEditModeToggle(editModeEnabled, isEditing, handleSave);
 
@@ -42,8 +44,9 @@ export function PersonalInfo({ data, editModeEnabled, forExport=false, singlePag
       if((event.ctrlKey || event.metaKey) && charCode === 's') {
         event.preventDefault();
         if (event.target.id && event.target.innerText && event.target.id in personalInfo) {
-          setPersonalInfo({...personalInfo, [`${event.target.id}`]: event.target.innerText});
-          handleSave();
+          const next = {...personalInfo, [`${event.target.id}`]: event.target.innerText};
+          setPersonalInfo(next);
+          saveValue(next);
         }
       }
     }

@@ -25,15 +25,17 @@ export function Internship({ experience: internship, onUpdate, onDelete, editMod
   const [experience, setExperience] = useState(internship);
   const [isEditing, setIsEditing] = useState(false);
 
-  const handleSave = () => {
+  const saveValue = (next: typeof experience) => {
     setIsEditing(false);
-    onUpdate(experience)
+    onUpdate(next);
   };
+
+  const handleSave = () => saveValue(experience);
 
   useSaveOnEditModeToggle(editModeEnabled, isEditing, handleSave);
 
   const handleKeyDown = (event: any) => {
-    handleExpKeyDown(event, isEditing, experience, setExperience, handleSave)
+    handleExpKeyDown(event, isEditing, experience, setExperience, saveValue)
   };
 
   const expProps: ICommonExperienceProps = {

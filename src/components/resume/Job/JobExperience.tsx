@@ -32,16 +32,18 @@ export function JobExperience({ experience: jobExperience, onUpdate, onDelete, e
     setcompUpdated(true);
   }
   
-  const handleSave = () => {
+  const saveValue = (next: typeof experience) => {
     setIsEditing(false);
     setcompUpdated(false);
-    onUpdate(experience);
+    onUpdate(next);
   };
+
+  const handleSave = () => saveValue(experience);
 
   useSaveOnEditModeToggle(editModeEnabled, isEditing || compUpdated, handleSave);
 
   const handleKeyDown = (event: any) => {
-    handleExpKeyDown(event, isEditing, experience, setExperience, handleSave)
+    handleExpKeyDown(event, isEditing, experience, setExperience, saveValue)
   };
 
   const expProps: ICommonExperienceProps = {
