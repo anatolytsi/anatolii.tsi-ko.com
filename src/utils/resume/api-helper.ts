@@ -78,12 +78,15 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
     return res.status(200).json({ ...record, _id: updateId });
   }
   // The editor names a new record itself (`_id`, 24 hex): a create sent again after a lost answer finds it stored
-  // and succeeds without a second insert.
+  // and updates it (the admin may have edited it since) instead of inserting a second copy. No new power: the
+  // admin can update any record of the collection anyway.
   const clientId = objectIdFromQuery(typeof req.body?._id === 'string' ? req.body._id : undefined);
-  if (clientId) {
-    const existing = await collectionRef.findOne({ _id: clientId }, { projection: { _id: 1 } });
-    if (existing) return res.status(201).json({ ...record, _id: clientId });
-  }
+  const storeAgain = async (id: ObjectId) => {
+    await collectionRef.updateOne({ _id: id }, { $set: record });
+    written(req, collection, id);
+    return res.status(201).json({ ...record, _id: id });
+  };
+  if (clientId && await collectionRef.findOne({ _id: clientId }, { projection: { _id: 1 } })) return storeAgain(clientId);
   if (['personalInfo', 'skills'].includes(collection) && await collectionRef.countDocuments({}) > 0) {
     return res.status(409).json({ error: 'This collection allows one record only' });
   }
@@ -95,7 +98,7 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
     result = await collectionRef.insertOne(clientId ? { ...record, _id: clientId } : record);
   } catch (error) {
     // Two copies of the same create racing: the other one stored it.
-    if (clientId && (error as { code?: number })?.code === 11000) return res.status(201).json({ ...record, _id: clientId });
+    if (clientId && (error as { code?: number })?.code === 11000) return storeAgain(clientId);
     throw error;
   }
   written(req, collection, result.insertedId);

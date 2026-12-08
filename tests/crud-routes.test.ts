@@ -116,25 +116,30 @@ describe('crud routes', () => {
     const insertOne = vi.fn().mockResolvedValue({ insertedId: CLIENT });
     const countDocuments = vi.fn().mockResolvedValue(0);
     const findOne = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ _id: CLIENT });
-    h.getDb.mockResolvedValue({ collection: () => ({ insertOne, countDocuments, findOne }) });
+    const updateOne = vi.fn().mockResolvedValue({ matchedCount: 1 });
+    h.getDb.mockResolvedValue({ collection: () => ({ insertOne, countDocuments, findOne, updateOne }) });
     const first = makeRes();
     await crudCollectionRoute('languages')(makeReq({ query: {}, body: { ...record, _id: CLIENT } }), first);
     expect(first.statusCode).toBe(201);
     expect(String(insertOne.mock.calls[0][0]._id)).toBe(CLIENT);
     const again = makeRes();
-    await crudCollectionRoute('languages')(makeReq({ query: {}, body: { ...record, _id: CLIENT } }), again);
+    // Resent with an edit made after the lost answer: stored as an update, not dropped.
+    await crudCollectionRoute('languages')(makeReq({ query: {}, body: { ...record, title: 'Edited', _id: CLIENT } }), again);
     expect(again.statusCode).toBe(201);
     expect(String(again.body._id)).toBe(CLIENT);
     expect(insertOne).toHaveBeenCalledTimes(1);
+    expect(updateOne.mock.calls[0][1]).toEqual({ $set: { ...record, title: 'Edited' } });
   });
 
   it('treats a duplicate-key race on a chosen id as stored', async () => {
     const CLIENT = 'c'.repeat(24);
     const insertOne = vi.fn().mockRejectedValue(Object.assign(new Error('E11000'), { code: 11000 }));
-    h.getDb.mockResolvedValue({ collection: () => ({ insertOne, countDocuments: vi.fn().mockResolvedValue(0), findOne: vi.fn().mockResolvedValue(null) }) });
+    const updateOne = vi.fn().mockResolvedValue({ matchedCount: 1 });
+    h.getDb.mockResolvedValue({ collection: () => ({ insertOne, updateOne, countDocuments: vi.fn().mockResolvedValue(0), findOne: vi.fn().mockResolvedValue(null) }) });
     const res = makeRes();
     await crudCollectionRoute('languages')(makeReq({ query: {}, body: { ...record, _id: CLIENT } }), res);
     expect(res.statusCode).toBe(201);
+    expect(updateOne).toHaveBeenCalledTimes(1);
   });
 
   it('answers a create with the new id, without a re-read (a lost answer would make the editor insert twice)', async () => {

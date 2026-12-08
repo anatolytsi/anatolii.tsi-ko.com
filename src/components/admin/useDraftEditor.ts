@@ -86,6 +86,8 @@ export function useDraftEditor({ initial, show, onClose }: { initial: Records; s
     show(null);
     if (landed) {
       leaving.current = true;
+      savingRef.current = true;
+      setSaving(true); // inert sheet, disabled bar while the page reloads
       await Router.replace(Router.asPath, undefined, { scroll: false }).catch(() => window.location.reload());
     }
     onClose();
