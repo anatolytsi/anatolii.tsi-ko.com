@@ -106,10 +106,16 @@ describe('GET /api/export/portfolio', () => {
     expect((await invoke(portfolioRoute, { ip })).status).toBe(200);
   });
 
-  it('allows only GET', async () => {
+  it('answers HEAD like GET', async () => {
+    const r = await invoke(portfolioRoute, { method: 'HEAD' });
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toBe('application/pdf');
+  });
+
+  it('allows only GET and HEAD', async () => {
     const r = await invoke(portfolioRoute, { method: 'POST' });
     expect(r.status).toBe(405);
-    expect(r.headers['allow']).toBe('GET');
+    expect(r.headers['allow']).toBe('GET, HEAD');
     expect(renderPortfolio).not.toHaveBeenCalled();
   });
 });
