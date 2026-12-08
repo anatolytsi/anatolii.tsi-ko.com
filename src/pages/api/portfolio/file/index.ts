@@ -6,6 +6,7 @@ import { auditLog } from "@/lib/audit-log";
 import { getClientIp } from "@/lib/client-ip";
 import { hasTrustedOrigin, isAdminRequest } from "@/lib/admin-auth";
 import { allowRequestWithinLimit } from "@/lib/request-rate-limit";
+import { parseVariantName } from "@/lib/image-variants";
 import { ImageProcessingBusyError, InvalidImageError, MediaApiResponse, verifyUploadedImages } from "@/lib/uploaded-image";
 
 export const IMAGES_URL = '/image/portfolio';
@@ -23,7 +24,7 @@ const convertToApiPath = (filePath: string) => {
 
 export const getFiles = async (dirpath: string) => {
   try {
-    let files = (await readdir(convertToAbsolutePath(dirpath))).filter((file) => SAFE_NAME.test(file) && file.includes('.') && hasAllowedExtension(file));
+    let files = (await readdir(convertToAbsolutePath(dirpath))).filter((file) => SAFE_NAME.test(file) && file.includes('.') && hasAllowedExtension(file) && !parseVariantName(file));
     files = await Promise.all(files.map((async (file) => {
       return convertToApiPath(`/${file}`);
     })))
@@ -79,7 +80,7 @@ const handler = async (
     }
     try {
       const { files } = await parseForm(req, IMAGES_PATH);
-      const media = await verifyUploadedImages(files.media);
+      const media = await verifyUploadedImages(files.media, { variants: true });
       const urls = media.files.map((file) => convertToApiPath(file.filepath));
       onContentChanged();
       auditLog('upload', { ip: getClientIp(req), route: 'portfolio', files: urls.length });

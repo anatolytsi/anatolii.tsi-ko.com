@@ -217,6 +217,13 @@ credentials. Then edit the content through the admin UI.
    nmap -Pn -p 1-65535 <server-ip>                                                # only 22, 80, 443 open
    ```
 
+### Responsive image variants
+
+Uploads of still JPEG, PNG and WebP images to the résumé and portfolio are stored as `<name>-<width>w.<ext>` and
+get WebP copies at each of 200, 400, 800 and 1600 px that is narrower than the original (`<stored name>.w<width>.webp`).
+Pages offer them through `srcset`. Images uploaded before this feature have no width in their name and are shown
+as before, without `srcset`; upload them again to get the copies.
+
 ## 8. Backups
 
 `scripts/backup-resume.sh` dumps the database and, optionally, archives the uploads directory. Each archive gets a

@@ -39,7 +39,7 @@ const handler = async (
     }
     try {
       const { files } = await parseForm(req, IMAGES_PATH);
-      const media = await verifyUploadedImages(files.media);
+      const media = await verifyUploadedImages(files.media, { variants: true });
       const urls = media.files.map((file) => convertToApiPath(file.filepath));
       onContentChanged();
       auditLog('upload', { ip: getClientIp(req), route: 'resume', files: urls.length });

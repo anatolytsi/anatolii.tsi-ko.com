@@ -9,7 +9,12 @@ import { readPublicImage } from '@/lib/image-files';
 const IMG_RE = /<img\b[^>]*?\bsrc="([^"]+)"/g;
 const OVERALL_TIMEOUT_MS = 45_000;
 
-const inlineImages = async (html: string, imageUrl: string, imagesPath: string): Promise<string> => {
+const IMG_TAG_RE = /<img\b[^>]*>/g;
+const RESPONSIVE_ATTR_RE = /\s(?:srcset|sizes)="[^"]*"/gi; // React writes `srcSet`
+
+export const inlineImages = async (html: string, imageUrl: string, imagesPath: string): Promise<string> => {
+    // The export inlines `src` only, so drop `srcset`/`sizes` to keep Chromium on the inlined original.
+    html = html.replace(IMG_TAG_RE, (tag) => tag.replace(RESPONSIVE_ATTR_RE, ''));
     const replacements = new Map<string, string>();
     for (const match of html.matchAll(IMG_RE)) {
         const src = match[1];
