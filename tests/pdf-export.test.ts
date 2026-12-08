@@ -75,6 +75,22 @@ describe('GET /api/export/resume', () => {
     session.current = { user: { role: 'user' } };
     expect((await call()).body).toBe('pdf single=false owner=false');
   });
+
+  it('answers HEAD like GET, keeping the owner export uncacheable', async () => {
+    session.current = { user: { role: 'admin' } };
+    const r = await invoke(resumeRoute, { method: 'HEAD', query: { singlePage: 'true' } });
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toBe('application/pdf');
+    expect(r.headers['cache-control']).toBe('private, no-store');
+    expect(render).toHaveBeenCalledWith(true, true);
+  });
+
+  it('allows only GET and HEAD', async () => {
+    const r = await invoke(resumeRoute, { method: 'POST' });
+    expect(r.status).toBe(405);
+    expect(r.headers['allow']).toBe('GET, HEAD');
+    expect(render).not.toHaveBeenCalled();
+  });
 });
 
 describe('GET /api/export/portfolio', () => {
