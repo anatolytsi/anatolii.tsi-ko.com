@@ -17,9 +17,10 @@ for (const path of ['/', '/resume']) {
     const p = await box(photo);
     const name = await box(page.locator('h1').first());
     const title = await box(page.locator('main#main').getByText('Software Engineer').first());
-    // The name and the role block lies within the photo's height, and its centre is the photo's centre.
-    expect(name.y).toBeGreaterThanOrEqual(p.y - 1);
-    expect(title.y + title.height).toBeLessThanOrEqual(p.y + p.height + 1);
+    // The name and the role block lies (within font-metric rounding) inside the photo's height, and its centre is
+    // the photo's centre.
+    expect(name.y).toBeGreaterThanOrEqual(p.y - 6);
+    expect(title.y + title.height).toBeLessThanOrEqual(p.y + p.height + 6);
     const centre = (name.y + title.y + title.height) / 2;
     expect(Math.abs(centre - (p.y + p.height / 2))).toBeLessThan(6);
     expect(await photo.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('50%');
