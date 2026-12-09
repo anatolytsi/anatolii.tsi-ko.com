@@ -77,3 +77,16 @@
   .idx .st { grid-column: 1 / -1; grid-row: 2; }
   .add { min-height: 44px; }
 }
+
+.byline { font-size: var(--f-title); font-weight: 700; color: var(--accent); margin-bottom: 2px; }
+
+// ---------- print (A4): the portfolio PDF. The index repeats the headings below it; the lede is screen copy.
+@page { size: A4; margin: 13mm 14mm 13mm 16mm; }
+@media print {
+  .lede.lede, .idx.idx { display: none; }
+  .h1 { font-size: 20pt; }
+  .pj.pj { margin-top: 6mm; break-inside: auto; }
+  .pj > h2 { break-after: avoid; }
+  .pb, .fig.fig, .txt li { break-inside: avoid; }
+}
+

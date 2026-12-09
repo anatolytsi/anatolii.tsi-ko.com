@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Browser, Page } from '@playwright/test';
 
 import { blockAnalytics, expect, test } from './fixtures';
+import { readPdf } from './pdf';
 
 /** The admin editor end to end (signed in by login.setup.ts). Each test puts the data back as it found it. */
 
@@ -96,4 +97,15 @@ test('write up a portfolio entry, then remove the write-up', async ({ page, brow
   const after = await visitorText(browser, '/portfolio');
   expect(after).toContain('SAMPLE write-up'); // the seeded project is still there
   expect(after).not.toContain('E2E write-up');
+});
+
+test("the admin's own CV PDFs add the phone, privately", async ({ page }) => {
+  for (const path of ['/resume.pdf', '/resume-single-page.pdf']) {
+    const response = await page.request.get(path); // the signed-in context's cookies
+    expect(response.status()).toBe(200);
+    expect(response.headers()['cache-control']).toContain('no-store');
+    const pdf = await readPdf(await response.body());
+    expect(pdf.text).toContain('+00 000 0000');
+    expect(pdf.text).toContain('Sample City');
+  }
 });

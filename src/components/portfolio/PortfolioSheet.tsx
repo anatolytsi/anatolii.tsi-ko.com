@@ -114,9 +114,11 @@ export function PortfolioTop() {
   );
 }
 
-export function PortfolioSheet({ items, now, onAdd }: {
+export function PortfolioSheet({ items, now, onAdd, byline }: {
   items: IPortfolioExperience[];
   now: number;
+  /** The PDF: whose projects these are (a PDF travels without the site's nav). */
+  byline?: string;
   /** Admin only: starts editing from the empty page. */
   onAdd?: () => void;
 }) {
@@ -150,6 +152,7 @@ export function PortfolioSheet({ items, now, onAdd }: {
   const lede = `${countProjects(projects.length)} in more depth than the CV: what was built, how, and where the code is.`;
   return (
     <div className={cv.sheet}>
+      {byline && <p className={p.byline}>{byline}</p>}
       <h1 className={p.h1}>Selected project{one ? '' : 's'}</h1>
       <p className={p.lede}>{lede}</p>
       {!one && <Index items={projects} />}

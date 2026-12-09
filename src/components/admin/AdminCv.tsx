@@ -38,13 +38,17 @@ type Open =
   | { kind: 'entry'; collection: string; id: string; fresh?: Rec }
   | { kind: 'block'; block: 'header' | 'skills' | 'hobbies' };
 
+// The one-page PDF's overflow policy (reviews/ui-design.md §5): what is left to the owner when trimming did not help.
+const OVERFLOW_NOTE = (pages: number) =>
+  `The one-page PDF runs to ${pages} pages even with the oldest entries cut to one bullet. Shorten some entries.`;
+
 const SECTION_TITLES: Record<string, string> = {
   skills: 'Skills', jobExperience: 'Experience', internships: 'Internships', education: 'Education', projects: 'Projects',
   publications: 'Publications', certifications: 'Certifications', hobbies: 'Interests',
 };
 
-export default function AdminCv({ data, now, editing, setEditing }: {
-  data: IResumeProps; now: number; editing: boolean; setEditing: (editing: boolean) => void;
+export default function AdminCv({ data, now, editing, setEditing, onePagePdfPages }: {
+  data: IResumeProps; now: number; editing: boolean; setEditing: (editing: boolean) => void; onePagePdfPages?: number | null;
 }) {
   const { toast, show } = useToasts();
   // After the editor closes, focus returns to Edit (it would otherwise fall to the page body).
@@ -55,7 +59,8 @@ export default function AdminCv({ data, now, editing, setEditing }: {
     <>
       {editing
         ? <CvEditor data={data} now={now} show={show} onClose={() => { setReturned(true); setEditing(false); }} />
-        : <ViewBar focusEdit={returned} onEdit={() => { show(null); setEditing(true); }} onExport={onExport} />}
+        : <ViewBar focusEdit={returned} onEdit={() => { show(null); setEditing(true); }} onExport={onExport}
+                   note={onePagePdfPages && onePagePdfPages > 1 ? OVERFLOW_NOTE(onePagePdfPages) : undefined} />}
       <Toasts toast={toast} />
     </>
   );

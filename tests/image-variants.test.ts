@@ -94,9 +94,11 @@ describe('rendering', () => {
     expect(html).toContain(' sizes="(max-width: 960px) 100vw, 960px"');
     expect(html).toContain('<img src="/api/portfolio/file/media-o.jpg" alt="o"/>');
   });
-  it('strips srcset and sizes from exported HTML', async () => {
-    const html = renderToStaticMarkup(SafeMarkdown({ children: '![a](/api/portfolio/file/media-a-900w.jpg)' }));
+  it('leaves out of the exported HTML an image it cannot inline (no broken-image box, no srcset)', async () => {
+    const html = renderToStaticMarkup(SafeMarkdown({ children: 'before ![a](/api/portfolio/file/media-a-900w.jpg) after' }));
     const out = await inlineImages(html, '/api/portfolio/file', '/image/portfolio');
-    expect(out.match(/<img\b[^>]*>/)?.[0]).toBe('<img src="" alt="a"/>');
+    expect(out).not.toMatch(/<img|srcset|sizes=/i);
+    expect(out).toContain('before');
+    expect(out).toContain('after');
   });
 });

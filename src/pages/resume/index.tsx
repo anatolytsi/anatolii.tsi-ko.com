@@ -23,10 +23,15 @@ import { CvSheet, CvTop } from '@/components/cv/CvSheet';
 import { StatusSheet } from '@/components/common/StatusSheet';
 import { getAuthOptions } from '@/lib/auth-options';
 import { loadResumeData } from '@/lib/resume-data';
+import { onePagePages } from '@/lib/pdf-fit';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
 
 /** `now`: the server's clock, so durations hydrate to the same text. */
-type ResumePageProps = IResumeProps & { unavailable?: boolean; now?: number; hasPortfolio?: boolean };
+type ResumePageProps = IResumeProps & {
+  unavailable?: boolean; now?: number; hasPortfolio?: boolean;
+  /** Admin only: pages of the last one-page PDF of this content (src/lib/pdf-fit.ts); null if not rendered yet. */
+  onePagePdfPages?: number | null;
+};
 
 interface IResumeSection {
   _id?: string
@@ -82,7 +87,7 @@ function ResumeView( props: ResumePageProps ) {
     return (
       <>
         {head}
-        {props.isAdmin && <AdminCv data={props} now={now} editing={editing} setEditing={setEditing} />}
+        {props.isAdmin && <AdminCv data={props} now={now} editing={editing} setEditing={setEditing} onePagePdfPages={props.onePagePdfPages} />}
         {/* Kept mounted while editing: back in view mode the sheet does not fade in a second time. */}
         <div hidden={editing}><CvTop /><CvSheet data={props} now={now} /></div>
       </>
@@ -204,7 +209,10 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
     props.forExport = false;
     props.isAdmin = isAdmin;
     (props as ResumePageProps).now = Date.now();
-    if (isAdmin) context.res.setHeader('Cache-Control', 'private, no-store');
+    if (isAdmin) {
+      context.res.setHeader('Cache-Control', 'private, no-store');
+      (props as ResumePageProps).onePagePdfPages = onePagePages() ?? null;
+    }
     return { props: props as ResumePageProps };
   } catch (e) {
     console.error(e);
