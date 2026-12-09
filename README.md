@@ -98,10 +98,22 @@ done
 | `npm run lint` | ESLint (flat config, `next/core-web-vitals`). |
 | `npm test` | Vitest suite. |
 | `npm run build` | Production build (standalone output). |
+| `npm run e2e` | Playwright end-to-end gates against the built app (see below). |
 | `docker build -t site .` | Production image, the same build CI runs. |
 
 CI runs install, typecheck, lint, test, build, `npm audit --omit=dev --audit-level=high` and a Docker build on pushes
 to `main` and `develop` and on pull requests.
+
+A second CI job, `e2e`, starts the standalone build against a MongoDB service with sample data and throw-away
+secrets (`tests/e2e/serve.mjs`) and runs Playwright: smoke checks of every public page (status, headings, no console
+errors or failed requests, CSP without inline scripts, one PDF download), axe WCAG 2.2 AA checks in light and dark on
+Chromium and WebKit with an iPhone profile, and the admin editor round trip. To run it locally:
+
+```sh
+npx playwright install chromium webkit
+npm run build
+E2E_MONGO_URI=mongodb://127.0.0.1:27017 npm run e2e   # drops and reseeds the database `resume_e2e` only
+```
 
 ## Deployment
 

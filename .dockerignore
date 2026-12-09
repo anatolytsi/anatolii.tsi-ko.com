@@ -17,3 +17,6 @@ README.md
 /docs
 /tests
 coverage
+/playwright.config.ts
+/playwright-report
+/test-results
