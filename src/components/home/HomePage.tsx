@@ -4,8 +4,8 @@ import { Icon } from '@/components/common/Icon';
 import { faDownload, faEnvelope, faGithub, faLinkedin, type IconDef } from '@/components/common/icons';
 import { safeLink } from '@/components/common/SafeMarkdown';
 import cv from '@/components/cv/Cv.module.scss';
+import { RoleLine } from '@/components/cv/CvSheet';
 import type { IResumeProps } from '@/lib/cv-types';
-import { SEP } from '@/lib/cv-format';
 import { imageSrcSet } from '@/lib/image-variants';
 import { BEYOND_WORK, INTRO, ROLE_FALLBACK, WORK_ON } from '@/content/home';
 
@@ -21,15 +21,13 @@ export function HomePage({ data }: { data: IResumeProps }) {
   const photo = typeof info?.photoSrc === 'string' && info.photoSrc ? info.photoSrc : null;
   const srcSet = imageSrcSet(photo);
   const role = info?.title?.trim()
-    ? <>{info.title.trim()}{info.titleAt?.trim() && <span className={cv.at}>{SEP}{info.titleAt.trim()}</span>}</>
-    : ROLE_FALLBACK;
+    ? <RoleLine title={info.title.trim()} at={info.titleAt?.trim()} />
+    : <RoleLine {...ROLE_FALLBACK} />;
   const links: [IconDef, string, string | undefined][] = [
     [faEnvelope, 'Email', info?.email ? `mailto:${info.email}` : undefined],
     [faLinkedin, 'LinkedIn', info?.websites?.LinkedIn],
     [faGithub, 'GitHub', info?.websites?.GitHub],
   ];
-  const interests = [...(data.hobbies ?? [])].filter((h) => h.isVisible !== false)
-    .sort((a, b) => b.order - a.order).map((h) => h.title);
   return (
     <div className={cv.sheet}>
       <section className={`${s.intro} ${photo ? '' : s.noPhoto}`}>
@@ -66,7 +64,6 @@ export function HomePage({ data }: { data: IResumeProps }) {
       <section className={`${cv.s} ${s.beyond}`}>
         <h2>Beyond work</h2>
         <p>{BEYOND_WORK}</p>
-        {interests.length > 0 && <p className={s.interests}>{interests.join(SEP)}</p>}
       </section>
       <p className={s.more}>The full story, with dates and details, is in the <Link href="/resume">CV</Link>.</p>
     </div>

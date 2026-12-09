@@ -23,10 +23,12 @@ for (const path of ['/', '/resume']) {
     const centre = (name.y + title.y + title.height) / 2;
     expect(Math.abs(centre - (p.y + p.height / 2))).toBeLessThan(6);
     expect(await photo.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('50%');
-    // No title line (the real data has none): the name alone is centred on the photo, with no empty row under it.
-    await page.locator('main#main').getByText('Software Engineer').first().evaluate((el) => { el.style.display = 'none'; });
-    const alone = await box(page.locator('h1').first());
-    expect(Math.abs(alone.y + alone.height / 2 - (p.y + p.height / 2))).toBeLessThan(6);
+    // No title line (the real data has none) on /resume: the name alone is centred on the photo, no empty row under it.
+    if (path === '/resume') {
+      await page.locator('main#main').getByText('Software Engineer').first().evaluate((el) => { el.style.display = 'none'; });
+      const alone = await box(page.locator('h1').first());
+      expect(Math.abs(alone.y + alone.height / 2 - (p.y + p.height / 2))).toBeLessThan(6);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
   });
 }

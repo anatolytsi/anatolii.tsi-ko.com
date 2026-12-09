@@ -53,9 +53,9 @@ test('pages carry link-preview tags with absolute URLs', async ({ page, baseURL 
   }
 });
 
-test('the sitemap lists the public pages', async ({ request }) => {
+test('the sitemap lists the public pages', async ({ request, baseURL }) => {
   const xml = await (await request.get('/sitemap.xml')).text();
-  for (const path of ['/', '/resume', '/resume.pdf', '/portfolio']) expect(xml).toContain(`anatolii.tsi-ko.com${path}</loc>`);
+  for (const path of ['/', '/resume', '/resume.pdf', '/portfolio']) expect(xml).toContain(`${baseURL}${path}</loc>`);
 });
 
 test('the public CV hides the phone number and the admin bar', async ({ page }) => {

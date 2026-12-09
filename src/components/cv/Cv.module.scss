@@ -103,8 +103,10 @@
 // When there is no title line, the facts move up.
 .band:not(:has(.title)) { grid-template-areas: "photo name sum" "photo facts sum" "photo facts sum"; }
 .photo { grid-area: photo; width: 128px; height: 128px; object-fit: cover; object-position: 50% 30%; border-radius: 50%; border: 1px solid var(--rule); background: #fff; }
+@media screen and (prefers-color-scheme: dark) { .photo { filter: brightness(.9); } }
 .title { grid-area: title; font-size: var(--f-title); margin-top: 2px; font-weight: 700; color: var(--accent); }
 .at { font-weight: 400; color: var(--ink); }
+.dot { white-space: pre; }
 .facts {
   grid-area: facts;
   margin-top: 8px;
@@ -244,6 +246,8 @@
     grid-template-areas: "photo ." "photo name" "photo title" "photo ." "facts facts" "sum sum";
   }
   .photo { width: 72px; height: 72px; }
+  .at { display: block; }
+  .dot { display: none; }
   .facts { margin-top: 12px; }
   .facts li.links { flex-wrap: wrap; gap: 4px 14px; }
   .sum { margin-top: 14px; }

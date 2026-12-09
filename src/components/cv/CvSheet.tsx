@@ -298,6 +298,11 @@ function Certifications({ items }: { items: Cert[] }) {
   );
 }
 
+/** "<role> · <employer>". On a phone the employer is a second line and the dot is dropped (no dangling "·"). */
+export function RoleLine({ title, at }: { title: string; at?: string }) {
+  return <>{title}{at && <span className={s.at}><span className={s.dot}>{' · '}</span>{at}</span>}</>;
+}
+
 function Header({ info }: { info: IResumeProps['personalInfo'] }) {
   const photo = typeof info.photoSrc === 'string' && info.photoSrc ? info.photoSrc : null;
   const srcSet = imageSrcSet(photo);
@@ -320,8 +325,7 @@ function Header({ info }: { info: IResumeProps['personalInfo'] }) {
       <h1>{info.fullName}</h1>
       {info.title?.trim() && (
         <p className={s.title}>
-          {info.title.trim()}
-          {info.titleAt?.trim() && <span className={s.at}>{SEP}{info.titleAt.trim()}</span>}
+          <RoleLine title={info.title.trim()} at={info.titleAt?.trim()} />
         </p>
       )}
       <ul className={s.facts}>

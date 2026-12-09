@@ -22,7 +22,7 @@ export function SeoHead({ title, description, path, site = '', image, imageAlt, 
       {site && <meta property="og:url" content={`${site}${path}`} />}
       {picture && <meta property="og:image" content={picture} />}
       {picture && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
-      <meta name="twitter:card" content={picture ? 'summary' : 'summary_large_image'} />
+      <meta name="twitter:card" content="summary" />
       <meta name="google-site-verification" content="Bg2kkqcxN64RJ2TRKNBikJO7p4K0vYgD5jgG_HI2JPk" />
       <link rel="icon" href="/favicon.ico" />
     </Head>

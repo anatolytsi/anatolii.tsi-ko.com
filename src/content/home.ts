@@ -9,10 +9,10 @@ import { faCode, faMicrochip, faTowerCell, type IconDef } from '@/components/com
 /** The meta description of the home page (search results, link previews). */
 export const SITE_DESCRIPTION = 'Embedded and cellular software engineer in Munich. CV, work and contact.';
 
-/** The line under the name when the CV data has no title: role · employer · city. */
-export const ROLE_FALLBACK = 'Cellular software engineer · Apple · Munich';
+/** The line under the name when the CV data has no title: role, then employer and city. */
+export const ROLE_FALLBACK = { title: 'Cellular software engineer', at: 'Apple · Munich' };
 
-/** "Beyond work": placeholder wording for the owner to rewrite. The interests list below it comes from the CV data. */
+/** "Beyond work": placeholder wording for the owner to rewrite. */
 export const BEYOND_WORK =
   'Away from the keyboard I take photos, tinker with devices and play a bit of table tennis and billiards. ' +
   'I also keep learning languages.';

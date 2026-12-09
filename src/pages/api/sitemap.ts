@@ -2,12 +2,14 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 import { getDb } from '@/lib/mongodb';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
+import { siteOrigin } from '@/lib/site-origin';
 
-const ORIGIN = 'https://anatolii.tsi-ko.com';
+const FALLBACK_ORIGIN = 'https://anatolii.tsi-ko.com';
 
 /** Public pages for search engines. /portfolio is listed only once a project is written up. */
 export default async function handler(_req: NextApiRequest, res: NextApiResponse<string>) {
-  const hasPortfolio = await getDb().then(hasPublicPortfolio).catch(() => false);
+  const origin = siteOrigin() || FALLBACK_ORIGIN;
+  const hasPortfolio = await getDb().then(hasPublicPortfolio).catch((e) => { console.error(e); return false; });
   const urls: [string, string, number][] = [
     ['/', 'monthly', 0.8],
     ['/resume', 'monthly', 1],
@@ -18,7 +20,7 @@ export default async function handler(_req: NextApiRequest, res: NextApiResponse
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(([path, changefreq, priority]) =>
-    `  <url><loc>${ORIGIN}${path}</loc><lastmod>${lastmod}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`).join('\n')}
+    `  <url><loc>${origin}${path}</loc><lastmod>${lastmod}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`).join('\n')}
 </urlset>`;
   res.status(200);
   res.setHeader('Content-Type', 'text/xml');
