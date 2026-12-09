@@ -1,43 +1,27 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
-export default function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<any>
-) {
-    res.statusCode = 200
-    res.setHeader('Content-Type', 'text/xml')
-      
-      // Instructing the Vercel edge to cache the file
-      res.setHeader('Cache-control', 'stale-while-revalidate, s-maxage=3600')
-      
-      // generate sitemap here
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>
-      <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"> 
-      <url>
-        <loc>https://anatolii.tsi-ko.com/</loc>
-        <lastmod>${new Date().toISOString()}</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-      </url>
-      <url>
-        <loc>https://anatolii.tsi-ko.com/resume</loc>
-        <lastmod>${new Date().toISOString()}</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>1</priority>
-      </url>
-      <url>
-        <loc>https://anatolii.tsi-ko.com/resume.pdf</loc>
-        <lastmod>${new Date().toISOString()}</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.9</priority>
-      </url>
-      <url>
-        <loc>https://anatolii.tsi-ko.com/portfolio</loc>
-        <lastmod>${new Date().toISOString()}</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-      </url>
-      </urlset>`
-  
-    res.end(xml)
+import { getDb } from '@/lib/mongodb';
+import { hasPublicPortfolio } from '@/lib/portfolio-data';
+
+const ORIGIN = 'https://anatolii.tsi-ko.com';
+
+/** Public pages for search engines. /portfolio is listed only once a project is written up. */
+export default async function handler(_req: NextApiRequest, res: NextApiResponse<string>) {
+  const hasPortfolio = await getDb().then(hasPublicPortfolio).catch(() => false);
+  const urls: [string, string, number][] = [
+    ['/', 'monthly', 0.8],
+    ['/resume', 'monthly', 1],
+    ['/resume.pdf', 'monthly', 0.9],
+    ...(hasPortfolio ? [['/portfolio', 'monthly', 0.8] as [string, string, number]] : []),
+  ];
+  const lastmod = new Date().toISOString();
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(([path, changefreq, priority]) =>
+    `  <url><loc>${ORIGIN}${path}</loc><lastmod>${lastmod}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`).join('\n')}
+</urlset>`;
+  res.status(200);
+  res.setHeader('Content-Type', 'text/xml');
+  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate');
+  res.end(xml);
 }

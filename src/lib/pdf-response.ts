@@ -61,7 +61,7 @@ export const sendPdfExport = async (
   try {
     const buffer = await getExport(key, render);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
     if (owner) {
       res.setHeader('Cache-Control', 'private, no-store');
     } else {

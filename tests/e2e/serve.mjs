@@ -4,6 +4,7 @@
 //
 // Env: E2E_MONGO_URI (default mongodb://127.0.0.1:27017), E2E_PORT (3100), E2E_DB (resume_e2e).
 import { spawn } from 'node:child_process';
+import sharp from 'sharp';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -50,7 +51,7 @@ const data = {
     fullName: 'Sample Person', title: 'Software Engineer', titleAt: 'Example Corp', address: 'Sample City',
     phone: '+00 000 0000', email: 'sample@example.invalid', summary: 'SAMPLE DATA for automated tests.',
     websites: { GitHub: 'https://github.com/example', LinkedIn: 'https://www.linkedin.com/in/example' },
-    photoSrc: '',
+    photoSrc: '/api/resume/file/media-1700000000000-123456789.jpeg',
   }],
   skills: [{ description: '**Languages** C, Python, TypeScript\n\n**Tools** Git, Docker' }],
   resumeSections: ['skills', 'jobExperience', 'education', 'internships', 'projects', 'publications', 'certifications', 'hobbies', 'languages']
@@ -82,6 +83,10 @@ await client.close();
 
 const uploadRoot = mkdtempSync(join(tmpdir(), 'e2e-root-'));
 for (const area of ['resume', 'portfolio']) mkdirSync(join(uploadRoot, 'uploads/image', area), { recursive: true });
+// The seeded CV photo: a plain white square with a grey disc, like a studio portrait on white.
+await sharp({ create: { width: 480, height: 480, channels: 3, background: '#ffffff' } })
+  .composite([{ input: Buffer.from('<svg width="480" height="480"><circle cx="240" cy="200" r="110" fill="#888"/></svg>') }])
+  .jpeg().toFile(join(uploadRoot, 'uploads/image/resume/media-1700000000000-123456789.jpeg'));
 
 const env = {
   ...process.env,

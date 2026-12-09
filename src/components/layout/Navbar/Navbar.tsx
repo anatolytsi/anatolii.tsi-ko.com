@@ -46,6 +46,7 @@ const Navbar = ({ hasPortfolio = false }: { hasPortfolio?: boolean }) => {
               {menu.text}
             </Link>
           ))}
+          <a href="/resume.pdf" className={styles.item} aria-label="Download CV as PDF">PDF</a>
           {session ? (
             <button type="button" className={styles.item} onClick={() => { signOut(); }}>Log out</button>
           ) : clickCounter > LOGIN_CLICKS ? (

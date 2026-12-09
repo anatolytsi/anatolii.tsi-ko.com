@@ -24,7 +24,7 @@ export default defineConfig({
   projects: [
     { name: 'login', testMatch: /login\.setup\.ts$/, use: { ...devices['Desktop Chrome'] } },
     { name: 'chromium', testIgnore: /admin\.spec\.ts$/, use: { ...devices['Desktop Chrome'] } },
-    { name: 'webkit-iphone', testMatch: /(smoke|a11y)\.spec\.ts$/, use: { ...devices['iPhone 13'] } },
+    { name: 'webkit-iphone', testMatch: /(smoke|a11y|layout)\.spec\.ts$/, use: { ...devices['iPhone 13'] } },
     // Writes data the read-only specs look at: runs after them, one test at a time. No retries: a failed attempt
     // may leave its edit saved, and a retry would start from that state.
     {

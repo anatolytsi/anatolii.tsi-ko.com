@@ -1,36 +1,26 @@
-import Head from 'next/head';
 import type { GetServerSidePropsContext } from 'next';
-import { useState } from 'react';
 
+import { SeoHead } from '@/components/common/SeoHead';
 import { StatusSheet } from '@/components/common/StatusSheet';
-import { CvSheet } from '@/components/cv/CvSheet';
-import { HomeIntro } from '@/components/home/HomeIntro';
+import { HomePage } from '@/components/home/HomePage';
+import { SITE_DESCRIPTION } from '@/content/home';
 import type { IResumeProps } from '@/lib/cv-types';
 import { getDb } from '@/lib/mongodb';
 import { loadResumeData } from '@/lib/resume-data';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
+import { siteOrigin } from '@/lib/site-origin';
 
-/** `now`: the server's clock, so the dates hydrate to the same text. */
-type HomeProps = { data?: IResumeProps; now?: number };
+type HomeProps = { data?: IResumeProps; site?: string };
 
-/** Home (reviews/ui-design.md §4): the intro, then the one-page CV on the same sheet. Public data for everyone. */
-export default function Home({ data, now: serverNow }: HomeProps) {
-  const [firstNow] = useState(() => serverNow ?? Date.now());
-  const now = serverNow ?? firstNow;
+/** Home (reviews/ui-design.md §4): a short first impression; the CV is on /resume. Public data for everyone. */
+export default function Home({ data, site = '' }: HomeProps) {
   const name = data?.personalInfo?.fullName?.trim() || 'Anatolii Tsirkunenko';
   return (
     <>
-      <Head>
-        <title>{name}</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="author" content={name} />
-        <meta name="description" content="Software Developer with Embedded and Web experience"/>
-        <meta name="keywords" content="software, developer, embedded, web, bms, c, python, can, iso26262, react, rtos, django"/>
-        <meta name="google-site-verification" content="Bg2kkqcxN64RJ2TRKNBikJO7p4K0vYgD5jgG_HI2JPk" />
-        <link rel="icon" href="/favicon.ico" />
-      </Head>
+      <SeoHead title={`${name} · Software engineer`} description={SITE_DESCRIPTION} path="/" site={site}
+               image={data?.personalInfo?.photoSrc} imageAlt={`Portrait of ${name}`} />
       {data ? (
-        <CvSheet data={data} now={now} variant="onePage" intro={<HomeIntro info={data.personalInfo} />} />
+        <HomePage data={data} />
       ) : (
         <StatusSheet title="The site is unavailable right now">
           Please try again in a few minutes. The CV as a PDF may still work: <a href="/resume.pdf">download it</a>.
@@ -47,7 +37,7 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       loadResumeData(db, { audience: 'public' }),
       hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
     ]);
-    return { props: { data, now: Date.now(), hasPortfolio } };
+    return { props: { data, hasPortfolio, site: siteOrigin() } };
   } catch (e) {
     console.error(e);
     context.res.statusCode = 503;
