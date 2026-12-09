@@ -238,17 +238,25 @@
 @media screen and (max-width: 760px) {
   .cvtop { padding: 0 18px; flex-wrap: wrap; }
   .sheet { border-left: 0; border-right: 0; padding: 24px 18px 32px; }
-  // The photo spans the 1fr rows around the name and title, so they sit centred beside it (no title: no gap).
+  // A centred profile header: photo, name, role, contacts; no side column to leave empty. The summary reads left.
   .band, .band:not(:has(.title)) {
-    grid-template-columns: 72px minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto 1fr auto auto;
-    column-gap: 16px;
-    grid-template-areas: "photo ." "photo name" "photo title" "photo ." "facts facts" "sum sum";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "photo" "name" "title" "facts" "sum";
+    justify-items: center;
+    text-align: center;
   }
-  .photo { width: 72px; height: 72px; }
+  .photo { width: 96px; height: 96px; }
+  .band h1 { margin-top: 10px; }
   .at { display: block; }
   .dot { display: none; }
-  .facts { margin-top: 12px; }
+  .facts { margin-top: 8px; }
+  .facts li, .facts li.links { justify-content: center; }
+  .sum { justify-self: stretch; text-align: left; }
+  // The strip: the nav already says CV; both downloads on one row.
+  .cvtop .pt { display: none; }
+  .cvtop .btns { flex-wrap: nowrap; width: 100%; }
+  .cvtop .btns .btn { flex: 1 1 0; padding: 0 10px; }
   .facts li.links { flex-wrap: wrap; gap: 4px 14px; }
   .sum { margin-top: 14px; }
   .s > h2 .i { margin: 0 8px 0 0; width: 17px; height: 17px; }
