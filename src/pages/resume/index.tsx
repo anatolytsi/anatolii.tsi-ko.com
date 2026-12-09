@@ -4,6 +4,7 @@ import Head from 'next/head';
 import type { GetServerSidePropsContext } from 'next';
 import { getServerSession } from 'next-auth';
 
+import { SeoHead } from '@/components/common/SeoHead';
 import { CvSheet, CvTop } from '@/components/cv/CvSheet';
 import { StatusSheet } from '@/components/common/StatusSheet';
 import { getAuthOptions } from '@/lib/auth-options';
@@ -12,10 +13,11 @@ import { getDb } from '@/lib/mongodb';
 import { onePagePages } from '@/lib/pdf-fit';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
 import { loadResumeData } from '@/lib/resume-data';
+import { siteOrigin } from '@/lib/site-origin';
 
 /** `now`: the server's clock, so durations hydrate to the same text. */
 type ResumePageProps = IResumeProps & {
-  unavailable?: boolean; now?: number; hasPortfolio?: boolean;
+  unavailable?: boolean; now?: number; hasPortfolio?: boolean; site?: string;
   /** Admin only: pages of the last one-page PDF of this content (src/lib/pdf-fit.ts); null if not rendered yet. */
   onePagePdfPages?: number | null;
 };
@@ -44,20 +46,15 @@ export default function Resume(props: ResumePageProps) {
 }
 
 function ResumeView(props: ResumePageProps) {
+  const name = props.personalInfo?.fullName?.trim() || 'Anatolii Tsirkunenko';
   const [editing, setEditing] = useState(false);
   const [firstNow] = useState(() => props.now ?? Date.now());
   const now = props.now ?? firstNow;
   return (
     <>
-      <Head>
-        <title>{`${props.personalInfo?.fullName || 'Anatolii Tsirkunenko'} · CV`}</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="author" content="Anatolii Tsirkunenko"/>
-        <meta name="description" content="Software Developer with Embedded and Web experience"/>
-        <meta name="keywords" content="software, developer, embedded, web, bms, c, python, can, iso26262, react, rtos, django"/>
-        <meta name="google-site-verification" content="Bg2kkqcxN64RJ2TRKNBikJO7p4K0vYgD5jgG_HI2JPk" />
-        <link rel="icon" href="/favicon.ico" />
-      </Head>
+      <SeoHead title={`CV · ${name}`} path="/resume" site={props.site}
+               description="Curriculum vitae: experience, projects, education and skills of an embedded and cellular software engineer in Munich."
+               image={props.personalInfo?.photoSrc} imageAlt={`Portrait of ${name}`} />
       {props.isAdmin && (
         <AdminCv data={props} now={now} editing={editing} setEditing={setEditing} onePagePdfPages={props.onePagePdfPages} />
       )}
@@ -76,7 +73,7 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       loadResumeData(db, { audience: isAdmin ? 'admin' : 'public' }),
       hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
     ]);
-    const props: ResumePageProps = { ...data, hasPortfolio, isAdmin, now: Date.now() };
+    const props: ResumePageProps = { ...data, hasPortfolio, isAdmin, now: Date.now(), site: siteOrigin() };
     if (isAdmin) {
       context.res.setHeader('Cache-Control', 'private, no-store');
       props.onePagePdfPages = onePagePages() ?? null;

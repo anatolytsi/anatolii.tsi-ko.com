@@ -9,7 +9,7 @@ import { SafeMarkdown, safeLink } from '@/components/common/SafeMarkdown';
 import type { IResumeProps } from '@/lib/cv-types';
 import type { IExperience } from '@/lib/cv-types';
 import {
-  SEP, NBSP, dateRange, duration, groupCertifications, limitBullets, monthYear, skillRows, stackItems, yearRange,
+  SEP, NBSP, dateRange, newestFirst, duration, groupCertifications, limitBullets, monthYear, skillRows, stackItems, yearRange,
 } from '@/lib/cv-format';
 import { imageSrcSet } from '@/lib/image-variants';
 
@@ -43,9 +43,7 @@ export const A = ({ href, quiet, children }: { href?: string; quiet?: boolean; c
 const visible = <T extends { isVisible?: boolean }>(items: T[] | undefined): T[] =>
   (items ?? []).filter((item) => item.isVisible !== false);
 
-/** Newest first; ongoing entries (no end date) on top, by start date. */
-const byRecency = <T extends IExperience>(items: T[]): T[] =>
-  [...items].sort((a, b) => (b.endDate || Infinity) - (a.endDate || Infinity) || (b.startDate ?? 0) - (a.startDate ?? 0));
+const byRecency = <T extends IExperience>(items: T[]): T[] => [...items].sort(newestFirst);
 
 function CvSection({ icon, title, children, className, name, edit }: {
   icon: IconDef; title: string; children: ReactNode; className?: string; name?: string; edit?: SheetEdit;
@@ -300,6 +298,11 @@ function Certifications({ items }: { items: Cert[] }) {
   );
 }
 
+/** "<role> · <employer>". On a phone the employer is a second line and the dot is dropped (no dangling "·"). */
+export function RoleLine({ title, at }: { title: string; at?: string }) {
+  return <>{title}{at && <span className={s.at}><span className={s.dot}>{' · '}</span>{at}</span>}</>;
+}
+
 function Header({ info }: { info: IResumeProps['personalInfo'] }) {
   const photo = typeof info.photoSrc === 'string' && info.photoSrc ? info.photoSrc : null;
   const srcSet = imageSrcSet(photo);
@@ -316,14 +319,13 @@ function Header({ info }: { info: IResumeProps['personalInfo'] }) {
   return (
     <header className={s.band}>
       {photo && (
-        <img className={s.photo} src={photo} srcSet={srcSet} sizes={srcSet && '128px'} width={128} height={128}
+        <img className={s.photo} src={photo} srcSet={srcSet} sizes={srcSet && '(max-width: 760px) 72px, 128px'} width={128} height={128}
              alt={`Portrait of ${info.fullName}`} />
       )}
       <h1>{info.fullName}</h1>
       {info.title?.trim() && (
         <p className={s.title}>
-          {info.title.trim()}
-          {info.titleAt?.trim() && <span className={s.at}>{SEP}{info.titleAt.trim()}</span>}
+          <RoleLine title={info.title.trim()} at={info.titleAt?.trim()} />
         </p>
       )}
       <ul className={s.facts}>
@@ -361,12 +363,12 @@ const SIDE_TOP = new Set(['skills']);
 const SIDE_REST = new Set(['certifications', 'publications', 'hobbies']);
 
 /**
- * full: the CV page. onePage: the home page (reviews/ui-design.md §4): no header band (the intro above says who),
- * two columns, main | side, with Skills first in the DOM (first on mobile and in the text layer), shorter Education.
+ * full: the CV page and the full PDF. onePage: the one-page PDF: two columns, main | side, with Skills first in the
+ * DOM (first in the text layer), shorter Education.
  */
-export function CvSheet({ data, now, variant = 'full', intro, edit, print, trim = 0 }: {
-  data: IResumeProps; now: number; variant?: 'full' | 'onePage'; intro?: ReactNode; edit?: SheetEdit;
-  /** The PDF (src/lib/print-document.tsx): the one-page variant gets the header band instead of an intro. */
+export function CvSheet({ data, now, variant = 'full', edit, print, trim = 0 }: {
+  data: IResumeProps; now: number; variant?: 'full' | 'onePage'; edit?: SheetEdit;
+  /** The PDF (src/lib/print-document.tsx): the one-page variant gets its header band (the screen sheet has none). */
   print?: boolean;
   /** The one-page PDF's overflow policy: the `trim` oldest experience, internship and project entries keep one bullet. */
   trim?: number;
@@ -441,7 +443,6 @@ export function CvSheet({ data, now, variant = 'full', intro, edit, print, trim 
   if (!onePage) {
     return (
       <div className={s.sheet}>
-        {intro}
         {edit ? edit.block('header', <Header info={data.personalInfo} />) : <Header info={data.personalInfo} />}
         {list(sections)}
       </div>
@@ -449,7 +450,7 @@ export function CvSheet({ data, now, variant = 'full', intro, edit, print, trim 
   }
   return (
     <div className={`${s.sheet} ${s.onep}`}>
-      {print ? <Header info={data.personalInfo} /> : intro}
+      {print && <Header info={data.personalInfo} />}
       <div className={s.cols}>
         <div className={`${s.side} ${s.sk}`}>{list(sections.filter((x) => SIDE_TOP.has(x.name)))}</div>
         <div className={s.main}>{list(sections.filter((x) => !SIDE_TOP.has(x.name) && !SIDE_REST.has(x.name)))}</div>
@@ -469,11 +470,12 @@ export function CvTop() {
   );
 }
 
+/** The two PDF downloads as buttons: the full CV is the main one. */
 export function PdfLinks() {
   return (
-    <p className={s.lnk}>
-      <a href="/resume.pdf"><Icon icon={faDownload} className={s.i} />Full CV</a>
-      <a href="/resume-single-page.pdf"><Icon icon={faDownload} className={s.i} />One-page CV</a>
+    <p className={s.btns}>
+      <a className={`${s.btn} ${s.btnMain}`} href="/resume.pdf"><Icon icon={faDownload} className={s.i} />Full CV (PDF)</a>
+      <a className={s.btn} href="/resume-single-page.pdf"><Icon icon={faDownload} className={s.i} />One-page CV (PDF)</a>
     </p>
   );
 }

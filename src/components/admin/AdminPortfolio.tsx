@@ -2,13 +2,13 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Icon } from '@/components/common/Icon';
-import { faGraduationCap, faMicroscope, faPencil, faRulerCombined, faSuitcase, faTrash, type IconDef } from '@/components/common/icons';
+import { faPencil, faTrash, type IconDef } from '@/components/common/icons';
 import cv from '@/components/cv/Cv.module.scss';
 import type { IPortfolioExperience } from '@/lib/cv-types';
-import { Project } from '@/components/portfolio/PortfolioSheet';
+import { KIND_ICONS, Project } from '@/components/portfolio/PortfolioSheet';
 import p from '@/components/portfolio/Portfolio.module.scss';
 import { tempId, type Rec, type Records } from '@/lib/admin/draft';
-import { monthYear, yearRange } from '@/lib/cv-format';
+import { monthYear, newestFirst, yearRange } from '@/lib/cv-format';
 
 import { EditBar, ViewBar, exportJson } from './AdminBar';
 import { WriteupForm } from './forms';
@@ -21,12 +21,7 @@ import s from './Admin.module.scss';
  * offer to write one). The entries themselves (title, dates, stack, links) are edited on the CV page.
  */
 
-const ICONS: Record<NonNullable<IPortfolioExperience['kind']>, IconDef> = {
-  job: faSuitcase, education: faGraduationCap, internship: faMicroscope, project: faRulerCombined,
-};
-
-const byRecency = (items: IPortfolioExperience[]) => [...items].sort(({ experience: a }, { experience: b }) =>
-  (b.endDate || Infinity) - (a.endDate || Infinity) || (b.startDate ?? 0) - (a.startDate ?? 0));
+const byRecency = (items: IPortfolioExperience[]) => [...items].sort((a, b) => newestFirst(a.experience, b.experience));
 
 export default function AdminPortfolio({ items, now, editing, setEditing }: {
   items: IPortfolioExperience[]; now: number; editing: boolean; setEditing: (editing: boolean) => void;
@@ -104,7 +99,7 @@ function PortfolioEditor({ items, now, show, onClose }: {
     if (open === id) {
       return (
         <div className={`${cv.s} ${p.pj}`} key={id}>
-          <h2><Icon icon={ICONS[item.kind ?? 'project']} className={cv.i} /><span>{title}</span></h2>
+          <h2><Icon icon={KIND_ICONS[item.kind ?? 'project']} className={cv.i} /><span>{title}</span></h2>
           <WriteupForm experienceId={id} title={title} description={description} handle={form}
                        onDone={(text) => { setText(id, text); closeForm(`write-${id}`); }} onCancel={() => closeForm(`write-${id}`)} />
         </div>
@@ -126,7 +121,7 @@ function PortfolioEditor({ items, now, show, onClose }: {
         {has ? <Project item={{ ...item, description }} id={`edit-p-${id}`} tools={tools} /> : (
           <div className={`${cv.s} ${p.pj}`}>
             <h2>
-              <Icon icon={ICONS[item.kind ?? 'project']} className={cv.i} />
+              <Icon icon={KIND_ICONS[item.kind ?? 'project']} className={cv.i} />
               <span>{title}</span>
               <span className={p.tm}>{exp.startDate ? yearRange(exp.startDate, exp.endDate) : null}</span>
               {tools}

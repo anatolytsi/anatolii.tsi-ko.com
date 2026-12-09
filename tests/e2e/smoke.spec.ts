@@ -31,6 +31,33 @@ test('security headers and no inline scripts', async ({ page }) => {
   expect(inline).toBe(0);
 });
 
+test('the home page is short and does not repeat the CV', async ({ page }) => {
+  await page.goto('/');
+  for (const heading of ['What I work on', 'Beyond work']) {
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+  }
+  for (const heading of ['Experience', 'Education', 'Skills']) {
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toHaveCount(0);
+  }
+  await expect(page.getByRole('main').getByRole('link', { name: 'View CV' })).toHaveAttribute('href', '/resume');
+});
+
+test('pages carry link-preview tags with absolute URLs', async ({ page, baseURL }) => {
+  for (const [path, title] of [['/', /Sample Person/], ['/resume', /^CV · Sample Person$/]] as const) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(title);
+    expect(await page.locator('meta[property="og:title"]').getAttribute('content')).toMatch(title);
+    expect(await page.locator('meta[property="og:url"]').getAttribute('content')).toBe(`${baseURL}${path === '/' ? '/' : path}`);
+    expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toMatch(new RegExp(`^${baseURL}/api/resume/file/media-`));
+    expect(await page.locator('meta[name="description"]').getAttribute('content')).not.toBe('');
+  }
+});
+
+test('the sitemap lists the public pages', async ({ request, baseURL }) => {
+  const xml = await (await request.get('/sitemap.xml')).text();
+  for (const path of ['/', '/resume', '/resume.pdf', '/portfolio']) expect(xml).toContain(`${baseURL}${path}</loc>`);
+});
+
 test('the public CV hides the phone number and the admin bar', async ({ page }) => {
   await page.goto('/resume');
   await expect(page.locator('body')).not.toContainText('+00 000 0000');
@@ -49,6 +76,8 @@ test('the CV PDF downloads', async ({ request }) => {
   const response = await request.get('/resume.pdf');
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toContain('application/pdf');
+  // Inline, so a phone's viewer (and in-app browsers) can open it instead of stalling on a forced download.
+  expect(response.headers()['content-disposition']).toMatch(/^inline; filename=/);
   expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 

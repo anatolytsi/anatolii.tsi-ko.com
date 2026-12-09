@@ -4,13 +4,15 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { getServerSession } from 'next-auth';
 
+import { SeoHead } from '@/components/common/SeoHead';
 import { StatusSheet } from '@/components/common/StatusSheet';
 import { PortfolioSheet, PortfolioTop, publicProjects } from '@/components/portfolio/PortfolioSheet';
 import { getAuthOptions } from '@/lib/auth-options';
 import { getDb } from '@/lib/mongodb';
 import { hasPublicPortfolio, loadPortfolioData, type IPortfolioData } from '@/lib/portfolio-data';
+import { siteOrigin } from '@/lib/site-origin';
 
-type PortfolioPageProps = IPortfolioData & { unavailable?: boolean; now?: number; hasPortfolio?: boolean };
+type PortfolioPageProps = IPortfolioData & { unavailable?: boolean; now?: number; hasPortfolio?: boolean; site?: string };
 
 // The admin's bar, toasts and editor: loaded only for the admin, in the browser (src/components/admin). A failed chunk
 // load leaves the page as visitors see it.
@@ -42,15 +44,8 @@ function PortfolioView(props: PortfolioPageProps) {
   const hasProjects = publicProjects(props.portfolioExps, now).length > 0;
   return (
     <>
-      <Head>
-        <title>Portfolio · Anatolii Tsirkunenko</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="author" content="Anatolii Tsirkunenko"/>
-        <meta name="description" content="Software Developer with Embedded and Web experience"/>
-        <meta name="keywords" content="software, developer, embedded, web, bms, c, python, can, iso26262, react, rtos, django"/>
-        <meta name="google-site-verification" content="Bg2kkqcxN64RJ2TRKNBikJO7p4K0vYgD5jgG_HI2JPk" />
-        <link rel="icon" href="/favicon.ico" />
-      </Head>
+      <SeoHead title="Portfolio · Anatolii Tsirkunenko" path="/portfolio" site={props.site} noindex={!hasProjects}
+               description="Selected projects of an embedded and cellular software engineer in Munich, with write-ups." />
       {props.isAdmin && <AdminPortfolio items={props.portfolioExps} now={now} editing={editing} setEditing={setEditing} />}
       {/* Kept mounted while editing: back in view mode the sheet does not fade in a second time. */}
       <div hidden={editing}>
@@ -71,7 +66,7 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
     ]);
     if (isAdmin) context.res.setHeader('Cache-Control', 'private, no-store');
-    const props: PortfolioPageProps = { ...data, isAdmin, now: Date.now(), hasPortfolio };
+    const props: PortfolioPageProps = { ...data, isAdmin, now: Date.now(), hasPortfolio, site: siteOrigin() };
     return { props };
   } catch (e) {
     console.error(e);

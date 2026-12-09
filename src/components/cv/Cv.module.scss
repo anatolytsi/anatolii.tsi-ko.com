@@ -55,6 +55,26 @@
   .i { width: 14px; height: 14px; color: var(--accent); }
 }
 
+// Download buttons (PdfLinks, home hero): bordered, 44px tall, so they read as buttons and not as body links.
+.btns { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0; }
+.btns .btn {   // two classes deep: inside the sheet it wins over the sheet's link rule
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  .i { width: 15px; height: 15px; color: inherit; }
+}
+.btns .btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.btns .btnMain, .btns .btnMain:hover { background: var(--accent); color: light-dark(#fff, #10151c); }
+.btns .btnMain:hover { filter: brightness(1.1); }
+
 // The strip above the sheet: page title left, downloads right.
 .cvtop {
   max-width: var(--sheet-w);
@@ -62,7 +82,7 @@
   padding: 0 4px;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 16px;
 }
 .pt { margin: 0; font-size: var(--f-title); font-weight: 700; }
@@ -82,9 +102,11 @@
 }
 // When there is no title line, the facts move up.
 .band:not(:has(.title)) { grid-template-areas: "photo name sum" "photo facts sum" "photo facts sum"; }
-.photo { grid-area: photo; width: 128px; height: 128px; object-fit: cover; }
+.photo { grid-area: photo; width: 128px; height: 128px; object-fit: cover; object-position: 50% 30%; border-radius: 50%; border: 1px solid var(--rule); background: #fff; }
+@media screen and (prefers-color-scheme: dark) { .photo { filter: brightness(.9); } }
 .title { grid-area: title; font-size: var(--f-title); margin-top: 2px; font-weight: 700; color: var(--accent); }
 .at { font-weight: 400; color: var(--ink); }
+.dot { white-space: pre; }
 .facts {
   grid-area: facts;
   margin-top: 8px;
@@ -216,13 +238,17 @@
 @media screen and (max-width: 760px) {
   .cvtop { padding: 0 18px; flex-wrap: wrap; }
   .sheet { border-left: 0; border-right: 0; padding: 24px 18px 32px; }
+  // The photo spans the 1fr rows around the name and title, so they sit centred beside it (no title: no gap).
   .band, .band:not(:has(.title)) {
-    grid-template-columns: 72px 1fr;
-    grid-template-rows: auto;
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr auto auto;
     column-gap: 16px;
-    grid-template-areas: "photo name" "photo title" "facts facts" "sum sum";
+    grid-template-areas: "photo ." "photo name" "photo title" "photo ." "facts facts" "sum sum";
   }
   .photo { width: 72px; height: 72px; }
+  .at { display: block; }
+  .dot { display: none; }
+  .facts { margin-top: 12px; }
   .facts li.links { flex-wrap: wrap; gap: 4px 14px; }
   .sum { margin-top: 14px; }
   .s > h2 .i { margin: 0 8px 0 0; width: 17px; height: 17px; }
@@ -238,6 +264,22 @@
   .cols { display: block; }
   .side { border-left: 0; padding-left: 0; }
   .onep .side .s > h2 .i { display: block; }    // one column again: same headings as the main column
+}
+
+// No photo: the text takes the whole header, never a blank photo column.
+@media screen {
+  .band:not(:has(.photo)) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "name sum" "title sum" "facts sum";
+  }
+}
+@media screen and (max-width: 960px) {
+  .band:not(:has(.photo)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "name" "title" "facts" "sum";
+  }
 }
 
 // Admin editor only (src/components/admin): sections hidden from visitors are dimmed, with a tag in the heading.
@@ -265,13 +307,13 @@
   .sheet a { text-decoration: none; }
   // Header: photo | name, title, contacts on one tight line, summary; the photo as tall as that block.
   .band, .band:not(:has(.title)) {
-    grid-template-columns: 36mm minmax(0, 1fr);
+    grid-template-columns: 28mm minmax(0, 1fr);
     grid-template-areas: "photo name" "photo title" "photo facts" "photo sum";
     grid-template-rows: auto auto auto 1fr;
     column-gap: 5mm;
     padding-bottom: 2.5mm;
   }
-  .photo { width: 36mm; height: 36mm; }
+  .photo { width: 28mm; height: 28mm; align-self: start; border: .5pt solid #dcdcdc; }
   // No photo (none set, or it could not be inlined): the text takes the whole width.
   .band:not(:has(.photo)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "title" "facts" "sum"; }
   .sum { padding-top: 1mm; }
@@ -294,9 +336,9 @@
 @media print {
   .onep { --f-name: 17pt; --f-sec: 11pt; --f-title: 10pt; --f-body: 9pt; --date-w: 8em; }
   .onep { --hang: 5mm; page: onep; font-size: var(--f-body); line-height: 1.3; }
-  .onep .band { grid-template-columns: 33mm minmax(0, 1fr); column-gap: 4.5mm; padding-bottom: 2mm; }
+  .onep .band { grid-template-columns: 25mm minmax(0, 1fr); column-gap: 4.5mm; padding-bottom: 2mm; }
   .onep .band:not(:has(.photo)) { grid-template-columns: minmax(0, 1fr); }
-  .onep .photo { width: 33mm; height: 33mm; }
+  .onep .photo { width: 25mm; height: 25mm; }
   .onep .s > h2 .i { width: 11pt; height: 11pt; margin-right: calc(var(--hang) - 11pt); }
   .onep .side .skills div { padding: .6mm 0; }
   .onep .side .skills dt, .onep .side .skills dd { display: inline; }

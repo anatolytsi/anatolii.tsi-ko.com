@@ -1,7 +1,7 @@
 @import 'src/styles/common/variables';
 
 // Carlito (SIL OFL 1.1, public/fonts/carlito/OFL.txt): metric-compatible with Calibri.
-// Metric-adjusted Arial, used where Carlito cannot load (the PDF renderer blocks font URLs until Phase G).
+// Metric-adjusted Arial, used while Carlito loads or where it cannot.
 @font-face {
   font-family: 'Carlito Fallback';
   src: local('Arial');
