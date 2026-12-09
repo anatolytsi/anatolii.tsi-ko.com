@@ -22,7 +22,8 @@ import { publicProjects } from '@/lib/public-projects';
 
 export { publicProjects };
 
-const ICONS: Record<NonNullable<IPortfolioExperience['kind']>, IconDef> = {
+/** The icon of a project by the CV collection it comes from (also the editor's). */
+export const KIND_ICONS: Record<NonNullable<IPortfolioExperience['kind']>, IconDef> = {
   job: faSuitcase,
   education: faGraduationCap,
   internship: faMicroscope,
@@ -55,7 +56,7 @@ export function Project({ item, id, tools }: { item: IPortfolioExperience; id: s
   return (
     <article className={`${cv.s} ${p.pj}`} id={id}>
       <h2>
-        <Icon icon={ICONS[item.kind ?? 'project']} className={cv.i} />
+        <Icon icon={KIND_ICONS[item.kind ?? 'project']} className={cv.i} />
         <span>{exp.title}</span>
         {(when || tools) && <span className={p.tm}>{when}</span>}
         {tools}

@@ -9,7 +9,7 @@ import { SafeMarkdown, safeLink } from '@/components/common/SafeMarkdown';
 import type { IResumeProps } from '@/lib/cv-types';
 import type { IExperience } from '@/lib/cv-types';
 import {
-  SEP, NBSP, dateRange, duration, groupCertifications, limitBullets, monthYear, skillRows, stackItems, yearRange,
+  SEP, NBSP, dateRange, newestFirst, duration, groupCertifications, limitBullets, monthYear, skillRows, stackItems, yearRange,
 } from '@/lib/cv-format';
 import { imageSrcSet } from '@/lib/image-variants';
 
@@ -43,9 +43,7 @@ export const A = ({ href, quiet, children }: { href?: string; quiet?: boolean; c
 const visible = <T extends { isVisible?: boolean }>(items: T[] | undefined): T[] =>
   (items ?? []).filter((item) => item.isVisible !== false);
 
-/** Newest first; ongoing entries (no end date) on top, by start date. */
-const byRecency = <T extends IExperience>(items: T[]): T[] =>
-  [...items].sort((a, b) => (b.endDate || Infinity) - (a.endDate || Infinity) || (b.startDate ?? 0) - (a.startDate ?? 0));
+const byRecency = <T extends IExperience>(items: T[]): T[] => [...items].sort(newestFirst);
 
 function CvSection({ icon, title, children, className, name, edit }: {
   icon: IconDef; title: string; children: ReactNode; className?: string; name?: string; edit?: SheetEdit;

@@ -33,6 +33,10 @@ export const dateRange = (start: number, end?: number): string =>
   `${monthYear(start)} – ${isOngoing(end) ? 'Present' : monthYear(end!)}`;
 
 /** Projects show years only: "2019", "2019 – 2022", "2023 – Present". */
+/** Sort order for dated entries: newest first, ongoing ones (no end date) on top by start date. */
+export const newestFirst = (a: { startDate?: number; endDate?: number }, b: { startDate?: number; endDate?: number }): number =>
+  (b.endDate || Infinity) - (a.endDate || Infinity) || (b.startDate ?? 0) - (a.startDate ?? 0);
+
 export const yearRange = (start: number, end?: number): string => {
   const from = yearMonth(start).year;
   if (isOngoing(end)) return `${from} – Present`;
