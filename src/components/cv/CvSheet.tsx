@@ -6,8 +6,8 @@ import {
   faLocationDot, faMagic, faMicroscope, faPhone, faRulerCombined, faSuitcase, type IconDef,
 } from '@/components/common/icons';
 import { SafeMarkdown, safeLink } from '@/components/common/SafeMarkdown';
-import type { IResumeProps } from '@/components/resume/common';
-import type { IExperience } from '@/components/resume/Experience/common';
+import type { IResumeProps } from '@/lib/cv-types';
+import type { IExperience } from '@/lib/cv-types';
 import {
   SEP, NBSP, dateRange, duration, groupCertifications, limitBullets, monthYear, skillRows, stackItems, yearRange,
 } from '@/lib/cv-format';
@@ -17,7 +17,7 @@ import s from './Cv.module.scss';
 
 /**
  * The v7 CV sheet (reviews/ui-design.md §3-4), read-only. Visitors see it; the admin sees it outside edit mode.
- * The editors (src/components/resume) render in edit mode and, until Phase G, in the PDF exports.
+ * The admin editor (src/components/admin) wraps it in edit mode; the PDFs print it (src/lib/page-exports.tsx).
  */
 
 type Section = { name: string; isVisible: boolean; order: number };

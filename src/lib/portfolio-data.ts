@@ -1,8 +1,7 @@
 import type { Db } from 'mongodb';
 import { ObjectId } from 'mongodb';
-import { IPortfolioExperience } from '@/components/portfolio/PortfolioExperience';
+import { IPortfolioExperience } from '@/lib/cv-types';
 import { sanitizePersistedRecords } from '@/lib/record-validation';
-import { getImages, IMAGES_URL } from '@/pages/api/portfolio/file';
 import type { Audience } from '@/lib/resume-data';
 import { getContentGeneration } from '@/lib/content-version';
 import { processState } from '@/lib/process-state';
@@ -15,10 +14,8 @@ const LIMIT = 500;
 const MAX_TIME_MS = 5000;
 
 export interface IPortfolioData {
-  forExport: boolean;
   isAdmin: boolean;
   portfolioExps: IPortfolioExperience[];
-  photosList: string[];
 }
 
 export const loadPortfolioData = async (db: Db, { audience }: { audience: Audience }): Promise<IPortfolioData> => {
@@ -27,14 +24,11 @@ export const loadPortfolioData = async (db: Db, { audience }: { audience: Audien
   const filterPast: any = { endDate: { $gt: 0 } };
   const sortCurrent: any = { startDate: -1 };
   const sortPast: any = { endDate: -1 };
-  let photosList: string[] = [];
 
   if (isPublic) {
     filterCurrent.startDate = { $lt: new Date().getTime() };
     filterCurrent.isVisible = true;
     filterPast.isVisible = true;
-  } else {
-    photosList = await getImages(IMAGES_URL);
   }
 
   const readBoth = async (name: string) => {
@@ -86,7 +80,7 @@ export const loadPortfolioData = async (db: Db, { audience }: { audience: Audien
     }];
   });
 
-  return { forExport: false, isAdmin: !isPublic, portfolioExps: portfolioExps as any, photosList };
+  return { isAdmin: !isPublic, portfolioExps: portfolioExps as any };
 };
 
 const NAV_TTL_MS = 10 * 60_000; // entries become public when their start date passes, without a content change

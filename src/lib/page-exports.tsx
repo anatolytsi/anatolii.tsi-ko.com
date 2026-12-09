@@ -2,11 +2,10 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CvSheet } from '@/components/cv/CvSheet';
-import type { IResumeProps } from '@/components/resume/common';
+import type { IResumeProps } from '@/lib/cv-types';
 import { PortfolioSheet } from '@/components/portfolio/PortfolioSheet';
 import { getContentGeneration } from '@/lib/content-version';
 import { getDb } from '@/lib/mongodb';
-import { createPagePreview } from '@/lib/pagePreviewCreator';
 import { fitOnePage, recordOnePageFit } from '@/lib/pdf-fit';
 import { loadPortfolioData } from '@/lib/portfolio-data';
 import { printCss, printDocument, type PrintPage } from '@/lib/print-document';
@@ -14,9 +13,6 @@ import { inlineImages, printPdf, printSession } from '@/lib/puppeteerHelper';
 import { loadResumeData } from '@/lib/resume-data';
 import { API_URL as RESUME_API_URL, IMAGES_URL as RESUME_IMAGES_URL } from '@/pages/api/resume/file';
 import { API_URL as PORTFOLIO_API_URL, IMAGES_URL as PORTFOLIO_IMAGES_URL } from '@/pages/api/portfolio/file';
-import PDFLayout from '@/components/resume/PdfLayout';
-import Resume from '@/pages/resume';
-import Portfolio from '@/pages/portfolio';
 
 // Server-only render helpers. They live outside the page modules so Next does not bundle them (and mongodb) for the client.
 
@@ -61,24 +57,3 @@ export const renderPortfolioPdf = async (): Promise<Buffer> => {
     <PortfolioSheet items={props.portfolioExps} now={Date.now()} byline={OWNER} />, [PORTFOLIO_API_URL, PORTFOLIO_IMAGES_URL]);
   return pdf;
 };
-
-// The link previews (og:image) still render the legacy layout; they move to the print document in a later step.
-const resumeElement = async () => {
-  const props = await loadResumeData(await getDb(), { audience: 'public' });
-  props.forExport = true;
-  props.isAdmin = false;
-  return <PDFLayout><Resume {...props} /></PDFLayout>;
-};
-
-const portfolioElement = async () => {
-  const props = await loadPortfolioData(await getDb(), { audience: 'public' });
-  props.forExport = true;
-  props.isAdmin = false;
-  return <PDFLayout><Portfolio {...props} /></PDFLayout>;
-};
-
-export const renderResumePreview = async (): Promise<string> =>
-  createPagePreview(await resumeElement(), RESUME_API_URL, RESUME_IMAGES_URL, 'Resume');
-
-export const renderPortfolioPreview = async (): Promise<string> =>
-  createPagePreview(await portfolioElement(), PORTFOLIO_API_URL, PORTFOLIO_IMAGES_URL, 'Portfolio');

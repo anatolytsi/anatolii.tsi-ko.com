@@ -1,4 +1,4 @@
-import type { IPortfolioExperience } from '@/components/portfolio/PortfolioExperience';
+import type { IPortfolioExperience } from '@/lib/cv-types';
 
 /** What a visitor sees (the admin's data also holds hidden, future and unwritten entries), newest first. */
 export const publicProjects = (items: IPortfolioExperience[], now: number): IPortfolioExperience[] =>

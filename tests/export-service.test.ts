@@ -14,8 +14,8 @@ describe('export service', () => {
 
   it('serves the second call from cache', async () => {
     const render = vi.fn(async () => 'a');
-    expect(await getExport('preview:resume', render)).toBe('a');
-    expect(await getExport('preview:resume', render)).toBe('a');
+    expect(await getExport('resume:full', render)).toBe('a');
+    expect(await getExport('resume:full', render)).toBe('a');
     expect(render).toHaveBeenCalledTimes(1);
   });
 
@@ -58,9 +58,9 @@ describe('export service', () => {
     const render = vi.fn(async () => 'v');
     const now = Date.now();
     const spy = vi.spyOn(Date, 'now').mockReturnValue(now);
-    await getExport('preview:portfolio', render);
+    await getExport('portfolio:full', render);
     spy.mockReturnValue(now + 60 * 60_000 + 1);
-    await getExport('preview:portfolio', render);
+    await getExport('portfolio:full', render);
     expect(render).toHaveBeenCalledTimes(2);
   });
 

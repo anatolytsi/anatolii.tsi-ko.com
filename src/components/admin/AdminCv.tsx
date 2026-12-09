@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { CvSheet, type SheetEdit } from '@/components/cv/CvSheet';
 import { Icon } from '@/components/common/Icon';
 import { faArrowDown, faArrowUp, faEye, faEyeSlash, faPencil, faPlusCircle, faTrash } from '@/components/common/icons';
-import type { IResumeProps } from '@/components/resume/common';
+import type { IResumeProps } from '@/lib/cv-types';
 import { tempId, type Rec, type Records } from '@/lib/admin/draft';
 import { ENTRY_NOUN, newRecord } from '@/lib/admin/entry-form';
 import { monthYear } from '@/lib/cv-format';

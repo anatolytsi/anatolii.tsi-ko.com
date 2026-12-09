@@ -3,7 +3,7 @@ import { faDownload, faEnvelope, faGithub, faLinkedin, type IconDef } from '@/co
 import { safeLink } from '@/components/common/SafeMarkdown';
 import cv from '@/components/cv/Cv.module.scss';
 import { PdfLinks } from '@/components/cv/CvSheet';
-import type { IResumeProps } from '@/components/resume/common';
+import type { IResumeProps } from '@/lib/cv-types';
 import { SEP } from '@/lib/cv-format';
 import { imageSrcSet } from '@/lib/image-variants';
 import { INTRO, WORK_ON } from '@/content/home';

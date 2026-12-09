@@ -8,7 +8,7 @@ import {
 import { safeImage, safeLink } from '@/components/common/SafeMarkdown';
 import { A, Body, Stack } from '@/components/cv/CvSheet';
 import cv from '@/components/cv/Cv.module.scss';
-import type { IPortfolioExperience } from '@/components/portfolio/PortfolioExperience';
+import type { IPortfolioExperience } from '@/lib/cv-types';
 import { SEP, countProjects, splitFigure, stackItems, yearRange } from '@/lib/cv-format';
 import { imageSrcSet } from '@/lib/image-variants';
 

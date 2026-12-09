@@ -19,7 +19,7 @@ Tests use Vitest; CI runs on GitHub Actions.
 
 | Path | Contents |
 | --- | --- |
-| `src/pages/` | Pages and API routes (`api/resume/*`, `api/portfolio/*`, `api/pagePreviews/*`, `api/auth/*`, `api/health`, `api/sitemap`). |
+| `src/pages/` | Pages and API routes (`api/resume/*`, `api/portfolio/*`, `api/auth/*`, `api/health`, `api/sitemap`). |
 | `src/lib/` | Server code: auth, client IP, data loaders, export service, image handling, validation, rate limits. |
 | `src/utils/resume/api-helper.ts` | Generic CRUD route factories that every collection route uses. |
 | `src/components/` | React components (résumé sections, portfolio, layout, admin controls). |

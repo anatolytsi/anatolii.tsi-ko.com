@@ -1,7 +1,0 @@
-@import 'src/components/resume/Skills/Skills.module.scss';
-@import 'src/components/resume/common/common.module.scss';
-
-@include skillsList(hobby) {
-    @include skill(hobby){}
-    @include skillAdd(hobby);
-}
