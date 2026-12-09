@@ -1,5 +1,5 @@
-// The v7 CV sheet (reviews/ui-design.md sections 1-4; reference reviews/v7/v7.css). Screen only: the PDF exports keep their
-// own layout until Phase G. Tokens come from src/styles/globals.scss.
+// The v7 CV sheet (reviews/ui-design.md sections 1-5; reference reviews/v7/v7.css). The print rules at the end make
+// the PDFs (src/lib/print-document.tsx). Tokens come from src/styles/globals.scss.
 
 .sheet {
   max-width: var(--sheet-w);
@@ -251,4 +251,59 @@
   border-radius: 10px;
   padding: 0 8px;
   white-space: nowrap;
+}
+
+// ---------- print (A4): the PDFs, ported from reviews/v7/v7.css (verified there: page counts, one contact line,
+// text order). Full CV: margins 13/14/13/16 mm; one page: the named page `onep`, 10/12/9/13 mm.
+@page { size: A4; margin: 13mm 14mm 13mm 16mm; }
+@page onep { size: A4; margin: 10mm 12mm 9mm 13mm; }
+@media print {
+  .sheet { --f-name: 20pt; --f-sec: 13pt; --f-title: 11pt; --f-body: 10pt; --hang: 6mm; --date-w: 8.8em; --dur-w: 5.6em; }
+  .cvtop, .more details > .list, .more summary .lk { display: none; }
+  .web { display: none !important; }   // a PDF may travel without the website: no links to it
+  .sheet { max-width: none; border: 0; box-shadow: none; padding: 0 0 0 var(--hang); animation: none; font-size: var(--f-body); line-height: 1.3; }
+  .sheet a { text-decoration: none; }
+  // Header: photo | name, title, contacts on one tight line, summary; the photo as tall as that block.
+  .band, .band:not(:has(.title)) {
+    grid-template-columns: 36mm minmax(0, 1fr);
+    grid-template-areas: "photo name" "photo title" "photo facts" "photo sum";
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 5mm;
+    padding-bottom: 2.5mm;
+  }
+  .photo { width: 36mm; height: 36mm; }
+  // No photo (none set, or it could not be inlined): the text takes the whole width.
+  .band:not(:has(.photo)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "title" "facts" "sum"; }
+  .sum { padding-top: 1mm; }
+  .sum h2 { display: none; }
+  .facts { display: flex; flex-wrap: wrap; gap: .4mm 3.8mm; margin-top: 1mm; font-size: inherit; }
+  .cty { display: none; }              // the city only: the contact line stays one line with the phone
+  .facts li { display: inline-flex; align-items: center; gap: 1.4mm; padding: 0; min-height: 0; }
+  .facts a { min-height: 0; }
+  .facts li.links { display: contents; }   // each profile link is its own item in the strip
+  .facts .links a { gap: 1.4mm; }
+  .facts .i { width: 8.5pt; height: 8.5pt; }
+  .s { margin-top: 4mm; }
+  .s > h2 .i { width: 13pt; height: 13pt; margin-right: calc(var(--hang) - 13pt); }
+  .e { padding: 1.6mm 0 1.4mm; break-inside: avoid; }
+  .e li { break-inside: avoid; }
+  .s > h2 { break-after: avoid; }
+  .list li { break-inside: avoid; }
+}
+// One-page print: denser.
+@media print {
+  .onep { --f-name: 17pt; --f-sec: 11pt; --f-title: 10pt; --f-body: 9pt; --date-w: 8em; }
+  .onep { --hang: 5mm; page: onep; font-size: var(--f-body); line-height: 1.3; }
+  .onep .band { grid-template-columns: 33mm minmax(0, 1fr); column-gap: 4.5mm; padding-bottom: 2mm; }
+  .onep .band:not(:has(.photo)) { grid-template-columns: minmax(0, 1fr); }
+  .onep .photo { width: 33mm; height: 33mm; }
+  .onep .s > h2 .i { width: 11pt; height: 11pt; margin-right: calc(var(--hang) - 11pt); }
+  .onep .side .skills div { padding: .6mm 0; }
+  .onep .side .skills dt, .onep .side .skills dd { display: inline; }
+  .onep .side .skills dt::after { content: ": "; }
+  .onep .side .list li { padding: .6mm 0; }
+  .onep .cols { grid-template-columns: minmax(0, 1fr) 56mm; gap: 0 5mm; }
+  .onep .side { padding-left: 4mm; align-self: start; }   // its rule ends with its content, never on page 2
+  .onep .s { margin-top: 3mm; }
+  .onep .e { padding: 1.1mm 0 1mm; }
 }

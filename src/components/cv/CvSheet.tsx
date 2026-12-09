@@ -3,7 +3,7 @@ import React, { Fragment, type ReactNode } from 'react';
 import { Icon } from '@/components/common/Icon';
 import {
   faAward, faBookOpen, faDownload, faEnvelope, faGithub, faGlobe, faGraduationCap, faLaptopCode, faLinkedin, faListAlt,
-  faLocationDot, faMagic, faMicroscope, faRulerCombined, faSuitcase, type IconDef,
+  faLocationDot, faMagic, faMicroscope, faPhone, faRulerCombined, faSuitcase, type IconDef,
 } from '@/components/common/icons';
 import { SafeMarkdown, safeLink } from '@/components/common/SafeMarkdown';
 import type { IResumeProps } from '@/components/resume/common';
@@ -119,9 +119,16 @@ function When({ range, dur }: { range: string; dur?: string }) {
 export const Body = ({ markdown }: { markdown?: string }) =>
   markdown?.trim() ? <div className={s.body}><SafeMarkdown>{markdown}</SafeMarkdown></div> : null;
 
+/** How many bullets an entry keeps (the one-page PDF trims the oldest entries); undefined: all. */
+type Limit = (item: IExperience) => number | undefined;
+const limited = (item: IExperience, limit?: Limit) => {
+  const max = limit?.(item);
+  return max !== undefined && item.description ? limitBullets(item.description, max) : item.description;
+};
+
 /** byStart: internships list by start date, as their editor does. */
-function Experiences({ items, now, byStart, collection, edit }: {
-  items: IExperience[]; now: number; byStart?: boolean; collection: string; edit?: SheetEdit;
+function Experiences({ items, now, byStart, collection, edit, limit }: {
+  items: IExperience[]; now: number; byStart?: boolean; collection: string; edit?: SheetEdit; limit?: Limit;
 }) {
   const sorted = byStart ? [...items].sort((a, b) => (b.startDate ?? 0) - (a.startDate ?? 0)) : byRecency(items);
   return (
@@ -136,7 +143,7 @@ function Experiences({ items, now, byStart, collection, edit }: {
           </>}
           when={job.startDate ? <When range={dateRange(job.startDate, job.endDate)} dur={duration(job.startDate, job.endDate, now)} /> : null}
           stack={job.stack}
-          body={<Body markdown={job.description} />}
+          body={<Body markdown={limited(job, limit)} />}
         />
       ))}
     </>
@@ -172,7 +179,7 @@ function Education({ items, bullets, edit }: {
   );
 }
 
-function Projects({ items, edit }: { items: IExperience[]; edit?: SheetEdit }) {
+function Projects({ items, edit, limit }: { items: IExperience[]; edit?: SheetEdit; limit?: Limit }) {
   return (
     <>
       {byRecency(items).map((project, i) => {
@@ -190,7 +197,7 @@ function Projects({ items, edit }: { items: IExperience[]; edit?: SheetEdit }) {
             </>}
             when={project.startDate ? <When range={yearRange(project.startDate, project.endDate)} /> : null}
             stack={project.stack}
-            body={<Body markdown={project.description} />}
+            body={<Body markdown={limited(project, limit)} />}
           />
         );
       })}
@@ -296,6 +303,11 @@ function Certifications({ items }: { items: Cert[] }) {
 function Header({ info }: { info: IResumeProps['personalInfo'] }) {
   const photo = typeof info.photoSrc === 'string' && info.photoSrc ? info.photoSrc : null;
   const srcSet = imageSrcSet(photo);
+  // "Munich, Germany": the PDFs show the city only (the rest is hidden in print).
+  const comma = info.address?.indexOf(',') ?? -1;
+  const city = comma > 0 ? info.address!.slice(0, comma) : info.address;
+  const country = comma > 0 ? info.address!.slice(comma) : '';
+  const phone = typeof info.phone === 'string' ? info.phone.trim() : '';
   const links: [IconDef, string, string | undefined][] = [
     [faLinkedin, 'LinkedIn', info.websites?.LinkedIn],
     [faGithub, 'GitHub', info.websites?.GitHub],
@@ -315,13 +327,22 @@ function Header({ info }: { info: IResumeProps['personalInfo'] }) {
         </p>
       )}
       <ul className={s.facts}>
-        {info.address && <li><Icon icon={faLocationDot} className={s.i} /><span>{info.address}</span></li>}
+        {city && (
+          <li><Icon icon={faLocationDot} className={s.i} /><span>{city}{country && <span className={s.cty}>{country}</span>}</span></li>
+        )}
         {info.email && (
           <li><Icon icon={faEnvelope} className={s.i} /><span><A href={`mailto:${info.email}`}>{info.email}</A></span></li>
         )}
+        {/* Only in the admin's own data (and their :owner PDF): the public loader blanks the phone. */}
+        {phone && (
+          <li><Icon icon={faPhone} className={s.i} /><span><a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a></span></li>
+        )}
         <li className={s.links}>
           {links.filter(([, , href]) => safeLink(href)).map(([icon, label, href]) => (
-            <a key={label} href={safeLink(href)!} rel="noopener noreferrer"><Icon icon={icon} className={s.i} />{label}</a>
+            // The website link stays off the PDFs (a PDF may travel without the site).
+            <a key={label} href={safeLink(href)!} rel="noopener noreferrer" className={label === 'Website' ? s.web : undefined}>
+              <Icon icon={icon} className={s.i} />{label}
+            </a>
           ))}
         </li>
       </ul>
@@ -343,8 +364,12 @@ const SIDE_REST = new Set(['certifications', 'publications', 'hobbies']);
  * full: the CV page. onePage: the home page (reviews/ui-design.md §4): no header band (the intro above says who),
  * two columns, main | side, with Skills first in the DOM (first on mobile and in the text layer), shorter Education.
  */
-export function CvSheet({ data, now, variant = 'full', intro, edit }: {
+export function CvSheet({ data, now, variant = 'full', intro, edit, print, trim = 0 }: {
   data: IResumeProps; now: number; variant?: 'full' | 'onePage'; intro?: ReactNode; edit?: SheetEdit;
+  /** The PDF (src/lib/print-document.tsx): the one-page variant gets the header band instead of an intro. */
+  print?: boolean;
+  /** The one-page PDF's overflow policy: the `trim` oldest experience, internship and project entries keep one bullet. */
+  trim?: number;
 }) {
   const onePage = variant === 'onePage';
   const sections = [...((data.resumeSections ?? []) as Section[])]
@@ -370,11 +395,11 @@ export function CvSheet({ data, now, variant = 'full', intro, edit }: {
       }
       case 'jobExperience': {
         const items = started(data.jobExperience);
-        return section(name, faSuitcase, 'Experience', items.length, <Experiences items={items} now={now} collection={name} edit={edit} />);
+        return section(name, faSuitcase, 'Experience', items.length, <Experiences items={items} now={now} collection={name} edit={edit} limit={limit} />);
       }
       case 'internships': {
         const items = started(data.internships);
-        return section(name, faMicroscope, 'Internships', items.length, <Experiences items={items} now={now} byStart collection={name} edit={edit} />);
+        return section(name, faMicroscope, 'Internships', items.length, <Experiences items={items} now={now} byStart collection={name} edit={edit} limit={limit} />);
       }
       case 'education': {
         const items = started(data.education);
@@ -383,7 +408,7 @@ export function CvSheet({ data, now, variant = 'full', intro, edit }: {
       }
       case 'projects': {
         const items = started(data.projects);
-        return section(name, faRulerCombined, 'Projects', items.length, <Projects items={items} edit={edit} />);
+        return section(name, faRulerCombined, 'Projects', items.length, <Projects items={items} edit={edit} limit={limit} />);
       }
       case 'publications': {
         const items = shown(data.publications);
@@ -404,6 +429,12 @@ export function CvSheet({ data, now, variant = 'full', intro, edit }: {
     }
   };
 
+  const trimmed = new Set<IExperience>(trim > 0
+    ? [...started(data.jobExperience), ...started(data.internships), ...started(data.projects)]
+      .sort((a, b) => (a.startDate ?? 0) - (b.startDate ?? 0)).slice(0, trim)
+    : []);
+  const limit: Limit | undefined = trim > 0 ? (item) => (trimmed.has(item) ? 1 : undefined) : undefined;
+
   const list = (names: { name: string }[]) =>
     names.map((section) => <Fragment key={section.name}>{render(section.name)}</Fragment>);
 
@@ -418,7 +449,7 @@ export function CvSheet({ data, now, variant = 'full', intro, edit }: {
   }
   return (
     <div className={`${s.sheet} ${s.onep}`}>
-      {intro}
+      {print ? <Header info={data.personalInfo} /> : intro}
       <div className={s.cols}>
         <div className={`${s.side} ${s.sk}`}>{list(sections.filter((x) => SIDE_TOP.has(x.name)))}</div>
         <div className={s.main}>{list(sections.filter((x) => !SIDE_TOP.has(x.name) && !SIDE_REST.has(x.name)))}</div>

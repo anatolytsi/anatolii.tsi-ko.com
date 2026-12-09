@@ -48,7 +48,7 @@
 
 // Light only: PDF exports, print, and pages that show the legacy editors (their styles have fixed light colours).
 :root:has(body.pdf-export), :root:has(.force-light) { color-scheme: light; }
-@media print { :root { color-scheme: light; } }
+@media print { :root { color-scheme: light; } body { background: #fff; } }
 
 @media screen and (max-width: 760px) {
   :root { --f-name: 26px; --hang: 0px; }

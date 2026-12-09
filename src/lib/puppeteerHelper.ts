@@ -6,15 +6,18 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import puppeteer, { Browser, Page, Viewport } from 'puppeteer-core';
 import { readPublicImage } from '@/lib/image-files';
 
-const IMG_RE = /<img\b[^>]*?\bsrc="([^"]+)"/g;
+const IMG_RE = /<img\b[^>]*?\bsrc="([^"]+)"/gi;
 const OVERALL_TIMEOUT_MS = 45_000;
 
-const IMG_TAG_RE = /<img\b[^>]*>/g;
+const IMG_TAG_RE = /<img\b[^>]*>/gi;
+const IMAGE_PRELOAD_RE = /<link\b(?=[^>]*\brel="preload")(?=[^>]*\bas="image")[^>]*>/gi;
 const RESPONSIVE_ATTR_RE = /\s(?:srcset|sizes)="[^"]*"/gi; // React writes `srcSet`
 
 export const inlineImages = async (html: string, imageUrl: string, imagesPath: string): Promise<string> => {
     // The export inlines `src` only, so drop `srcset`/`sizes` to keep Chromium on the inlined original.
     html = html.replace(IMG_TAG_RE, (tag) => tag.replace(RESPONSIVE_ATTR_RE, ''));
+    // React adds image preloads for responsive images; the export loads no URLs, so they go too.
+    html = html.replace(IMAGE_PRELOAD_RE, '');
     const replacements = new Map<string, string>();
     for (const match of html.matchAll(IMG_RE)) {
         const src = match[1];
@@ -27,13 +30,26 @@ export const inlineImages = async (html: string, imageUrl: string, imagesPath: s
         }
         replacements.set(src, replacement);
     }
-    return html.replace(IMG_RE, (whole, src: string) => whole.replace(`src="${src}"`, `src="${replacements.get(src) ?? ''}"`));
+    // An image that cannot be inlined is left out: the renderer would only draw its alt text in a broken-image box.
+    return html.replace(IMG_TAG_RE, (tag) => {
+        const src = /\bsrc="([^"]+)"/.exec(tag)?.[1];
+        const data = src ? replacements.get(src) : undefined;
+        return data ? tag.replace(`src="${src}"`, `src="${data}"`) : '';
+    });
 };
 
 export const preparePage = async (component: any, imageUrl: string, imagesPath: string, callback: (page: Page) => Promise<void>,
                                   viewport: Viewport = {width: 0, height: 0}) => {
-    let html = renderToStaticMarkup(component);
-    html = await inlineImages(html, imageUrl, imagesPath);
+    const html = await inlineImages(renderToStaticMarkup(component), imageUrl, imagesPath);
+    await withChromium(html, callback, { viewport, media: 'screen' });
+};
+
+/**
+ * Opens `html` (self-contained: only data: URLs load, JavaScript off) in a fresh Chromium and runs `callback` on the
+ * page, within OVERALL_TIMEOUT_MS.
+ */
+export const withChromium = async (html: string, callback: (page: Page) => Promise<void>,
+                                   { viewport = { width: 0, height: 0 }, media }: { viewport?: Viewport; media: 'screen' | 'print' }) => {
     const userDataDir = await mkdtemp(path.join(os.tmpdir(), 'chromium-'));
     const env: Record<string, string> = {};
     for (const name of ['PATH', 'HOME', 'TZ', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME']) {
@@ -68,7 +84,7 @@ export const preparePage = async (component: any, imageUrl: string, imagesPath: 
                 }
             });
             await page.setJavaScriptEnabled(false);
-            await page.emulateMediaType('screen');
+            await page.emulateMediaType(media);
             if (viewport.width && viewport.height) {
                 await page.setViewport(viewport);
             }
@@ -89,3 +105,35 @@ export const preparePage = async (component: any, imageUrl: string, imagesPath: 
         await rm(userDataDir, { recursive: true, force: true });
     }
 }
+
+/** Pages in a PDF Chromium wrote: its page objects (`/Type /Page`, not `/Pages`). */
+export const countPdfPages = (pdf: Uint8Array): number =>
+    (Buffer.from(pdf).toString('latin1').match(/\/Type\s*\/Page(?![A-Za-z])/g) ?? []).length;
+
+/** One printed document: the PDF and its page count. */
+export type Printed = { pdf: Buffer; pages: number };
+
+/**
+ * Prints self-contained documents (src/lib/print-document.ts) as a browser prints them: print media, the CSS page
+ * size and margins, backgrounds, after the fonts have loaded; tagged, so the text has a structure and a language.
+ * `work` may print several documents (the one-page CV's fitting): they share one Chromium, and the whole session
+ * stays within OVERALL_TIMEOUT_MS.
+ */
+export const printSession = async <T>(work: (print: (html: string) => Promise<Printed>) => Promise<T>): Promise<T> => {
+    let result: { value: T } | undefined;
+    await withChromium('<!DOCTYPE html><html lang="en"></html>', async (page) => {
+        const print = async (html: string): Promise<Printed> => {
+            await page.setContent(html, { waitUntil: 'load', timeout: 30000 });
+            await page.evaluate(() => document.fonts.ready.then(() => undefined));
+            const pdf = Buffer.from(await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: false }));
+            const pages = countPdfPages(pdf);
+            if (pages < 1) throw new Error('Could not count the pages of the rendered PDF');
+            return { pdf, pages };
+        };
+        result = { value: await work(print) };
+    }, { media: 'print' });
+    if (!result) throw new Error('Chromium produced no PDF');
+    return result.value;
+};
+
+export const printPdf = (html: string): Promise<Printed> => printSession((print) => print(html));
