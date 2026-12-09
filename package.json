@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "axios": "^1.22.0",
@@ -28,6 +29,8 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "@types/formidable": "^2.0.6",
     "@types/lodash": "^4.17.28",
     "@types/node": "^24.19.4",

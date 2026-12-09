@@ -24,3 +24,34 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
       - run: npm audit --omit=dev --audit-level=high
       - run: docker build -t ci-check .
+
+  # Phase F gates: smoke (incl. one PDF), axe in light and dark on Chromium and WebKit (iPhone), the admin editor
+  # round trip. Sample data and throw-away secrets only (tests/e2e/serve.mjs).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 127.0.0.1:27017:27017
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
