@@ -475,7 +475,7 @@ export function PdfLinks() {
   return (
     <p className={s.btns}>
       <a className={`${s.btn} ${s.btnMain}`} href="/resume.pdf"><Icon icon={faDownload} className={s.i} />Full CV (PDF)</a>
-      <a className={s.btn} href="/resume-single-page.pdf"><Icon icon={faDownload} className={s.i} />One-page CV (PDF)</a>
+      <a className={s.btn} href="/resume-single-page.pdf"><Icon icon={faDownload} className={s.i} />One-page (PDF)</a>
     </p>
   );
 }
