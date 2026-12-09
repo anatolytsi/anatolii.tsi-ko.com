@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/common/Icon';
 import { faGraduationCap, faMicroscope, faPencil, faRulerCombined, faSuitcase, faTrash, type IconDef } from '@/components/common/icons';
 import cv from '@/components/cv/Cv.module.scss';
-import type { IPortfolioExperience } from '@/components/portfolio/PortfolioExperience';
+import type { IPortfolioExperience } from '@/lib/cv-types';
 import { Project } from '@/components/portfolio/PortfolioSheet';
 import p from '@/components/portfolio/Portfolio.module.scss';
 import { tempId, type Rec, type Records } from '@/lib/admin/draft';

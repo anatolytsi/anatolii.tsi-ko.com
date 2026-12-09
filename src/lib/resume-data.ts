@@ -1,5 +1,5 @@
 import type { Db } from 'mongodb';
-import { IResumeProps } from '@/components/resume/common';
+import { IResumeProps } from '@/lib/cv-types';
 import { sanitizePersistedRecords } from '@/lib/record-validation';
 
 export type Audience = 'public' | 'admin';
@@ -14,11 +14,9 @@ export const loadResumeData = async (
   db: Db,
   {
     audience,
-    shortVersion = false,
     revealContact = false,
   }: {
     audience: Audience;
-    shortVersion?: boolean;
     /** Keep private contact fields (phone) while applying the public filters: the owner's own PDF export. */
     revealContact?: boolean;
   },
@@ -53,8 +51,6 @@ export const loadResumeData = async (
     ]);
 
   return {
-    shortVersion,
-    forExport: false,
     isAdmin: !isPublic,
     resumeSections,
     personalInfo,

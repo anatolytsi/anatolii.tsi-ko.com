@@ -156,7 +156,7 @@ group or other users can read.
 chown 1001:1001 secrets/auth_secret secrets/admin_username secrets/admin_password_hash secrets/mongodb_uri
 chown 999:999 secrets/mongo_root_username secrets/mongo_root_password secrets/mongo_app_username secrets/mongo_app_password
 chmod 0400 secrets/*; chmod 0700 secrets
-mkdir -p uploads/image/resume uploads/image/portfolio uploads/image/pagePreviews
+mkdir -p uploads/image/resume uploads/image/portfolio
 chown -R 1001:1001 uploads; chmod -R u+rwX,go-w uploads
 ```
 

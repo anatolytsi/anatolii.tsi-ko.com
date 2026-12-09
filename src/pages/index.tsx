@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { StatusSheet } from '@/components/common/StatusSheet';
 import { CvSheet } from '@/components/cv/CvSheet';
 import { HomeIntro } from '@/components/home/HomeIntro';
-import type { IResumeProps } from '@/components/resume/common';
+import type { IResumeProps } from '@/lib/cv-types';
 import { getDb } from '@/lib/mongodb';
 import { loadResumeData } from '@/lib/resume-data';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';

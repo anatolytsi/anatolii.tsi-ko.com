@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PortfolioSheet, publicProjects } from '@/components/portfolio/PortfolioSheet';
-import type { IPortfolioExperience } from '@/components/portfolio/PortfolioExperience';
+import type { IPortfolioExperience } from '@/lib/cv-types';
 import { countProjects, splitFigure } from '@/lib/cv-format';
 
 const now = Date.UTC(2026, 11, 8);

@@ -1,9 +1,0 @@
-@mixin expBlockEdit {
-    display: inline;
-    margin-left: 0.3rem;
-    min-width: 50px;
-
-    @media (min-width: $desktop-size) {
-        display: inline-block;
-    }
-}
