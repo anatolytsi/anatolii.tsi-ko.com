@@ -9,11 +9,11 @@ export const blockAnalytics = (context: BrowserContext) => context.route(ANALYTI
  * same-origin requests are collected in `problems`, so a spec can assert there were none.
  */
 export const test = base.extend<{ problems: string[] }>({
-  context: async ({ context }, use) => {
+  context: async ({ context }, provide) => {
     await blockAnalytics(context);
-    await use(context);
+    await provide(context);
   },
-  problems: [async ({ page, baseURL }, use) => {
+  problems: [async ({ page, baseURL }, provide) => {
     const problems: string[] = [];
     const sameOrigin = (url: string) => url.startsWith(`${baseURL}/`);
     page.on('console', (message) => {
@@ -34,7 +34,7 @@ export const test = base.extend<{ problems: string[] }>({
         problems.push(`${response.status()} ${url}`);
       }
     });
-    await use(problems);
+    await provide(problems);
   }, { auto: true }],
 });
 
