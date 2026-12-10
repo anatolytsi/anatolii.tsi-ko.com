@@ -143,7 +143,9 @@ export const getExport = async (key: ExportKey, render: () => Promise<ExportValu
   if (hit) {
     if (Date.now() - hit.at >= TTL_MS) {
       const failedAt = s.refreshFailedAt.get(key);
-      if (failedAt === undefined || Date.now() - failedAt >= REFRESH_BACKOFF_MS) {
+      // One refresh at a time: a request joining a running one adds no second catch (no duplicate log lines).
+      const running = s.inflight.has(`${key}@${getContentGeneration()}`);
+      if (!running && (failedAt === undefined || Date.now() - failedAt >= REFRESH_BACKOFF_MS)) {
         startRender(key, render).catch((error) => {
           s.refreshFailedAt.set(key, Date.now());
           logBackgroundFailure(key, error);
@@ -165,5 +167,5 @@ export const resetExportServiceForTests = (): void => {
   s.warmTimer = undefined;
   s.renderers.clear();
   s.refreshFailedAt.clear();
-  s.warmEpoch = 0;
+  s.warmEpoch += 1; // never reuse an epoch: a loop left over from an earlier test stays cancelled
 };
