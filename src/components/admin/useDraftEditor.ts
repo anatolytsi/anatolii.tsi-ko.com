@@ -21,6 +21,8 @@ export function useDraftEditor({ initial, show, onClose }: { initial: Records; s
   const savedRef = useRef(initial);
   const draftRef = useRef(initial);
   const savingRef = useRef(false);
+  // A write was sent since the page loaded (its answer may have been lost, so it may be live on the server).
+  const attemptedRef = useRef(false);
   const leaving = useRef(false);
   const form = useRef<FormHandle | null>(null);
   // Retry in the failure toast calls the current save.
@@ -42,6 +44,7 @@ export function useDraftEditor({ initial, show, onClose }: { initial: Records; s
     setSaving(true);
     show({ tone: 'status', text: 'Saving…' });
     const outcome = await saveDraft(savedRef.current, draftRef.current);
+    if (outcome.attempted) attemptedRef.current = true;
     savedRef.current = outcome.saved;
     draftRef.current = outcome.draft;
     setSaved(outcome.saved);
@@ -80,8 +83,8 @@ export function useDraftEditor({ initial, show, onClose }: { initial: Records; s
   }, [show, onClose]);
 
   const discard = useCallback(async () => {
-    // Part of an earlier, failed save may have landed: reload, so the page shows what the server holds.
-    const landed = savedRef.current !== initial;
+    // Part of an earlier, failed save may have landed (or its answer was lost): reload, so the page shows what the server holds.
+    const landed = savedRef.current !== initial || attemptedRef.current;
     savedRef.current = draftRef.current = initial;
     show(null);
     if (landed) {

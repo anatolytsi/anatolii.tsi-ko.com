@@ -66,6 +66,21 @@ describe('saveDraft', () => {
     expect(diff(outcome.saved, outcome.draft).map((op) => `${op.kind}:${'id' in op ? op.id : ''}`)).toEqual(['update:b', 'delete:h']);
   });
 
+  it('reports a write as attempted when its answer was lost, so Discard reloads', async () => {
+    const draft: Records = { ...saved, hobbies: [] };
+    const lost = vi.fn(async () => ({ ok: false as const, message: "the server didn't answer" }));
+    const outcome = await saveDraft(saved, draft, lost);
+    expect(outcome).toMatchObject({ ok: false, attempted: true });
+    expect(outcome.saved).toBe(saved); // nothing recorded as landed: only `attempted` tells Discard to reload
+  });
+
+  it('reports no attempt when nothing was sent', async () => {
+    const send = vi.fn(ok);
+    const outcome = await saveDraft(saved, saved, send);
+    expect(outcome).toMatchObject({ ok: true, attempted: false });
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('does not resend a create whose answer arrived', () => {
     const id = tempId();
     const op: Op = { kind: 'create', collection: 'hobbies', tempId: id, body: { title: 'Go', order: 1, isVisible: true } };
