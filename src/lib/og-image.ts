@@ -74,10 +74,21 @@ export const ogJpeg = (name: string): Promise<OgJpeg | null> => {
   return work;
 };
 
-/** The preview of an uploaded résumé photo URL; null for any other source (the page then links the source itself). */
+/**
+ * The preview of an uploaded résumé photo URL; null for any other source (the page then links the source itself).
+ * The sizes are remembered apart from the JPEG cache: only page renders fill this (with the admin's photo), so
+ * anonymous requests for other images cannot make a page wait for a resize again.
+ */
 export const ogPreview = async (photoSrc: unknown): Promise<OgPreview | null> => {
   if (typeof photoSrc !== 'string' || !photoSrc.startsWith(`${API_URL}/`)) return null;
+  const sizes = processState('og-page-sizes', () => new Map<string, OgPreview>());
   const name = photoSrc.slice(API_URL.length + 1);
+  const known = sizes.get(name);
+  if (known) return known;
   const jpeg = await ogJpeg(name);
-  return jpeg && { path: `${OG_URL}/${name}`, width: jpeg.width, height: jpeg.height };
+  if (!jpeg) return null;
+  const preview = { path: `${OG_URL}/${name}`, width: jpeg.width, height: jpeg.height };
+  sizes.set(name, preview);
+  while (sizes.size > OG_CACHE_MAX) sizes.delete(sizes.keys().next().value as string);
+  return preview;
 };

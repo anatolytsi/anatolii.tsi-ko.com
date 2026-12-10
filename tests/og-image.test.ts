@@ -155,6 +155,15 @@ describe('link-preview tags', () => {
     }
   });
 
+  it('does not resize again for a page after other images evict the preview', async () => {
+    await ogPreview('/api/resume/file/large.jpg');
+    for (let i = 0; i < 10; i++) await ogJpeg(`n${i}.png`);
+    const spy = vi.spyOn(helper, 'resizeToWidth');
+    expect(await ogPreview('/api/resume/file/large.jpg')).toMatchObject({ width: 1200, height: 800 });
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
   it('is allowed by robots.txt', async () => {
     expect(await readFile('public/robots.txt', 'utf8')).toContain('Allow: /api/resume/og/\n');
   });
