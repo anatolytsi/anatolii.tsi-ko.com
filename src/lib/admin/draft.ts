@@ -125,20 +125,24 @@ export const sendOp: Send = async (op) => {
 };
 
 export type SaveOutcome =
-  | { ok: true; saved: Records; draft: Records }
-  | { ok: false; saved: Records; draft: Records; message: string; remaining: number };
+  | { ok: true; saved: Records; draft: Records; attempted: boolean }
+  | { ok: false; saved: Records; draft: Records; message: string; remaining: number; attempted: boolean };
 
 /**
  * Sends the writes one by one and stops at the first failure. The returned copies reflect every write that
- * succeeded, so Save again sends only what is left (no separate retry queue).
+ * succeeded, so Save again sends only what is left (no separate retry queue). `attempted` is true when any write was
+ * sent, even one whose answer was lost: it may be live on the server, so Discard must reload instead of trusting
+ * the local copy.
  */
 export const saveDraft = async (saved: Records, draft: Records, send: Send = sendOp): Promise<SaveOutcome> => {
   const ops = diff(saved, draft);
   let state = { saved, draft };
+  let attempted = false;
   for (let i = 0; i < ops.length; i++) {
+    attempted = true;
     const result = await send(ops[i]);
-    if (!result.ok) return { ok: false, ...state, message: result.message, remaining: ops.length - i };
+    if (!result.ok) return { ok: false, ...state, message: result.message, remaining: ops.length - i, attempted };
     state = applySaved(state.saved, state.draft, ops[i], result.record);
   }
-  return { ok: true, ...state };
+  return { ok: true, ...state, attempted };
 };
