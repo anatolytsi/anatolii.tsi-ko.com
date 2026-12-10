@@ -44,6 +44,13 @@ const nextConfig = {
   },
   async headers() {
     return [{
+      // Font files are cached for a year: a changed font must get a new file name.
+      source: '/fonts/:path*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    }, {
+      source: '/ga-init.js',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }],
+    }, {
       source: '/:path*',
       headers: [
         { key: 'Content-Security-Policy', value: `default-src 'self'; script-src 'self' https://www.googletagmanager.com${isDev ? " 'unsafe-eval'" : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` },

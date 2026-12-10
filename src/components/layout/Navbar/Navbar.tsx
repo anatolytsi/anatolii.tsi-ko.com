@@ -34,12 +34,13 @@ const Navbar = ({ hasPortfolio = false }: { hasPortfolio?: boolean }) => {
   return (
     <header className={`${styles.header} ${scrolled ? styles.scrolled : ''}`} onClick={() => setClickCounter((n) => n + 1)}>
       <nav className={styles.nav} aria-label="Main">
-        <Link href="/" className={styles.name}>Anatolii Tsirkunenko</Link>
+        <Link href="/" prefetch={false} className={styles.name}>Anatolii Tsirkunenko</Link>
         <div className={styles.list}>
           {items.map((menu) => (
             <Link
               key={menu.href}
               href={menu.href}
+              prefetch={false}
               className={styles.item}
               aria-current={menu.href === router.pathname ? 'page' : undefined}
             >

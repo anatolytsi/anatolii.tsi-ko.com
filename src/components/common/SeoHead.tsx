@@ -15,6 +15,7 @@ export function SeoHead({ title, description, path, site = '', image, imageAlt, 
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="author" content="Anatolii Tsirkunenko" />
       <meta name="description" content={description} />
+      {site && <link rel="canonical" href={`${site}${path}`} />}
       {noindex && <meta name="robots" content="noindex" />}
       <meta property="og:type" content="website" />
       <meta property="og:title" content={title} />

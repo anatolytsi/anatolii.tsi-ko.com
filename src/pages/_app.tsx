@@ -13,9 +13,9 @@ export default function App({
       {/* <!-- Global site tag (gtag.js) - Google Analytics --> */}
       <Script
         src="https://www.googletagmanager.com/gtag/js?id=G-7H48CHEZ6F"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
       />
-      <Script src="/ga-init.js" strategy="afterInteractive" />
+      <Script src="/ga-init.js" strategy="lazyOnload" />
       <SessionProvider session={session}>
         <Layout hasPortfolio={pageProps.hasPortfolio === true}>
           <Component {...pageProps} />
