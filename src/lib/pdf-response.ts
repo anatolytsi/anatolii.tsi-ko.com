@@ -3,7 +3,7 @@ import { allowRequestWithinLimit } from '@/lib/request-rate-limit';
 import { ExportBusyError, ExportKey, getExport, isExportCached } from '@/lib/export-service';
 
 /** Where the small HTML page sent in place of a PDF points: the PDF URL again, and the page it was downloaded from. */
-export type PdfLinks = { retry: string; back: string; backLabel: string };
+export type PdfLinks = { retry?: string; back: string; backLabel: string };
 
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -13,12 +13,12 @@ export const pdfStatusPage = (title: string, lede: string, links: PdfLinks): str
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><link rel="stylesheet" href="/css/status.css"></head>
 <body><main class="sheet"><h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(lede)}</p>
-<p class="lnk"><a href="${escapeHtml(links.retry)}">Try again</a><a href="${escapeHtml(links.back)}">${escapeHtml(links.backLabel)}</a></p></main></body></html>
+<p class="lnk">${links.retry ? `<a href="${escapeHtml(links.retry)}">Try again</a>` : ''}<a href="${escapeHtml(links.back)}">${escapeHtml(links.backLabel)}</a></p></main></body></html>
 `;
 
-const sendStatusPage = (res: NextApiResponse, status: number, retryAfter: string, html: string) => {
+export const sendStatusPage = (res: NextApiResponse, status: number, retryAfter: string | null, html: string) => {
   res.statusCode = status;
-  res.setHeader('Retry-After', retryAfter);
+  if (retryAfter) res.setHeader('Retry-After', retryAfter);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');

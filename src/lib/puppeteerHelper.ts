@@ -3,7 +3,6 @@ import fs from "fs";
 import { mkdtemp, rm } from "fs/promises";
 import os from "os";
 import path from "path";
-import { renderToStaticMarkup } from 'react-dom/server';
 import puppeteer, { Browser, Page, Viewport } from 'puppeteer-core';
 import sharp from 'sharp';
 import { readPublicImage, type PublicImage } from '@/lib/image-files';
@@ -70,12 +69,6 @@ export const inlineImages = async (html: string, imageUrl: string, imagesPath: s
         const data = src ? replacements.get(src) : undefined;
         return data ? tag.replace(`src="${src}"`, `src="${data}"`) : '';
     });
-};
-
-export const preparePage = async (component: any, imageUrl: string, imagesPath: string, callback: (page: Page) => Promise<void>,
-                                  viewport: Viewport = {width: 0, height: 0}) => {
-    const html = await inlineImages(renderToStaticMarkup(component), imageUrl, imagesPath);
-    await withChromium(html, callback, { viewport, media: 'screen' });
 };
 
 /**

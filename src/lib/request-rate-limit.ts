@@ -3,28 +3,12 @@ import { getClientIp, rateLimitKey } from '@/lib/client-ip';
 import { processState } from '@/lib/process-state';
 
 const MAX_BUCKETS = 10_000;
-const MAX_ACTIVE_RENDERS = 1;
 
 type Bucket = { timestamps: number[]; windowMs: number };
-const limiter = () => processState('rateLimiter', () => ({ buckets: new Map<string, Bucket>(), activeRenders: 0 }));
+const limiter = () => processState('rateLimiter', () => ({ buckets: new Map<string, Bucket>() }));
 
 export const resetRateLimitsForTests = () => {
-  const state = limiter();
-  state.buckets.clear();
-  state.activeRenders = 0;
-};
-
-/** Process-local concurrency guard for memory-intensive Chromium exports. */
-export const acquireRenderSlot = (): (() => void) | null => {
-  const state = limiter();
-  if (state.activeRenders >= MAX_ACTIVE_RENDERS) return null;
-  state.activeRenders += 1;
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    state.activeRenders -= 1;
-  };
+  limiter().buckets.clear();
 };
 
 /** Process-local backstop; edge limits are still needed across workers and hosts. */

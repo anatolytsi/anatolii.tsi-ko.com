@@ -32,11 +32,6 @@ const resolveExistingImagePath = async (imageName: string, directory: string) =>
   return { canonicalTarget, size: metadata.size };
 };
 
-// This path builder is for trusted server-side writes, such as Puppeteer screenshots.
-export const getImagePath = (imageName: string, directory: string): string => {
-  return resolveImagePaths(imageName, directory).target;
-};
-
 export interface PublicImage {
   bytes: Buffer;
   mime: string;

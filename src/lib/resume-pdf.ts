@@ -3,7 +3,9 @@ import { getServerSession } from 'next-auth';
 import { getAuthOptions } from '@/lib/auth-options';
 import type { ExportKey } from '@/lib/export-service';
 import { renderPortfolioPdf, renderResumePdf } from '@/lib/page-exports';
-import { sendPdfExport } from '@/lib/pdf-response';
+import { getDb } from '@/lib/mongodb';
+import { pdfStatusPage, sendPdfExport, sendStatusPage } from '@/lib/pdf-response';
+import { hasPublicPortfolio } from '@/lib/portfolio-data';
 
 /**
  * Sends the résumé as a PDF download.
@@ -28,11 +30,23 @@ export const sendResumePdf = async (req: NextApiRequest, res: NextApiResponse, s
   });
 };
 
-/** Sends the portfolio as a PDF download: public content only, the same for every visitor. */
-export const sendPortfolioPdf = (req: NextApiRequest, res: NextApiResponse): Promise<void> =>
-  sendPdfExport(req, res, {
+/**
+ * Sends the portfolio as a PDF download: public content only, the same for every visitor. While no project is public
+ * (the nav hides the Portfolio link then), it answers 404 instead of rendering an empty PDF.
+ */
+export const sendPortfolioPdf = async (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
+  // A DB error does not decide "empty": go on, so a cached PDF is still served while the DB is down.
+  const empty = await getDb().then(hasPublicPortfolio).then((has) => !has, () => false);
+  if (empty) {
+    sendStatusPage(res, 404, null, pdfStatusPage('No portfolio yet',
+      'There are no published projects yet. The CV is available in the meantime.',
+      { back: '/resume', backLabel: 'Go to the CV' }));
+    return;
+  }
+  await sendPdfExport(req, res, {
     key: 'portfolio:full',
     render: renderPortfolioPdf,
     filename: 'Anatolii_Tsirkunenko_Portfolio.pdf',
     links: { retry: '/portfolio.pdf', back: '/portfolio', backLabel: 'Back to the portfolio' },
   });
+};
