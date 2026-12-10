@@ -52,9 +52,19 @@
   &[aria-current] { color: var(--ink); font-weight: 700; }
 }
 
+// Below sheet width + 2 x 16px page padding the sheet touches the page padding: line the nav up with it (20px).
+@media screen and (min-width: 761px) and (max-width: 1071px) {
+  .nav { padding: 0 20px; }
+}
+
 @media screen and (max-width: 760px) {
-  .nav { padding: 0 16px; font-size: 15px; }
-  .list { gap: 16px; }
-  // 44px touch targets without changing the look
-  .name, .item { display: inline-block; padding: 12px 0; margin: -12px 0; }
+  .nav { padding: 0 16px; font-size: 15px; gap: 12px; }
+  .list { gap: 0; flex: none; }
+  // 44px touch targets without changing the look: 44px tall, and at least 44px wide. The name gives way first
+  // (ellipsis) when the admin's extra items need the room on a narrow phone.
+  .name { display: inline-block; padding: 12px 0; margin: -12px 0; min-width: 0; overflow: hidden;
+    white-space: nowrap; text-overflow: ellipsis; }
+  .item { display: inline-block; min-width: 44px; padding: 12px 4px; margin: -12px 0; text-align: center;
+    white-space: nowrap; }
+  .item:last-child { padding-right: 0; text-align: right; }
 }

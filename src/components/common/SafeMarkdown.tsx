@@ -28,19 +28,23 @@ const MARKDOWN_IMAGE_SIZES = '(max-width: 960px) 100vw, 960px';
 export const SafeMarkdown = ({ children }: { children: string }) => (
   <Markdown options={{
     disableParsingRawHTML: true,
-    createElement: ((tag: string, props: Record<string, unknown>, ...content: React.ReactNode[]) => {
-      if (!ALLOWED_TAGS.has(tag)) return <>{content}</>;
+    // Keep markdown-to-jsx's key (lists of siblings need it) and the start of an ordered list; drop every other prop.
+    createElement: ((tag: string, props: Record<string, unknown> | null, ...content: React.ReactNode[]) => {
+      const key = typeof props?.key === 'string' || typeof props?.key === 'number' ? props.key : undefined;
+      if (!ALLOWED_TAGS.has(tag)) return <React.Fragment key={key}>{content}</React.Fragment>;
       if (tag === 'a') {
-        const href = safeLink(props.href);
-        return href ? <a href={href} rel="noopener noreferrer">{content}</a> : <>{content}</>;
+        const href = safeLink(props?.href);
+        return href ? <a key={key} href={href} rel="noopener noreferrer">{content}</a> : <React.Fragment key={key}>{content}</React.Fragment>;
       }
       if (tag === 'img') {
-        const src = safeImage(props.src);
+        const src = safeImage(props?.src);
         const srcSet = imageSrcSet(src);
-        return src ? <img src={src} srcSet={srcSet} sizes={srcSet && MARKDOWN_IMAGE_SIZES}
-                          alt={typeof props.alt === 'string' ? props.alt.slice(0, 500) : ''} /> : <></>;
+        return src ? <img key={key} src={src} srcSet={srcSet} sizes={srcSet && MARKDOWN_IMAGE_SIZES}
+                          alt={typeof props?.alt === 'string' ? props.alt.slice(0, 500) : ''} /> : <React.Fragment key={key} />;
       }
-      return React.createElement(tag as keyof React.JSX.IntrinsicElements, null, ...content);
+      const start = tag === 'ol' ? Number(props?.start) : NaN;
+      const attrs = Number.isInteger(start) && start > 1 && start < 1e6 ? { key, start } : { key };
+      return React.createElement(tag as keyof React.JSX.IntrinsicElements, attrs, ...content);
     }) as MarkdownToJSX.CreateElement,
   }}>{children}</Markdown>
 );
