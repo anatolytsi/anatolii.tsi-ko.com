@@ -6,9 +6,11 @@ vi.mock('@/lib/portfolio-data', () => ({ hasPublicPortfolio: (...args: unknown[]
 
 import handler from '@/pages/api/sitemap';
 
-const render = async () => {
-  const res: any = { headers: {} as Record<string, string>, setHeader(k: string, v: string) { this.headers[k] = v; }, status(c: number) { this.code = c; }, end(b: string) { this.body = b; } };
-  await handler({} as any, res);
+const render = async (method = 'GET') => {
+  const res: any = { headers: {} as Record<string, string>, setHeader(k: string, v: string) { this.headers[k] = v; },
+    status(c: number) { this.code = c; return this; }, json(b: unknown) { this.body = b; this.writableEnded = true; },
+    end(b: string) { this.body = b; this.writableEnded = true; } };
+  await handler({ method } as any, res);
   return res as { body: string; code: number; headers: Record<string, string> };
 };
 
@@ -33,5 +35,22 @@ describe('sitemap', () => {
     const { body } = await render();
     expect(body).toContain('/resume</loc>');
     expect(body).not.toContain('/portfolio');
+  });
+
+  it('answers GET and HEAD only: other methods get 405 with Allow, before any lookup', async () => {
+    const { code, headers } = await render('POST');
+    expect(code).toBe(405);
+    expect(headers.Allow).toBe('GET, HEAD');
+    expect(hasPublicPortfolio).not.toHaveBeenCalled();
+  });
+
+  it('answers HEAD like GET, for monitors', async () => {
+    hasPublicPortfolio.mockResolvedValue(false);
+    expect((await render('HEAD')).code).toBe(200);
+  });
+
+  it('claims no last-modified time it does not know', async () => {
+    hasPublicPortfolio.mockResolvedValue(false);
+    expect((await render()).body).not.toContain('<lastmod>');
   });
 });
