@@ -18,7 +18,8 @@ export const QUARANTINE_DIR = 'quarantine';
 // extension, variant suffix: see src/lib/image-variants.ts) belongs to the same upload. UUID is tried first, so a
 // UUID that starts with digits is not mistaken for the legacy form.
 const STEM_RE = /^media-(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d+-\d+)(?![A-Za-z0-9])/i;
-const TOKEN_RE = /media-[A-Za-z0-9-]+/gi;
+// Every start is tried on its own: a greedy token would lose the upload name in `new-media-media-<id>`.
+const START_RE = /media-/gi;
 
 /** An error whose message is safe to print. */
 export class RefusalError extends Error {}
@@ -29,8 +30,8 @@ export const stemOf = (name) => STEM_RE.exec(name)?.[0].toLowerCase() ?? null;
 /** Every upload stem mentioned anywhere in a text. */
 export const stemsIn = (text) => {
   const stems = new Set();
-  for (const [token] of text.matchAll(TOKEN_RE)) {
-    const stem = stemOf(token);
+  for (const { index } of text.matchAll(START_RE)) {
+    const stem = stemOf(text.slice(index, index + 80));
     if (stem) stems.add(stem);
   }
   return stems;

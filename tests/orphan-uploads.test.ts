@@ -78,6 +78,10 @@ describe('stems and rules', () => {
     }
   });
 
+  it('finds a stem that follows another "media-" in the same run', () => {
+    expect([...stemsIn('new-media-media-1699999999999-123456789-1200w.png')]).toEqual(['media-1699999999999-123456789']);
+  });
+
   it('finds stems in Markdown and JSON text', () => {
     const text = JSON.stringify({
       body: `![a](/api/portfolio/file/${variant(UUID)}) and <media-1699999999999-5.png>`,
