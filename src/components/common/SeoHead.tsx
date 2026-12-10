@@ -1,6 +1,7 @@
 import Head from 'next/head';
 
 import type { OgPreview } from '@/lib/og-image';
+import { serializeJsonLd } from '@/lib/person-jsonld';
 
 /**
  * Title, description and link-preview tags (Open Graph, Twitter) for a page. `site` is the canonical origin
@@ -8,8 +9,10 @@ import type { OgPreview } from '@/lib/og-image';
  * on this site (the CV photo); `preview`, when there is one, is the small JPEG of it that is linked instead
  * (src/lib/og-image.ts).
  */
-export function SeoHead({ title, description, path, site = '', image, preview, imageAlt, noindex }: {
+export function SeoHead({ title, description, path, site = '', image, preview, imageAlt, noindex, jsonLd }: {
   title: string; description: string; path: string; site?: string; image?: string; preview?: OgPreview | null; imageAlt?: string; noindex?: boolean;
+  /** schema.org data (src/lib/person-jsonld.ts). A data block, not a script: the CSP does not apply to it. */
+  jsonLd?: Record<string, unknown> | null;
 }) {
   const source = preview?.path ?? image;
   const picture = site && source && source.startsWith('/') && !source.startsWith('//') ? `${site}${source}` : '';
@@ -33,6 +36,7 @@ export function SeoHead({ title, description, path, site = '', image, preview, i
       <meta name="twitter:card" content="summary" />
       <meta name="google-site-verification" content="Bg2kkqcxN64RJ2TRKNBikJO7p4K0vYgD5jgG_HI2JPk" />
       <link rel="icon" href="/favicon.ico" />
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />}
     </Head>
   );
 }

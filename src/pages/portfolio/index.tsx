@@ -9,10 +9,15 @@ import { StatusSheet } from '@/components/common/StatusSheet';
 import { PortfolioSheet, PortfolioTop, publicProjects } from '@/components/portfolio/PortfolioSheet';
 import { getAuthOptions } from '@/lib/auth-options';
 import { getDb } from '@/lib/mongodb';
+import { pageSession, type PageSession } from '@/lib/page-session';
 import { hasPublicPortfolio, loadPortfolioData, type IPortfolioData } from '@/lib/portfolio-data';
 import { siteOrigin } from '@/lib/site-origin';
 
-type PortfolioPageProps = IPortfolioData & { unavailable?: boolean; now?: number; hasPortfolio?: boolean; site?: string };
+type PortfolioPageProps = IPortfolioData & {
+  unavailable?: boolean; now?: number; hasPortfolio?: boolean; site?: string;
+  /** Taken by _app for SessionProvider; the page itself does not get it. */
+  session?: PageSession | null;
+};
 
 // The admin's bar, toasts and editor: loaded only for the admin, in the browser (src/components/admin). A failed chunk
 // load leaves the page as visitors see it.
@@ -65,8 +70,8 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       loadPortfolioData(db, { audience: isAdmin ? 'admin' : 'public' }),
       hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
     ]);
-    if (isAdmin) context.res.setHeader('Cache-Control', 'private, no-store');
-    const props: PortfolioPageProps = { ...data, isAdmin, now: Date.now(), hasPortfolio, site: siteOrigin() };
+    if (session) context.res.setHeader('Cache-Control', 'private, no-store');
+    const props: PortfolioPageProps = { ...data, isAdmin, now: Date.now(), hasPortfolio, site: siteOrigin(), session: pageSession(session) };
     return { props };
   } catch (e) {
     console.error(e);

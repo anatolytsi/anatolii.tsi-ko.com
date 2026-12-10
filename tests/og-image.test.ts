@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import http from 'http';
 import type { AddressInfo } from 'net';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'fs/promises';
 import os from 'os';
 import path from 'path';
 import { createElement, type ReactNode } from 'react';
@@ -14,6 +14,7 @@ vi.mock('next/head', () => ({ default: ({ children }: { children: ReactNode }) =
 
 import { SeoHead } from '@/components/common/SeoHead';
 import { ogJpeg, ogPreview } from '@/lib/og-image';
+import robots from '@/pages/api/robots';
 import handler from '@/pages/api/resume/og/[...slug]';
 import * as helper from '@/lib/puppeteerHelper';
 
@@ -164,7 +165,10 @@ describe('link-preview tags', () => {
     spy.mockRestore();
   });
 
-  it('is allowed by robots.txt', async () => {
-    expect(await readFile('public/robots.txt', 'utf8')).toContain('Allow: /api/resume/og/\n');
+  it('is allowed by robots.txt', () => {
+    let body = '';
+    const res = { writableEnded: false, status() { return res; }, setHeader() {}, end(text: string) { body = text; res.writableEnded = true; } };
+    void robots({ method: 'GET' } as NextApiRequest, res as unknown as NextApiResponse);
+    expect(body).toContain('Allow: /api/resume/og/\n');
   });
 });
