@@ -2,6 +2,7 @@ import Router from 'next/router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { countChanges, saveDraft, type Records } from '@/lib/admin/draft';
+import { leavePrompt } from '@/lib/admin/form-state';
 
 import type { FormHandle } from './forms';
 import type { Toast } from './Toasts';
@@ -10,7 +11,7 @@ type Show = (toast: Toast | null, options?: { fade?: boolean }) => void;
 
 /**
  * The editing session shared by the CV and portfolio editors: the draft, the open form, Save (button and Ctrl S),
- * Discard, and the guard against leaving with unsaved changes. `onClose` returns the page to viewing; after a
+ * Discard, and the guard against leaving with unsaved changes or typed text. `onClose` returns the page to viewing; after a
  * save the page data is reloaded first (Router.replace), so the sheet shows what the server stored.
  */
 export function useDraftEditor({ initial, show, onClose }: { initial: Records; show: Show; onClose: () => void }) {
@@ -108,17 +109,18 @@ export function useDraftEditor({ initial, show, onClose }: { initial: Records; s
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [save]);
 
-  // Leaving with unsaved changes asks first: the browser's own prompt on reload/close, a confirm on in-app links.
+  // Leaving with unsaved changes, or text in the open form, asks first: the browser's own prompt on reload/close, a
+  // confirm on in-app links. The form is asked at the moment of leaving.
   useEffect(() => {
-    if (!changes) return;
+    const prompt = () => (leaving.current ? null : leavePrompt(changes, !!form.current?.dirty()));
     const beforeUnload = (e: BeforeUnloadEvent) => {
-      if (leaving.current) return;
+      if (!prompt()) return;
       e.preventDefault();
       e.returnValue = '';
     };
     const routeChange = () => {
-      if (leaving.current) return;
-      if (window.confirm(`Leave without saving? ${changes} unsaved ${changes === 1 ? 'change' : 'changes'} will be lost.`)) return;
+      const question = prompt();
+      if (!question || window.confirm(question)) return;
       Router.events.emit('routeChangeError', new Error('Navigation cancelled'), Router.asPath, { shallow: false });
       // The Pages Router has no cancel API; throwing from this event is the usual workaround (it stops the change).
       throw 'Navigation cancelled: unsaved changes';
