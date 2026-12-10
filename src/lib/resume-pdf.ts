@@ -35,7 +35,9 @@ export const sendResumePdf = async (req: NextApiRequest, res: NextApiResponse, s
  * (the nav hides the Portfolio link then), it answers 404 instead of rendering an empty PDF.
  */
 export const sendPortfolioPdf = async (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
-  if (!(await hasPublicPortfolio(await getDb()))) {
+  // A DB error does not decide "empty": go on, so a cached PDF is still served while the DB is down.
+  const empty = await getDb().then(hasPublicPortfolio).then((has) => !has, () => false);
+  if (empty) {
     sendStatusPage(res, 404, null, pdfStatusPage('No portfolio yet',
       'There are no published projects yet. The CV is available in the meantime.',
       { back: '/resume', backLabel: 'Go to the CV' }));

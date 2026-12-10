@@ -12,9 +12,12 @@ vi.mock('next-auth', () => ({
   }),
 }));
 vi.mock('@/lib/auth-options', () => ({ getAuthOptions: () => ({}) }));
-const portfolioPublic = vi.hoisted(() => ({ current: true }));
+const portfolioPublic = vi.hoisted(() => ({ current: true as boolean | 'db-down' }));
 vi.mock('@/lib/mongodb', () => ({ getDb: async () => ({}) }));
-vi.mock('@/lib/portfolio-data', () => ({ hasPublicPortfolio: async () => portfolioPublic.current }));
+vi.mock('@/lib/portfolio-data', () => ({ hasPublicPortfolio: async () => {
+  if (portfolioPublic.current === 'db-down') throw new Error('db down');
+  return portfolioPublic.current;
+} }));
 vi.mock('@/lib/page-exports', () => ({ renderResumePdf: render, renderPortfolioPdf: renderPortfolio }));
 
 import resumeRoute from '@/pages/api/export/resume';
@@ -122,6 +125,15 @@ describe('GET /api/export/portfolio', () => {
       expect(r.body).toContain('<p class="lnk"><a href="/resume">Go to the CV</a></p>');
     }
     expect(renderPortfolio).not.toHaveBeenCalled();
+  });
+
+  it('still serves the cached PDF when the empty check cannot reach the DB', async () => {
+    await invoke(portfolioRoute);
+    portfolioPublic.current = 'db-down';
+    const r = await invoke(portfolioRoute);
+    expect(r.status).toBe(200);
+    expect(r.body).toBe('portfolio pdf');
+    expect(renderPortfolio).toHaveBeenCalledTimes(1);
   });
 
   it('serves the public, cacheable portfolio export', async () => {
