@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { getAuthOptions } from '@/lib/auth-options';
 import type { ExportKey } from '@/lib/export-service';
 import { renderPortfolioPdf, renderResumePdf } from '@/lib/page-exports';
-import { dateStamp, sendPdfExport } from '@/lib/pdf-response';
+import { sendPdfExport } from '@/lib/pdf-response';
 
 /**
  * Sends the résumé as a PDF download.
@@ -21,7 +21,7 @@ export const sendResumePdf = async (req: NextApiRequest, res: NextApiResponse, s
   await sendPdfExport(req, res, {
     key,
     render: () => renderResumePdf(singlePage, forOwner),
-    filename: `${dateStamp()}_${singlePage ? 'SinglePage_' : ''}Tsirkunenko_CV.pdf`,
+    filename: `Anatolii_Tsirkunenko_CV${singlePage ? '_one-page' : ''}.pdf`,
     links: { retry: singlePage ? '/resume-single-page.pdf' : '/resume.pdf', back: '/resume', backLabel: 'Back to the CV' },
     owner: forOwner,
     varyOnCookie: true,
@@ -33,6 +33,6 @@ export const sendPortfolioPdf = (req: NextApiRequest, res: NextApiResponse): Pro
   sendPdfExport(req, res, {
     key: 'portfolio:full',
     render: renderPortfolioPdf,
-    filename: `${dateStamp()}_Tsirkunenko_Portfolio.pdf`,
+    filename: 'Anatolii_Tsirkunenko_Portfolio.pdf',
     links: { retry: '/portfolio.pdf', back: '/portfolio', backLabel: 'Back to the portfolio' },
   });

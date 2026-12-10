@@ -246,14 +246,15 @@ function Skills({ markdown, languages }: { markdown: string; languages: { title:
 type Cert = IExperience & { date: number };
 
 function CertRow({ cert, withIssuer }: { cert: Cert; withIssuer: boolean }) {
+  const issuer = cert.issuer?.trim();
   return (
     <li>
       <span>
         <span className={s.ct}><A href={cert.credentialLink} quiet>{cert.title}</A></span>
-        {withIssuer && cert.issuer && <span className={s.meta}><span className={s.sp}>{SEP}</span>{cert.issuer}</span>}
+        {withIssuer && issuer && <span className={s.meta}><span className={s.sp}>{SEP}</span>{issuer}</span>}
       </span>
       {/* the comma shows where the side column puts the date after the issuer: "Coursera, Oct 2023" */}
-      <span className={s.tm}>{withIssuer && cert.issuer && <span className={s.cm}>, </span>}{monthYear(cert.date)}</span>
+      <span className={s.tm}>{withIssuer && issuer && <span className={s.cm}>, </span>}{monthYear(cert.date)}</span>
     </li>
   );
 }
