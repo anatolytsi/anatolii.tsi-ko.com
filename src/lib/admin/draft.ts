@@ -12,7 +12,7 @@ export type Rec = { _id?: string; _rev?: string; _tried?: string[] } & Record<st
 export type Records = Record<string, Rec[]>;
 
 export type Op =
-  | { kind: 'delete'; collection: string; id: string }
+  | { kind: 'delete'; collection: string; id: string; base?: (string | null)[] }
   | { kind: 'update'; collection: string; id: string; body: Record<string, unknown>; base?: (string | null)[] }
   | { kind: 'create'; collection: string; tempId: string; body: Record<string, unknown> };
 
@@ -52,6 +52,9 @@ export const sameValue = (a: unknown, b: unknown): boolean => {
  * The writes that turn `saved` into `draft`: creates and updates first, deletes last, so a save that stops halfway
  * never has removed an entry while its replacement is still unsaved. The draft gains records only through `tempId`.
  */
+/** The revisions a write may replace: the loaded one (always kept) and this tab's attempts of unknown outcome. */
+const baseOf = (saved: Rec) => [saved._rev ?? null, ...(saved._tried ?? []).slice(1 - MAX_BASE)];
+
 export const diff = (saved: Records, draft: Records): Op[] => {
   const deletes: Op[] = [];
   const updates: Op[] = [];
@@ -61,7 +64,7 @@ export const diff = (saved: Records, draft: Records): Op[] => {
     const after = draft[collection] ?? [];
     const kept = new Set(after.map((record) => String(record._id)));
     for (const id of before.keys()) {
-      if (!kept.has(id)) deletes.push({ kind: 'delete', collection, id });
+      if (!kept.has(id)) deletes.push({ kind: 'delete', collection, id, base: baseOf(before.get(id)!) });
     }
     for (const record of after) {
       const id = String(record._id);
@@ -70,11 +73,8 @@ export const diff = (saved: Records, draft: Records): Op[] => {
         continue;
       }
       const old = before.get(id);
-      if (old && !sameValue(body(old), body(record))) {
-        // The revision comes from the saved copy, which no form rewrites.
-        const base = [old._rev ?? null, ...(old._tried ?? [])].slice(-MAX_BASE);
-        updates.push({ kind: 'update', collection, id, body: body(record), base });
-      }
+      // The revision comes from the saved copy, which no form rewrites.
+      if (old && !sameValue(body(old), body(record))) updates.push({ kind: 'update', collection, id, body: body(record), base: baseOf(old) });
     }
   }
   return [...creates, ...updates, ...deletes];
@@ -106,12 +106,14 @@ export const applySaved = (saved: Records, draft: Records, op: Op, stored?: Rec)
 export const apiPath = (collection: string) =>
   `/api/${collection === 'expPortfolios' ? 'portfolio' : 'resume'}/${collection}`;
 
-export type SendResult = { ok: true; record?: Rec } | { ok: false; message: string };
+/** `rejected`: the server refused the write, so it is certainly not stored. */
+export type SendResult = { ok: true; record?: Rec } | { ok: false; message: string; rejected?: boolean };
 export type Send = (op: Op, rev?: string) => Promise<SendResult>;
 
 /** fetch-based sender: same-origin JSON, the API's own error text when it gives one. */
 export const sendOp: Send = async (op, rev) => {
-  const url = op.kind === 'create' ? apiPath(op.collection) : `${apiPath(op.collection)}/${encodeURIComponent(op.id)}`;
+  let url = op.kind === 'create' ? apiPath(op.collection) : `${apiPath(op.collection)}/${encodeURIComponent(op.id)}`;
+  if (op.kind === 'delete' && op.base) url += `?base=${op.base.map(String).join(',')}`;
   try {
     const response = await fetch(url, op.kind === 'delete'
       ? { method: 'DELETE', credentials: 'same-origin' }
@@ -121,9 +123,9 @@ export const sendOp: Send = async (op, rev) => {
     if (op.kind === 'delete' && response.status === 404) return { ok: true };
     if (!response.ok) {
       // The session expired (or the admin signed out in another tab): every route answers 403.
-      if (response.status === 403) return { ok: false, message: 'you are signed out (sign in again in another tab, then retry)' };
+      if (response.status === 403) return { ok: false, rejected: true, message: 'you are signed out (sign in again in another tab, then retry)' };
       const text = data && typeof data.error === 'string' ? data.error : `HTTP ${response.status}`;
-      return { ok: false, message: text };
+      return { ok: false, message: text, rejected: response.status < 500 };
     }
     return { ok: true, record: data && typeof data === 'object' ? data : undefined };
   } catch {
@@ -152,11 +154,11 @@ export const saveDraft = async (saved: Records, draft: Records, send: Send = sen
     const result = await send(op, rev);
     if (!result.ok) {
       // The write may have landed (a lost answer): the next save must accept its revision as its own.
-      if (op.kind === 'update') {
+      if (op.kind === 'update' && !result.rejected) {
         state.saved = {
           ...state.saved,
           [op.collection]: state.saved[op.collection].map((r) =>
-            String(r._id) === op.id ? { ...r, _tried: [...(r._tried ?? []), rev] } : r),
+            String(r._id) === op.id ? { ...r, _tried: [...(r._tried ?? []), rev].slice(1 - MAX_BASE) } : r),
         };
       }
       return { ok: false, ...state, message: result.message, remaining: ops.length - i, attempted };

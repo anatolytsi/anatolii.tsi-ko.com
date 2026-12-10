@@ -9,7 +9,7 @@ vi.mock('@/lib/mongodb', () => ({ getDb: h.getDb }));
 
 import { diff, saveDraft, type Op, type Records, type Send } from '@/lib/admin/draft';
 import { sanitizePersistedRecords } from '@/lib/record-validation';
-import { crudRecordRoute } from '@/utils/resume/api-helper';
+import { crudCollectionRoute, crudRecordRoute } from '@/utils/resume/api-helper';
 
 const ID = 'a'.repeat(24);
 const REV = 'b'.repeat(24);
@@ -31,6 +31,9 @@ beforeEach(() => {
       Object.assign(doc!, $set);
       return { matchedCount: 1 };
     },
+    deleteOne: async (filter: Filter) => ({ deletedCount: matches(filter, h.docs.get(String(filter._id))) && h.docs.delete(String(filter._id)) ? 1 : 0 }),
+    insertOne: async (doc: { _id: unknown }) => { h.docs.set(String(doc._id), { ...doc }); return { insertedId: doc._id }; },
+    countDocuments: async () => h.docs.size,
   }) });
 });
 
@@ -81,6 +84,56 @@ describe('two tabs editing one entry', () => {
     const again = await saveDraft(lost.saved, edit(lost.draft, 'B2'), sender());
     expect(again.ok).toBe(true);
     expect(h.docs.get(ID)!.level).toBe('B2');
+  });
+});
+
+describe('stale deletes, resent creates and refused saves', () => {
+  const remove = async (base?: string) => {
+    const res: any = { statusCode: 200, headersSent: false, writableEnded: false };
+    res.setHeader = () => res;
+    res.status = (code: number) => { res.statusCode = code; return res; };
+    res.json = (data: unknown) => { res.body = data; res.headersSent = res.writableEnded = true; return res; };
+    await crudRecordRoute('languages')({ method: 'DELETE', query: { id: ID, base }, headers: {}, socket: {} } as any, res);
+    return res.statusCode as number;
+  };
+
+  it('does not delete what was edited since the tab loaded', async () => {
+    h.docs.set(ID, { ...language, _rev: REV });
+    expect(await remove('null')).toBe(409);
+    expect(h.docs.has(ID)).toBe(true);
+    expect(await remove(REV)).toBe(200);
+  });
+
+  const create = async (level: string) => {
+    const res: any = { statusCode: 200, headersSent: false, writableEnded: false };
+    res.setHeader = () => res;
+    res.status = (code: number) => { res.statusCode = code; return res; };
+    res.json = (data: unknown) => { res.body = data; res.headersSent = res.writableEnded = true; return res; };
+    await crudCollectionRoute('languages')({
+      method: 'POST', query: {}, headers: { 'content-type': 'application/json' }, body: { ...language, level, _id: OTHER }, socket: {},
+    } as any, res);
+    return res.statusCode as number;
+  };
+
+  it('takes a resent create until someone else has edited the record', async () => {
+    expect(await create('C1')).toBe(201);
+    expect(await create('C2')).toBe(201);
+    await post({ ...language, level: 'A1', _base: [OTHER] }, OTHER);
+    expect(await create('B1')).toBe(409);
+    expect(h.docs.get(OTHER)!.level).toBe('A1');
+  });
+
+  it('keeps the loaded revision however often saving is refused or lost', async () => {
+    for (const rejected of [true, false]) {
+      let state = tab();
+      const draft = edit(state, 'B1');
+      for (let i = 0; i < 30; i++) {
+        state = (await saveDraft(state, draft, async () => ({ ok: false, message: 'no', rejected }))).saved;
+      }
+      expect((await saveDraft(state, draft, sender())).ok).toBe(true);
+      expect(state.languages[0]._tried?.length ?? 0).toBe(rejected ? 0 : 19);
+      h.docs.set(ID, { ...language });
+    }
   });
 });
 

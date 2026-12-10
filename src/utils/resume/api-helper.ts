@@ -59,6 +59,13 @@ const getList = (collection: string) => async (req: NextApiRequest, res: NextApi
   return res.status(200).json(docs);
 };
 
+const isBase = (base: unknown): base is (string | null)[] =>
+  Array.isArray(base) && base.length <= MAX_BASE && base.every((value) => value === null || isRev(value));
+
+const conflict = (res: NextApiResponse) => res.status(409).json({
+  error: 'this entry was changed in another tab or session. Copy your text, reload the page and edit it again',
+});
+
 const saveRecord = (collection: string, requireId: boolean) => async (req: NextApiRequest, res: NextApiResponse) => {
   let updateId: ObjectId | undefined;
   if (requireId) {
@@ -72,10 +79,7 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
   if (!record) return res.status(400).json({ error: 'Invalid record' });
   // The revision this write stores, and (updates) the ones it may replace; null is a record that has none yet.
   const rev = isRev(input._rev) ? input._rev : newRev();
-  if (base !== undefined &&
-      !(Array.isArray(base) && base.length <= MAX_BASE && base.every((value) => value === null || isRev(value)))) {
-    return res.status(400).json({ error: 'Invalid record' });
-  }
+  if (base !== undefined && !isBase(base)) return res.status(400).json({ error: 'Invalid record' });
   const stored = { ...record, _rev: rev };
   const collectionRef = (await getDb()).collection(collection);
   if (updateId) {
@@ -83,11 +87,7 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
     const filter = base ? { _id: updateId, _rev: { $in: base } } : { _id: updateId };
     const result = await collectionRef.updateOne(filter, { $set: stored });
     if (!result.matchedCount) {
-      if (base && await collectionRef.findOne({ _id: updateId }, { projection: { _id: 1 } })) {
-        return res.status(409).json({
-          error: 'this entry was changed in another tab or session. Copy your text, reload the page and edit it again',
-        });
-      }
+      if (base && await collectionRef.findOne({ _id: updateId }, { projection: { _id: 1 } })) return conflict(res);
       return res.status(404).json({ error: 'Record not found' });
     }
     written(req, collection, updateId);
@@ -95,25 +95,34 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
     // failed save (the editor would send it again).
     return res.status(200).json({ ...stored, _id: updateId });
   }
+  // A new record's first revision is the id the editor chose: a resent create can tell "stored by my first attempt,
+  // untouched since" from "edited elsewhere" without remembering anything.
   // The editor names a new record itself (`_id`, 24 hex): a create sent again after a lost answer finds it stored
   // and updates it (the admin may have edited it since) instead of inserting a second copy. No new power: the
   // admin can update any record of the collection anyway.
   const clientId = objectIdFromQuery(typeof req.body?._id === 'string' ? req.body._id : undefined);
+  const created = { ...record, _rev: clientId ? clientId.toHexString() : rev };
   const storeAgain = async (id: ObjectId) => {
-    await collectionRef.updateOne({ _id: id }, { $set: stored });
+    // null: stored before records had revisions.
+    const result = await collectionRef.updateOne({ _id: id, _rev: { $in: [created._rev, null] } }, { $set: created });
+    if (!result.matchedCount) return conflict(res);
     written(req, collection, id);
-    return res.status(201).json({ ...stored, _id: id });
+    return res.status(201).json({ ...created, _id: id });
   };
   if (clientId && await collectionRef.findOne({ _id: clientId }, { projection: { _id: 1 } })) return storeAgain(clientId);
   if (['personalInfo', 'skills'].includes(collection) && await collectionRef.countDocuments({}) > 0) {
     return res.status(409).json({ error: 'This collection allows one record only' });
+  }
+  // One write-up per experience: a second one (two tabs adding the first) would hide one of the texts.
+  if (collection === 'expPortfolios' && await collectionRef.findOne({ experience: record.experience }, { projection: { _id: 1 } })) {
+    return conflict(res);
   }
   if (await collectionRef.countDocuments({}) >= 500) {
     return res.status(409).json({ error: 'Collection record limit reached' });
   }
   let result;
   try {
-    result = await collectionRef.insertOne(clientId ? { ...stored, _id: clientId } : { ...stored });
+    result = await collectionRef.insertOne(clientId ? { ...created, _id: clientId } : { ...created });
   } catch (error) {
     // Two copies of the same create racing: the other one stored it.
     if (clientId && (error as { code?: number })?.code === 11000) return storeAgain(clientId);
@@ -121,15 +130,22 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
   }
   written(req, collection, result.insertedId);
   // No re-read (see above).
-  return res.status(201).json({ ...stored, _id: result.insertedId });
+  return res.status(201).json({ ...created, _id: result.insertedId });
 };
 
 const deleteRecord = (collection: string) => async (req: NextApiRequest, res: NextApiResponse) => {
   if (!(await authorizeMutation(req, res))) return;
   const id = objectIdFromQuery(req.query.id);
   if (!id) return deny(res, 400);
-  const result = await (await getDb()).collection(collection).deleteOne({ _id: id });
-  if (!result.deletedCount) return res.status(404).json({ error: 'Record not found' });
+  // ?base=<rev,...|null>: delete only what the editor saw.
+  const base = typeof req.query.base === 'string' ? req.query.base.split(',').map((v) => (v === 'null' ? null : v)) : undefined;
+  if (base && !isBase(base)) return deny(res, 400);
+  const collectionRef = (await getDb()).collection(collection);
+  const result = await collectionRef.deleteOne(base ? { _id: id, _rev: { $in: base } } : { _id: id });
+  if (!result.deletedCount) {
+    if (base && await collectionRef.findOne({ _id: id }, { projection: { _id: 1 } })) return conflict(res);
+    return res.status(404).json({ error: 'Record not found' });
+  }
   written(req, collection, id, 'admin-delete');
   return res.status(200).json({ deleted: true });
 };
