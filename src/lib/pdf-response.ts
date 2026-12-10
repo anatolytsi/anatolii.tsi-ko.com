@@ -25,8 +25,6 @@ const sendStatusPage = (res: NextApiResponse, status: number, retryAfter: string
   res.end(html);
 };
 
-export const dateStamp = () => new Date().toISOString().slice(0, 10).replaceAll('-', '');
-
 /** A cached export costs nothing to serve; only a render is rate-limited per client. */
 const allowPublicRender = (req: NextApiRequest, key: ExportKey) =>
   isExportCached(key) ||

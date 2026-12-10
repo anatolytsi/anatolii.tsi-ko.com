@@ -1,10 +1,13 @@
+import { createHash } from 'crypto';
 import fs from "fs";
 import { mkdtemp, rm } from "fs/promises";
 import os from "os";
 import path from "path";
 import { renderToStaticMarkup } from 'react-dom/server';
 import puppeteer, { Browser, Page, Viewport } from 'puppeteer-core';
-import { readPublicImage } from '@/lib/image-files';
+import sharp from 'sharp';
+import { readPublicImage, type PublicImage } from '@/lib/image-files';
+import { processState } from '@/lib/process-state';
 
 const IMG_RE = /<img\b[^>]*?\bsrc="([^"]+)"/gi;
 const OVERALL_TIMEOUT_MS = 45_000;
@@ -12,6 +15,36 @@ const OVERALL_TIMEOUT_MS = 45_000;
 const IMG_TAG_RE = /<img\b[^>]*>/gi;
 const IMAGE_PRELOAD_RE = /<link\b(?=[^>]*\brel="preload")(?=[^>]*\bas="image")[^>]*>/gi;
 const RESPONSIVE_ATTR_RE = /\s(?:srcset|sizes)="[^"]*"/gi; // React writes `srcSet`
+
+const PDF_IMAGE_WIDTH = 640; // the photo prints at about 128 CSS px; 640 px keeps it sharp at 5x
+const PDF_IMAGE_CACHE_MAX = 32;
+// Same input limits as uploads (src/lib/uploaded-image.ts): an oversized file throws and the original is used.
+const SHARP_INPUT = { limitInputPixels: 20_000_000, failOn: 'error' } as const;
+
+/** Shrinks a large raster image for the PDF: the original can be several MB of pixels printed at 128 px. */
+export const shrinkForPdf = async (name: string, image: PublicImage): Promise<PublicImage> => {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.mime)) return image;
+    const cache = processState('pdf-image-cache', () => new Map<string, PublicImage>());
+    const key = `${name}:${createHash('sha1').update(image.bytes).digest('hex').slice(0, 16)}`;
+    const cached = cache.get(key);
+    if (cached) return cached;
+    let result = image;
+    try {
+        const meta = await sharp(image.bytes, SHARP_INPUT).metadata();
+        if (meta.width && meta.width > PDF_IMAGE_WIDTH) {
+            const resized = sharp(image.bytes, SHARP_INPUT).rotate().resize({ width: PDF_IMAGE_WIDTH, withoutEnlargement: true });
+            result = meta.hasAlpha
+                ? { bytes: await resized.png().toBuffer(), mime: 'image/png' }
+                : { bytes: await resized.jpeg({ quality: 85, mozjpeg: true }).toBuffer(), mime: 'image/jpeg' };
+        }
+    } catch {
+        console.error(`PDF image resize failed for ${name}`);
+        return image;
+    }
+    cache.set(key, result);
+    while (cache.size > PDF_IMAGE_CACHE_MAX) cache.delete(cache.keys().next().value as string);
+    return result;
+};
 
 export const inlineImages = async (html: string, imageUrl: string, imagesPath: string): Promise<string> => {
     // The export inlines `src` only, so drop `srcset`/`sizes` to keep Chromium on the inlined original.
@@ -25,7 +58,8 @@ export const inlineImages = async (html: string, imageUrl: string, imagesPath: s
         let replacement = '';
         if (src.startsWith(`${imageUrl}/`)) {
             const basename = src.slice(imageUrl.length + 1).split(/[?#]/)[0];
-            const image = await readPublicImage(basename, imagesPath);
+            const original = await readPublicImage(basename, imagesPath);
+            const image = original && await shrinkForPdf(basename, original);
             if (image) replacement = `data:${image.mime};base64,${image.bytes.toString('base64')}`;
         }
         replacements.set(src, replacement);

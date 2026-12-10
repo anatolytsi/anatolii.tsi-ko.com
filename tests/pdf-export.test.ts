@@ -112,7 +112,7 @@ describe('GET /api/export/portfolio', () => {
     expect(r.status).toBe(200);
     expect(r.body).toBe('portfolio pdf');
     expect(r.headers['content-type']).toBe('application/pdf');
-    expect(r.headers['content-disposition']).toMatch(/^inline; filename="\d{8}_Tsirkunenko_Portfolio\.pdf"$/);
+    expect(r.headers['content-disposition']).toMatch(/^inline; filename="Anatolii_Tsirkunenko_Portfolio\.pdf"$/);
     expect(r.headers['cache-control']).toBe('public, max-age=300');
   });
 
