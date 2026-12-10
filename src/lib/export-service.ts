@@ -11,6 +11,7 @@ type ExportValue = Buffer | string;
 const TTL_MS = 60 * 60_000;
 const SLOT_WAIT_MS = 20_000;
 const WARM_DELAY_MS = 10_000;
+const REFRESH_BACKOFF_MS = 5 * 60_000;
 
 export class ExportBusyError extends Error {
   constructor() {
@@ -31,7 +32,14 @@ const state = () => processState('exportService', () => ({
   subscribed: false,
   renderers: new Map<ExportKey, () => Promise<ExportValue>>(),
   warmTimer: undefined as ReturnType<typeof setTimeout> | undefined,
+  warmEpoch: 0,
+  refreshFailedAt: new Map<ExportKey, number>(),
 }));
+
+const logBackgroundFailure = (key: ExportKey, error: unknown) => {
+  const e = error instanceof Error ? error : new Error(String(error));
+  console.error(`[export] ${key} background render failed:`, e.name, e.message);
+};
 
 const isPublicKey = (key: ExportKey) => !key.endsWith(':owner');
 
@@ -49,12 +57,14 @@ const ensureSubscribed = () => {
 const scheduleWarm = () => {
   const s = state();
   if (s.warmTimer) clearTimeout(s.warmTimer);
+  const epoch = ++s.warmEpoch;
   s.warmTimer = setTimeout(() => {
     s.warmTimer = undefined;
     const jobs = [...s.renderers.entries()].filter(([key]) => isPublicKey(key));
     void (async () => {
       for (const [key, render] of jobs) {
-        try { await getExport(key, render); } catch { /* logged by the render path */ }
+        if (s.warmEpoch !== epoch) return;
+        try { await getExport(key, render); } catch (error) { logBackgroundFailure(key, error); }
       }
     })();
   }, WARM_DELAY_MS);
@@ -112,6 +122,7 @@ const startRender = (key: ExportKey, render: () => Promise<ExportValue>): Promis
       if (getContentGeneration() === generation) {
         s.cache.set(key, { value, generation, at: Date.now() });
       }
+      s.refreshFailedAt.delete(key);
       return value;
     } finally {
       release();
@@ -130,7 +141,15 @@ export const getExport = async (key: ExportKey, render: () => Promise<ExportValu
   if (isPublicKey(key)) s.renderers.set(key, render);
   const hit = current(key);
   if (hit) {
-    if (Date.now() - hit.at >= TTL_MS) startRender(key, render).catch(() => {});
+    if (Date.now() - hit.at >= TTL_MS) {
+      const failedAt = s.refreshFailedAt.get(key);
+      if (failedAt === undefined || Date.now() - failedAt >= REFRESH_BACKOFF_MS) {
+        startRender(key, render).catch((error) => {
+          s.refreshFailedAt.set(key, Date.now());
+          logBackgroundFailure(key, error);
+        });
+      }
+    }
     return hit.value;
   }
   return startRender(key, render);
@@ -145,4 +164,6 @@ export const resetExportServiceForTests = (): void => {
   if (s.warmTimer) clearTimeout(s.warmTimer);
   s.warmTimer = undefined;
   s.renderers.clear();
+  s.refreshFailedAt.clear();
+  s.warmEpoch = 0;
 };

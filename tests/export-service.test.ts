@@ -54,13 +54,13 @@ describe('export service', () => {
     expect(await getExport('resume:single', ok)).toBe('ok');
   });
 
-  it('expires entries after 1 hour', async () => {
+  it('serves the stale value after 1 hour and refreshes in the background', async () => {
+    vi.useFakeTimers();
     const render = vi.fn(async () => 'v');
-    const now = Date.now();
-    const spy = vi.spyOn(Date, 'now').mockReturnValue(now);
     await getExport('portfolio:full', render);
-    spy.mockReturnValue(now + 60 * 60_000 + 1);
-    await getExport('portfolio:full', render);
+    await vi.advanceTimersByTimeAsync(60 * 60_000 + 1);
+    expect(await getExport('portfolio:full', render)).toBe('v');
+    await vi.advanceTimersByTimeAsync(0);
     expect(render).toHaveBeenCalledTimes(2);
   });
 
@@ -112,6 +112,45 @@ describe('export service', () => {
       await expect(getExport('portfolio:full', failing)).resolves.toBe('old');
       await vi.advanceTimersByTimeAsync(0);
       expect(failing).toHaveBeenCalledTimes(1);
+    });
+
+    it('backs off 5 minutes after a failed background refresh', async () => {
+      vi.useFakeTimers();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      await getExport('portfolio:full', async () => 'old');
+      await vi.advanceTimersByTimeAsync(HOUR + 1);
+      const failing = vi.fn(async () => { throw new Error('boom'); });
+      await expect(getExport('portfolio:full', failing)).resolves.toBe('old');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(failing).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(4 * 60_000);
+      await expect(getExport('portfolio:full', failing)).resolves.toBe('old');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(failing).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(60_000 + 1);
+      await expect(getExport('portfolio:full', failing)).resolves.toBe('old');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(failing).toHaveBeenCalledTimes(2);
+    });
+
+    it('a newer change stops an in-progress warm-up loop', async () => {
+      vi.useFakeTimers();
+      let finish!: () => void;
+      let calls = 0;
+      const first = vi.fn(() => {
+        calls += 1;
+        return calls === 1 ? Promise.resolve('a') : new Promise<string>((r) => { finish = () => r('a2'); });
+      });
+      const second = vi.fn(async () => 'b');
+      await getExport('resume:full', first);
+      await getExport('portfolio:full', second);
+      onContentChanged();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(first).toHaveBeenCalledTimes(2);
+      onContentChanged();
+      finish();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(second).toHaveBeenCalledTimes(1);
     });
 
     it('warms public keys once, 10 s after a content change, never :owner keys', async () => {
