@@ -15,6 +15,7 @@ vi.mock('next/head', () => ({ default: ({ children }: { children: ReactNode }) =
 import { SeoHead } from '@/components/common/SeoHead';
 import { ogJpeg, ogPreview } from '@/lib/og-image';
 import handler from '@/pages/api/resume/og/[...slug]';
+import * as helper from '@/lib/puppeteerHelper';
 
 let root: string;
 let server: http.Server;
@@ -95,10 +96,39 @@ describe('/api/resume/og', () => {
   });
 
   it('keeps at most 8 previews in memory', async () => {
-    const first = ogJpeg('n0.png');
-    expect(ogJpeg('n0.png')).toBe(first);
+    const first = await ogJpeg('n0.png');
+    expect(await ogJpeg('n0.png')).toBe(first);
     for (let i = 1; i < 10; i++) await ogJpeg(`n${i}.png`);
-    expect(ogJpeg('n0.png')).not.toBe(first);
+    expect(await ogJpeg('n0.png')).not.toBe(first);
+  });
+
+  it('keeps real previews while unknown and broken names are requested', async () => {
+    const kept = await ogJpeg('large.jpg');
+    for (let i = 0; i < 20; i++) await ogJpeg(`absent${i}.jpg`);
+    await ogJpeg('broken.jpg');
+    expect(await ogJpeg('large.jpg')).toBe(kept);
+  });
+
+  it('resizes one image at a time and shares requests for the same one', async () => {
+    let running = 0;
+    let peak = 0;
+    let calls = 0;
+    const real = helper.resizeToWidth;
+    const spy = vi.spyOn(helper, 'resizeToWidth').mockImplementation((bytes, width) => {
+      calls++;
+      peak = Math.max(peak, ++running);
+      const pipeline = real(bytes, width);
+      const done = pipeline.toBuffer.bind(pipeline);
+      pipeline.flatten = () => pipeline;
+      pipeline.jpeg = () => pipeline;
+      pipeline.toBuffer = (async (options: any) => {
+        try { return await done(options); } finally { running--; }
+      }) as any;
+      return pipeline;
+    });
+    await Promise.all(['turned.jpg', 'turned.jpg', 'small.png', 'n1.png', 'n2.png'].map(ogJpeg));
+    spy.mockRestore();
+    expect([calls, peak]).toEqual([4, 1]);
   });
 });
 

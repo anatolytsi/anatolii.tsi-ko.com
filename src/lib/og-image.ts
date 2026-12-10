@@ -2,7 +2,7 @@
  * The link-preview picture (og:image): a public résumé image as a JPEG at most 1200 px wide, made on demand and
  * served by /api/resume/og/<name>. Upload names are unique, so a name always means the same bytes. Server only.
  */
-import { readPublicImage } from '@/lib/image-files';
+import { openPublicImage, readPublicImage } from '@/lib/image-files';
 import { processState } from '@/lib/process-state';
 import { resizeToWidth } from '@/lib/puppeteerHelper';
 import { SAFE_NAME } from '@/lib/serve-image';
@@ -31,19 +31,47 @@ const render = async (name: string): Promise<OgJpeg | null> => {
   }
 };
 
+/** Is there such an image? Cheap (reads the first bytes only), so unknown names cost nothing further. */
+const exists = async (name: string) => {
+  const found = await openPublicImage(name, IMAGES_URL);
+  found?.stream.destroy();
+  return found !== null;
+};
+
+// The endpoint is anonymous: one resize at a time (each holds the original and decodes up to 20 MP), and unknown or
+// broken names never take a place in the cache.
+const state = () => processState('og-image', () => ({
+  cache: new Map<string, OgJpeg>(),
+  pending: new Map<string, Promise<OgJpeg | null>>(),
+  queue: Promise.resolve() as Promise<unknown>,
+}));
+
+const make = async (name: string): Promise<OgJpeg | null> => {
+  if (!(await exists(name))) return null;
+  const og = state();
+  const turn = og.queue.then(() => render(name));
+  og.queue = turn.catch(() => null);
+  const jpeg = await turn;
+  if (jpeg) {
+    og.cache.set(name, jpeg);
+    while (og.cache.size > OG_CACHE_MAX) og.cache.delete(og.cache.keys().next().value as string);
+  }
+  return jpeg;
+};
+
 /** The preview JPEG of a public résumé image, or null if there is no such image or it cannot be decoded. */
 export const ogJpeg = (name: string): Promise<OgJpeg | null> => {
   if (!SAFE_NAME.test(name)) return Promise.resolve(null);
-  // Promises are cached, so concurrent requests for one image share a single resize.
-  const cache = processState('og-image-cache', () => new Map<string, Promise<OgJpeg | null>>());
-  let entry = cache.get(name);
-  if (!entry) {
-    entry = render(name);
-    cache.set(name, entry);
-    while (cache.size > OG_CACHE_MAX) cache.delete(cache.keys().next().value as string);
-    void entry.then((result) => { if (!result) cache.delete(name); });
+  const { cache, pending } = state();
+  const cached = cache.get(name);
+  if (cached) return Promise.resolve(cached);
+  // Concurrent requests for one image share a single resize.
+  let work = pending.get(name);
+  if (!work) {
+    work = make(name).finally(() => pending.delete(name));
+    pending.set(name, work);
   }
-  return entry;
+  return work;
 };
 
 /** The preview of an uploaded résumé photo URL; null for any other source (the page then links the source itself). */
