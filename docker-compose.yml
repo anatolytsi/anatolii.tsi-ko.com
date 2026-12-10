@@ -47,6 +47,7 @@ services:
       NEXTAUTH_URL_INTERNAL: http://127.0.0.1:3000
       TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:?Set TRUSTED_PROXY_IPS to the reverse proxy IP or CIDR}
       CHROMIUM_NO_SANDBOX: ${CHROMIUM_NO_SANDBOX:-0}
+      SITE_NOINDEX: ${SITE_NOINDEX:-}
     secrets:
       - auth_secret
       - admin_username

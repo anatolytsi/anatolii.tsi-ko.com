@@ -133,6 +133,7 @@ Edit `.env`:
 | `MONGO_IMAGE` | no | Defaults to `mongo:7.0`. When you restore existing data files, use the same major version that wrote them. |
 | `CHROMIUM_NO_SANDBOX` | no | `1` only if the sandbox check in step 7 fails. |
 | `WEB_TAG` | no | The image tag for the web service (default `latest`). |
+| `SITE_NOINDEX` | no | `1` on a test deployment: every response carries `X-Robots-Tag: noindex, nofollow`. Off by default. |
 
 The `*_FILE` entries point to the secret files. Keep the defaults from `.env.example`.
 
