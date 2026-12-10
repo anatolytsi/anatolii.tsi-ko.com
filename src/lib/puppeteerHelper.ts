@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import fs from "fs";
 import { mkdtemp, rm } from "fs/promises";
 import os from "os";
@@ -17,19 +18,21 @@ const RESPONSIVE_ATTR_RE = /\s(?:srcset|sizes)="[^"]*"/gi; // React writes `srcS
 
 const PDF_IMAGE_WIDTH = 640; // the photo prints at about 128 CSS px; 640 px keeps it sharp at 5x
 const PDF_IMAGE_CACHE_MAX = 32;
+// Same input limits as uploads (src/lib/uploaded-image.ts): an oversized file throws and the original is used.
+const SHARP_INPUT = { limitInputPixels: 20_000_000, failOn: 'error' } as const;
 
 /** Shrinks a large raster image for the PDF: the original can be several MB of pixels printed at 128 px. */
 export const shrinkForPdf = async (name: string, image: PublicImage): Promise<PublicImage> => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.mime)) return image;
     const cache = processState('pdf-image-cache', () => new Map<string, PublicImage>());
-    const key = `${name}:${image.bytes.length}`;
+    const key = `${name}:${createHash('sha1').update(image.bytes).digest('hex').slice(0, 16)}`;
     const cached = cache.get(key);
     if (cached) return cached;
     let result = image;
     try {
-        const meta = await sharp(image.bytes).metadata();
+        const meta = await sharp(image.bytes, SHARP_INPUT).metadata();
         if (meta.width && meta.width > PDF_IMAGE_WIDTH) {
-            const resized = sharp(image.bytes).rotate().resize({ width: PDF_IMAGE_WIDTH, withoutEnlargement: true });
+            const resized = sharp(image.bytes, SHARP_INPUT).rotate().resize({ width: PDF_IMAGE_WIDTH, withoutEnlargement: true });
             result = meta.hasAlpha
                 ? { bytes: await resized.png().toBuffer(), mime: 'image/png' }
                 : { bytes: await resized.jpeg({ quality: 85, mozjpeg: true }).toBuffer(), mime: 'image/jpeg' };

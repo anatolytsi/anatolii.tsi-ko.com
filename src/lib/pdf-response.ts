@@ -25,7 +25,6 @@ const sendStatusPage = (res: NextApiResponse, status: number, retryAfter: string
   res.end(html);
 };
 
-
 /** A cached export costs nothing to serve; only a render is rate-limited per client. */
 const allowPublicRender = (req: NextApiRequest, key: ExportKey) =>
   isExportCached(key) ||
