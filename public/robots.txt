@@ -1,8 +1,0 @@
-User-agent: *
-# Link previews (og:image) load the portrait from here; the rest of /api stays out.
-Allow: /api/resume/file/
-Disallow: /account/*
-Disallow: /api/*
-Allow: /
-
-Sitemap: https://anatolii.tsi-ko.com/sitemap.xml

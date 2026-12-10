@@ -27,6 +27,7 @@ const nextConfig = {
         source: '/sitemap.xml',
         destination: '/api/sitemap',
       },
+      { source: '/robots.txt', destination: '/api/robots' },
       // PDF exports: public, crawlable URLs for the API routes (robots.txt disallows /api/).
       { source: '/resume.pdf', destination: '/api/export/resume' },
       { source: '/resume-single-page.pdf', destination: '/api/export/resume?singlePage=true' },
