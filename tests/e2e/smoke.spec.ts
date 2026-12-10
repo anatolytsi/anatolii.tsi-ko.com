@@ -48,7 +48,7 @@ test('pages carry link-preview tags with absolute URLs', async ({ page, baseURL 
     await expect(page).toHaveTitle(title);
     expect(await page.locator('meta[property="og:title"]').getAttribute('content')).toMatch(title);
     expect(await page.locator('meta[property="og:url"]').getAttribute('content')).toBe(`${baseURL}${path === '/' ? '/' : path}`);
-    expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toMatch(new RegExp(`^${baseURL}/api/resume/file/media-`));
+    expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toMatch(new RegExp(`^${baseURL}/api/resume/og/media-`));
     expect(await page.locator('meta[name="description"]').getAttribute('content')).not.toBe('');
   }
 });

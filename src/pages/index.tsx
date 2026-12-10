@@ -7,18 +7,19 @@ import { SITE_DESCRIPTION } from '@/content/home';
 import type { IResumeProps } from '@/lib/cv-types';
 import { getDb } from '@/lib/mongodb';
 import { loadResumeData } from '@/lib/resume-data';
+import { ogPreview, type OgPreview } from '@/lib/og-image';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
 import { siteOrigin } from '@/lib/site-origin';
 
-type HomeProps = { data?: IResumeProps; site?: string };
+type HomeProps = { data?: IResumeProps; site?: string; preview?: OgPreview | null };
 
 /** Home (reviews/ui-design.md §4): a short first impression; the CV is on /resume. Public data for everyone. */
-export default function Home({ data, site = '' }: HomeProps) {
+export default function Home({ data, site = '', preview }: HomeProps) {
   const name = data?.personalInfo?.fullName?.trim() || 'Anatolii Tsirkunenko';
   return (
     <>
       <SeoHead title={`${name} · Software engineer`} description={SITE_DESCRIPTION} path="/" site={site}
-               image={data?.personalInfo?.photoSrc} imageAlt={`Portrait of ${name}`} />
+               image={data?.personalInfo?.photoSrc} preview={preview} imageAlt={`Portrait of ${name}`} />
       {data ? (
         <HomePage data={data} />
       ) : (
@@ -37,7 +38,8 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       loadResumeData(db, { audience: 'public' }),
       hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
     ]);
-    return { props: { data, hasPortfolio, site: siteOrigin() } };
+    const preview = await ogPreview(data.personalInfo?.photoSrc);
+    return { props: { data, hasPortfolio, site: siteOrigin(), preview } };
   } catch (e) {
     console.error(e);
     context.res.statusCode = 503;

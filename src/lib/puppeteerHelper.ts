@@ -20,6 +20,10 @@ const PDF_IMAGE_CACHE_MAX = 32;
 // Same input limits as uploads (src/lib/uploaded-image.ts): an oversized file throws and the original is used.
 const SHARP_INPUT = { limitInputPixels: 20_000_000, failOn: 'error' } as const;
 
+/** An upright (EXIF-rotated) copy of the image at most `width` px wide, as a sharp pipeline. */
+export const resizeToWidth = (bytes: Buffer, width: number) =>
+    sharp(bytes, SHARP_INPUT).rotate().resize({ width, withoutEnlargement: true });
+
 /** Shrinks a large raster image for the PDF: the original can be several MB of pixels printed at 128 px. */
 export const shrinkForPdf = async (name: string, image: PublicImage): Promise<PublicImage> => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.mime)) return image;
@@ -31,7 +35,7 @@ export const shrinkForPdf = async (name: string, image: PublicImage): Promise<Pu
     try {
         const meta = await sharp(image.bytes, SHARP_INPUT).metadata();
         if (meta.width && meta.width > PDF_IMAGE_WIDTH) {
-            const resized = sharp(image.bytes, SHARP_INPUT).rotate().resize({ width: PDF_IMAGE_WIDTH, withoutEnlargement: true });
+            const resized = resizeToWidth(image.bytes, PDF_IMAGE_WIDTH);
             result = meta.hasAlpha
                 ? { bytes: await resized.png().toBuffer(), mime: 'image/png' }
                 : { bytes: await resized.jpeg({ quality: 85, mozjpeg: true }).toBuffer(), mime: 'image/jpeg' };

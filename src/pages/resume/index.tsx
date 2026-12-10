@@ -10,6 +10,7 @@ import { StatusSheet } from '@/components/common/StatusSheet';
 import { getAuthOptions } from '@/lib/auth-options';
 import type { IResumeProps } from '@/lib/cv-types';
 import { getDb } from '@/lib/mongodb';
+import { ogPreview, type OgPreview } from '@/lib/og-image';
 import { onePagePages } from '@/lib/pdf-fit';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
 import { loadResumeData } from '@/lib/resume-data';
@@ -17,7 +18,7 @@ import { siteOrigin } from '@/lib/site-origin';
 
 /** `now`: the server's clock, so durations hydrate to the same text. */
 type ResumePageProps = IResumeProps & {
-  unavailable?: boolean; now?: number; hasPortfolio?: boolean; site?: string;
+  unavailable?: boolean; now?: number; hasPortfolio?: boolean; site?: string; preview?: OgPreview | null;
   /** Admin only: pages of the last one-page PDF of this content (src/lib/pdf-fit.ts); null if not rendered yet. */
   onePagePdfPages?: number | null;
 };
@@ -54,7 +55,7 @@ function ResumeView(props: ResumePageProps) {
     <>
       <SeoHead title={`CV · ${name}`} path="/resume" site={props.site}
                description="Curriculum vitae: experience, projects, education and skills of an embedded and cellular software engineer in Munich."
-               image={props.personalInfo?.photoSrc} imageAlt={`Portrait of ${name}`} />
+               image={props.personalInfo?.photoSrc} preview={props.preview} imageAlt={`Portrait of ${name}`} />
       {props.isAdmin && (
         <AdminCv data={props} now={now} editing={editing} setEditing={setEditing} onePagePdfPages={props.onePagePdfPages} />
       )}
@@ -74,6 +75,7 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
     ]);
     const props: ResumePageProps = { ...data, hasPortfolio, isAdmin, now: Date.now(), site: siteOrigin() };
+    props.preview = await ogPreview(data.personalInfo?.photoSrc);
     if (isAdmin) {
       context.res.setHeader('Cache-Control', 'private, no-store');
       props.onePagePdfPages = onePagePages() ?? null;
