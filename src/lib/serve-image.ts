@@ -14,8 +14,9 @@ export const servePublicImage = async (
   directory: string,
   cacheControl: string,
 ) => {
-  if (req.method !== "GET") {
-    res.setHeader("Allow", "GET");
+  const head = req.method === "HEAD";
+  if (req.method !== "GET" && !head) {
+    res.setHeader("Allow", "GET, HEAD");
     return res.status(405).end();
   }
   const imageName = Array.isArray(req.query.slug) ? req.query.slug.join("/") : req.query.slug || "";
@@ -28,6 +29,10 @@ export const servePublicImage = async (
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
   res.status(200);
+  if (head) {
+    image.stream.destroy();
+    return res.end();
+  }
   try {
     await pipeline(image.stream, res);
   } catch {

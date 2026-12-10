@@ -40,7 +40,7 @@ beforeAll(async () => {
     const nextRes = Object.assign(res, {
       status(code: number) { res.statusCode = code; return nextRes; },
     }) as unknown as NextApiResponse;
-    void servePublicImage(nextReq, nextRes, '/image/test', 'no-cache');
+    void servePublicImage(nextReq, nextRes, '/image/test', 'public, max-age=31536000, immutable');
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   port = (server.address() as AddressInfo).port;
@@ -79,5 +79,23 @@ describe('servePublicImage', () => {
     expect((await fetch(`http://127.0.0.1:${port}/${encodeURIComponent('..%2Fx.png')}`)).status).toBe(404);
     expect((await fetch(`http://127.0.0.1:${port}/x.svg`)).status).toBe(404);
     expect(opened).toHaveLength(0);
+  });
+
+  it('sends the long immutable cache header', async () => {
+    const res = await fetch(`http://127.0.0.1:${port}/big.png`);
+    await res.arrayBuffer();
+    expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+  });
+
+  it('answers HEAD like GET without a body, and still refuses other methods', async () => {
+    const head = await fetch(`http://127.0.0.1:${port}/big.png`, { method: 'HEAD' });
+    expect(head.status).toBe(200);
+    expect(head.headers.get('content-type')).toBe('image/png');
+    expect(Number(head.headers.get('content-length'))).toBe(8 * 1024 * 1024 + 8);
+    expect(head.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect((await head.arrayBuffer()).byteLength).toBe(0);
+    const post = await fetch(`http://127.0.0.1:${port}/big.png`, { method: 'POST' });
+    expect(post.status).toBe(405);
+    expect(post.headers.get('allow')).toBe('GET, HEAD');
   });
 });

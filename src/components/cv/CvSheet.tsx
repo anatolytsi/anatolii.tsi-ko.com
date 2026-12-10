@@ -319,7 +319,7 @@ function Header({ info }: { info: IResumeProps['personalInfo'] }) {
   return (
     <header className={s.band}>
       {photo && (
-        <img className={s.photo} src={photo} srcSet={srcSet} sizes={srcSet && '(max-width: 760px) 72px, 128px'} width={128} height={128}
+        <img className={s.photo} src={photo} srcSet={srcSet} sizes={srcSet && '(max-width: 760px) 96px, 128px'} width={128} height={128}
              alt={`Portrait of ${info.fullName}`} />
       )}
       <h1>{info.fullName}</h1>
