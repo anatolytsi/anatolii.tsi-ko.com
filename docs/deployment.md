@@ -225,6 +225,22 @@ get WebP copies at each of 200, 400, 800 and 1600 px that is narrower than the o
 Pages offer them through `srcset`. Images uploaded before this feature have no width in their name and are shown
 as before, without `srcset`; upload them again to get the copies.
 
+### Unused images
+
+Replacing or removing an image in a record leaves its files in `./uploads`. List the files that no database record
+mentions (a dry run, which changes nothing):
+
+```sh
+docker compose exec web node scripts/orphan-uploads.mjs
+```
+
+Add `--move` to move the listed files into `uploads/quarantine/<date>/`. Nothing is deleted. Only files older than
+seven days are considered, and the script stops without moving anything if it cannot read the database or if the
+database mentions none of the files. Quarantined files are not served. To restore one, move it back to the same path
+under `uploads/`. Delete old quarantine folders by hand once the site has been checked; until then they are included
+in upload backups. Images used only outside the database, such as in an editor draft that was never saved, count as
+unused.
+
 ## 8. Backups
 
 `scripts/backup-resume.sh` dumps the database and, optionally, archives the uploads directory. Each archive gets a

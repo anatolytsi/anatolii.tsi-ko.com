@@ -37,6 +37,8 @@ RUN addgroup --system --gid 1001 nodejs \
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+# Maintenance script, run with `docker compose exec web node scripts/orphan-uploads.mjs`.
+COPY --from=builder /app/scripts/orphan-uploads.mjs ./scripts/orphan-uploads.mjs
 
 RUN mkdir -p /app/uploads /app/.next/cache \
  && chown 1001:1001 /app/uploads /app/.next/cache
