@@ -4,32 +4,47 @@ import { Icon } from '@/components/common/Icon';
 import { faArrowDown, faArrowUp, faEye, faEyeSlash, faPlusCircle, faTrash } from '@/components/common/icons';
 import { ENTRY_FORMS, fromForm, normalizeLink, toForm, type FieldSpec, type FormErrors, type FormValues, type Website } from '@/lib/admin/entry-form';
 import { tempId, type Rec } from '@/lib/admin/draft';
+import { sameValues } from '@/lib/admin/form-state';
 import { validateRecord } from '@/lib/record-validation';
 
 import s from './Admin.module.scss';
 
-/** What the editor calls before Save (Ctrl S): commit the open form, or say why not (its errors are shown). */
-export type FormHandle = { commit: () => boolean };
+/**
+ * What the editor asks of the open form. `commit` (before Save, Ctrl S): commit it, or say why not (its errors are
+ * shown). `dirty` (before leaving): it holds text that differs from what it opened with.
+ */
+export type FormHandle = { commit: () => boolean; dirty: () => boolean };
 
 type FormShell = {
   label: string;
   handle: Ref<FormHandle>;
   commit: () => boolean;
   onCancel: () => void;
+  /** The form's current state; what it was on opening is what `dirty` compares against. */
+  values: unknown;
   children: ReactNode;
   formError?: string;
   busy?: boolean;
 };
 
-/** The frame of every inline form: Escape cancels, Done commits; the first field takes focus when it opens. */
-function Shell({ label, handle, commit, onCancel, children, formError, busy }: FormShell) {
+/**
+ * The frame of every inline form: Escape cancels (asking first if something was typed), Done commits; the first field
+ * takes focus when it opens.
+ */
+function Shell({ label, handle, commit, onCancel, values, children, formError, busy }: FormShell) {
   const ref = useRef<HTMLDivElement>(null);
-  useImperativeHandle(handle, () => ({ commit }), [commit]);
+  const [opened] = useState(() => values);
+  const dirty = () => !sameValues(opened, values);
+  const cancel = () => {
+    if (dirty() && !window.confirm('Discard what you typed?')) return;
+    onCancel();
+  };
+  useImperativeHandle(handle, () => ({ commit, dirty }));
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('input:not([type=checkbox]):not([type=file]), textarea')?.focus();
   }, []);
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && !busy) { e.stopPropagation(); onCancel(); }
+    if (e.key === 'Escape' && !busy) { e.stopPropagation(); cancel(); }
     // Enter in a one-line field is Done (as in any form); a text area keeps its new lines.
     const target = e.target as HTMLInputElement;
     if (e.key === 'Enter' && !e.nativeEvent.isComposing && target.tagName === 'INPUT' && !['checkbox', 'file'].includes(target.type)) {
@@ -42,7 +57,7 @@ function Shell({ label, handle, commit, onCancel, children, formError, busy }: F
       {children}
       {formError && <p className={s.formErr} role="alert">{formError}</p>}
       <div className={s.fa}>
-        <button className={`${s.btn} ${s.gh}`} type="button" disabled={busy} onClick={onCancel}>Cancel</button>
+        <button className={`${s.btn} ${s.gh}`} type="button" disabled={busy} onClick={cancel}>Cancel</button>
         <button className={s.btn} type="button" disabled={busy} onClick={() => commit()}>Done</button>
       </div>
     </div>
@@ -156,7 +171,7 @@ export function EntryForm({ collection, record, label, handle, onDone, onCancel 
 
   return (
     <div ref={root}>
-      <Shell label={label} handle={handle} commit={commit} onCancel={onCancel} formError={errors.form}>
+      <Shell label={label} handle={handle} commit={commit} onCancel={onCancel} values={values} formError={errors.form}>
         <div className={s.g2}>{(ENTRY_FORMS[collection] ?? []).map(field)}</div>
       </Shell>
     </div>
@@ -252,7 +267,7 @@ export function HeaderForm({ record, handle, onDone, onCancel }: {
 
   return (
     <div ref={root}>
-      <Shell label="Editing: header" handle={handle} commit={commit} onCancel={onCancel} formError={errors.form} busy={uploading}>
+      <Shell label="Editing: header" handle={handle} commit={commit} onCancel={onCancel} values={values} formError={errors.form} busy={uploading}>
         <div className={s.g2}>
           {input('fullName', 'Name', undefined, { autoComplete: 'name' })}
           <div className={s.fl}>
@@ -378,7 +393,7 @@ export function SkillsForm({ skills, languages, handle, onDone, onCancel }: {
   };
   return (
     <div ref={root}>
-      <Shell label="Editing: skills" handle={handle} commit={commit} onCancel={onCancel}>
+      <Shell label="Editing: skills" handle={handle} commit={commit} onCancel={onCancel} values={{ markdown, rows }}>
         <Field id={`${id}-md`} label="Skills" hint='one group per paragraph: **Label** items' error={errors.skills} wide>
           <textarea id={`${id}-md`} rows={8} value={markdown} onChange={(e) => setMarkdown(e.target.value)} {...invalid(`${id}-md`, errors.skills)} />
         </Field>
@@ -408,7 +423,7 @@ export function HobbiesForm({ hobbies, handle, onDone, onCancel }: {
   };
   return (
     <div ref={root}>
-      <Shell label="Editing: interests" handle={handle} commit={commit} onCancel={onCancel}>
+      <Shell label="Editing: interests" handle={handle} commit={commit} onCancel={onCancel} values={rows}>
         <div className={s.fl}><RowsEditor rows={rows} onChange={setRows} noun="Interest" errors={errors} /></div>
       </Shell>
     </div>
@@ -471,7 +486,7 @@ export function WriteupForm({ experienceId, title, description, handle, onDone, 
 
   return (
     <div ref={root}>
-      <Shell label={`Write-up: ${title}`} handle={handle} commit={commit} onCancel={onCancel} busy={uploading}>
+      <Shell label={`Write-up: ${title}`} handle={handle} commit={commit} onCancel={onCancel} values={text} busy={uploading}>
         <Field id={`${id}-md`} label="Write-up" wide error={error}
                hint="Markdown. The first image is shown beside the text; write what it shows inside the [ ]">
           <textarea id={`${id}-md`} ref={area} rows={12} value={text} onChange={(e) => setText(e.target.value)}
