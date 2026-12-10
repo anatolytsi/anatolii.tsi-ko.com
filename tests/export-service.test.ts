@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ExportBusyError, getExport, resetExportServiceForTests } from '@/lib/export-service';
+import { ExportBusyError, getExport, isExportCached, resetExportServiceForTests } from '@/lib/export-service';
 import { onContentChanged } from '@/lib/content-version';
 
 describe('export service', () => {
@@ -73,5 +73,74 @@ describe('export service', () => {
     const assertion = expect(waiting).rejects.toBeInstanceOf(ExportBusyError);
     await vi.advanceTimersByTimeAsync(60_001);
     await assertion;
+  });
+
+  describe('stale-while-revalidate and warm-up', () => {
+    const HOUR = 60 * 60_000;
+
+    it('serves a stale same-generation entry immediately and refreshes once in the background', async () => {
+      vi.useFakeTimers();
+      await getExport('portfolio:full', async () => 'old');
+      await vi.advanceTimersByTimeAsync(HOUR + 1);
+      let finish!: () => void;
+      const render = vi.fn(() => new Promise<string>((r) => { finish = () => r('new'); }));
+      expect(isExportCached('portfolio:full')).toBe(true);
+      expect(await getExport('portfolio:full', render)).toBe('old');
+      expect(await getExport('portfolio:full', render)).toBe('old');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(render).toHaveBeenCalledTimes(1);
+      finish();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await getExport('portfolio:full', render)).toBe('new');
+      expect(render).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not serve an entry of another generation stale', async () => {
+      vi.useFakeTimers();
+      await getExport('portfolio:full', async () => 'old');
+      await vi.advanceTimersByTimeAsync(HOUR + 1);
+      onContentChanged();
+      expect(isExportCached('portfolio:full')).toBe(false);
+      expect(await getExport('portfolio:full', async () => 'fresh')).toBe('fresh');
+    });
+
+    it('does not reject the caller when the background refresh fails', async () => {
+      vi.useFakeTimers();
+      await getExport('portfolio:full', async () => 'old');
+      await vi.advanceTimersByTimeAsync(HOUR + 1);
+      const failing = vi.fn(async () => { throw new Error('boom'); });
+      await expect(getExport('portfolio:full', failing)).resolves.toBe('old');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(failing).toHaveBeenCalledTimes(1);
+    });
+
+    it('warms public keys once, 10 s after a content change, never :owner keys', async () => {
+      vi.useFakeTimers();
+      const pub = vi.fn(async () => 'p');
+      const owner = vi.fn(async () => 'o');
+      await getExport('resume:full', pub);
+      await getExport('resume:full:owner', owner);
+      onContentChanged();
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(pub).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(pub).toHaveBeenCalledTimes(2);
+      expect(owner).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(pub).toHaveBeenCalledTimes(2);
+    });
+
+    it('debounces several changes into one warm-up', async () => {
+      vi.useFakeTimers();
+      const pub = vi.fn(async () => 'p');
+      await getExport('portfolio:full', pub);
+      onContentChanged();
+      await vi.advanceTimersByTimeAsync(6_000);
+      onContentChanged();
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(pub).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(4_000);
+      expect(pub).toHaveBeenCalledTimes(2);
+    });
   });
 });

@@ -10,6 +10,7 @@ type ExportValue = Buffer | string;
 
 const TTL_MS = 60 * 60_000;
 const SLOT_WAIT_MS = 20_000;
+const WARM_DELAY_MS = 10_000;
 
 export class ExportBusyError extends Error {
   constructor() {
@@ -28,24 +29,48 @@ const state = () => processState('exportService', () => ({
   active: false,
   queue: [] as Waiter[],
   subscribed: false,
+  renderers: new Map<ExportKey, () => Promise<ExportValue>>(),
+  warmTimer: undefined as ReturnType<typeof setTimeout> | undefined,
 }));
+
+const isPublicKey = (key: ExportKey) => !key.endsWith(':owner');
 
 const ensureSubscribed = () => {
   const s = state();
   if (s.subscribed) return;
   s.subscribed = true;
-  subscribeContentChanged(() => state().cache.clear());
+  subscribeContentChanged(() => {
+    state().cache.clear();
+    scheduleWarm();
+  });
 };
 
-const fresh = (key: ExportKey) => {
+/** One debounced warm-up after content changes: re-renders the remembered public exports, one at a time. */
+const scheduleWarm = () => {
+  const s = state();
+  if (s.warmTimer) clearTimeout(s.warmTimer);
+  s.warmTimer = setTimeout(() => {
+    s.warmTimer = undefined;
+    const jobs = [...s.renderers.entries()].filter(([key]) => isPublicKey(key));
+    void (async () => {
+      for (const [key, render] of jobs) {
+        try { await getExport(key, render); } catch { /* logged by the render path */ }
+      }
+    })();
+  }, WARM_DELAY_MS);
+  s.warmTimer.unref?.();
+};
+
+/** An entry of the current content generation, possibly older than the TTL (then it is served stale and refreshed). */
+const current = (key: ExportKey) => {
   const entry = state().cache.get(key);
-  if (entry && entry.generation === getContentGeneration() && Date.now() - entry.at < TTL_MS) return entry;
+  if (entry && entry.generation === getContentGeneration()) return entry;
   return undefined;
 };
 
 export const isExportCached = (key: ExportKey): boolean => {
   ensureSubscribed();
-  return !!fresh(key);
+  return !!current(key);
 };
 
 const acquireSlot = (): Promise<() => void> => {
@@ -70,12 +95,8 @@ const acquireSlot = (): Promise<() => void> => {
   });
 };
 
-export const getExport = async (key: ExportKey, render: () => Promise<ExportValue>): Promise<ExportValue> => {
-  ensureSubscribed();
+const startRender = (key: ExportKey, render: () => Promise<ExportValue>): Promise<ExportValue> => {
   const s = state();
-  const hit = fresh(key);
-  if (hit) return hit.value;
-
   const generation = getContentGeneration();
   const flightKey = `${key}@${generation}`;
   const existing = s.inflight.get(flightKey);
@@ -103,10 +124,25 @@ export const getExport = async (key: ExportKey, render: () => Promise<ExportValu
   return run;
 };
 
+export const getExport = async (key: ExportKey, render: () => Promise<ExportValue>): Promise<ExportValue> => {
+  ensureSubscribed();
+  const s = state();
+  if (isPublicKey(key)) s.renderers.set(key, render);
+  const hit = current(key);
+  if (hit) {
+    if (Date.now() - hit.at >= TTL_MS) startRender(key, render).catch(() => {});
+    return hit.value;
+  }
+  return startRender(key, render);
+};
+
 export const resetExportServiceForTests = (): void => {
   const s = state();
   s.cache.clear();
   s.inflight.clear();
   s.queue.length = 0;
   s.active = false;
+  if (s.warmTimer) clearTimeout(s.warmTimer);
+  s.warmTimer = undefined;
+  s.renderers.clear();
 };
