@@ -4,13 +4,16 @@
  * order are tested without a browser.
  */
 
-export type Rec = { _id?: string } & Record<string, unknown>;
+import { MAX_BASE, newRev } from '@/lib/revision';
+
+/** `_rev`: the stored revision (src/lib/revision.ts). `_tried`: revisions sent by saves whose outcome is unknown. */
+export type Rec = { _id?: string; _rev?: string; _tried?: string[] } & Record<string, unknown>;
 /** Collection name → its records. Single-record collections (personalInfo, skills) hold one record. */
 export type Records = Record<string, Rec[]>;
 
 export type Op =
   | { kind: 'delete'; collection: string; id: string }
-  | { kind: 'update'; collection: string; id: string; body: Record<string, unknown> }
+  | { kind: 'update'; collection: string; id: string; body: Record<string, unknown>; base?: (string | null)[] }
   | { kind: 'create'; collection: string; tempId: string; body: Record<string, unknown> };
 
 const TEMP_PREFIX = 'new:';
@@ -26,7 +29,7 @@ export const tempId = () => {
 export const isTemp = (id: unknown) => typeof id === 'string' && id.startsWith(TEMP_PREFIX);
 
 const body = (record: Rec): Record<string, unknown> => {
-  const { _id, ...rest } = record;
+  const { _id, _rev, _tried, ...rest } = record;
   return rest;
 };
 
@@ -67,7 +70,11 @@ export const diff = (saved: Records, draft: Records): Op[] => {
         continue;
       }
       const old = before.get(id);
-      if (old && !sameValue(body(old), body(record))) updates.push({ kind: 'update', collection, id, body: body(record) });
+      if (old && !sameValue(body(old), body(record))) {
+        // The revision comes from the saved copy, which no form rewrites.
+        const base = [old._rev ?? null, ...(old._tried ?? [])].slice(-MAX_BASE);
+        updates.push({ kind: 'update', collection, id, body: body(record), base });
+      }
     }
   }
   return [...creates, ...updates, ...deletes];
@@ -77,20 +84,20 @@ export const diff = (saved: Records, draft: Records): Op[] => {
 export const countChanges = (saved: Records, draft: Records) => diff(saved, draft).length;
 
 /** The saved copy after `op` succeeded; a create also renames the temp id in the draft. */
-export const applySaved = (saved: Records, draft: Records, op: Op, created?: Rec): { saved: Records; draft: Records } => {
+export const applySaved = (saved: Records, draft: Records, op: Op, stored?: Rec): { saved: Records; draft: Records } => {
   const list = (records: Records, collection: string) => records[collection] ?? [];
   if (op.kind === 'delete') {
     return { saved: { ...saved, [op.collection]: list(saved, op.collection).filter((r) => String(r._id) !== op.id) }, draft };
   }
   if (op.kind === 'update') {
     return {
-      saved: { ...saved, [op.collection]: list(saved, op.collection).map((r) => String(r._id) === op.id ? { ...op.body, _id: op.id } : r) },
+      saved: { ...saved, [op.collection]: list(saved, op.collection).map((r) => String(r._id) === op.id ? { ...op.body, _id: op.id, _rev: stored?._rev } : r) },
       draft,
     };
   }
-  const id = created?._id ? String(created._id) : String(op.body._id);
+  const id = stored?._id ? String(stored._id) : String(op.body._id);
   return {
-    saved: { ...saved, [op.collection]: [...list(saved, op.collection), { ...op.body, _id: id }] },
+    saved: { ...saved, [op.collection]: [...list(saved, op.collection), { ...op.body, _id: id, _rev: stored?._rev }] },
     draft: { ...draft, [op.collection]: list(draft, op.collection).map((r) => r._id === op.tempId ? { ...r, _id: id } : r) },
   };
 };
@@ -100,15 +107,15 @@ export const apiPath = (collection: string) =>
   `/api/${collection === 'expPortfolios' ? 'portfolio' : 'resume'}/${collection}`;
 
 export type SendResult = { ok: true; record?: Rec } | { ok: false; message: string };
-export type Send = (op: Op) => Promise<SendResult>;
+export type Send = (op: Op, rev?: string) => Promise<SendResult>;
 
 /** fetch-based sender: same-origin JSON, the API's own error text when it gives one. */
-export const sendOp: Send = async (op) => {
+export const sendOp: Send = async (op, rev) => {
   const url = op.kind === 'create' ? apiPath(op.collection) : `${apiPath(op.collection)}/${encodeURIComponent(op.id)}`;
   try {
     const response = await fetch(url, op.kind === 'delete'
       ? { method: 'DELETE', credentials: 'same-origin' }
-      : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(op.body) });
+      : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...op.body, _rev: rev, ...(op.kind === 'update' && { _base: op.base }) }) });
     const data = await response.json().catch(() => null);
     // Already gone (an earlier save deleted it but its answer was lost): the goal is reached.
     if (op.kind === 'delete' && response.status === 404) return { ok: true };
@@ -140,9 +147,21 @@ export const saveDraft = async (saved: Records, draft: Records, send: Send = sen
   let attempted = false;
   for (let i = 0; i < ops.length; i++) {
     attempted = true;
-    const result = await send(ops[i]);
-    if (!result.ok) return { ok: false, ...state, message: result.message, remaining: ops.length - i, attempted };
-    state = applySaved(state.saved, state.draft, ops[i], result.record);
+    const op = ops[i];
+    const rev = newRev();
+    const result = await send(op, rev);
+    if (!result.ok) {
+      // The write may have landed (a lost answer): the next save must accept its revision as its own.
+      if (op.kind === 'update') {
+        state.saved = {
+          ...state.saved,
+          [op.collection]: state.saved[op.collection].map((r) =>
+            String(r._id) === op.id ? { ...r, _tried: [...(r._tried ?? []), rev] } : r),
+        };
+      }
+      return { ok: false, ...state, message: result.message, remaining: ops.length - i, attempted };
+    }
+    state = applySaved(state.saved, state.draft, op, result.record);
   }
   return { ok: true, ...state, attempted };
 };

@@ -98,6 +98,7 @@ export interface IResumeProps {
 
 export interface IPortfolioExperience {
   _id?: string;
+  _rev?: string;
   /** The CV collection the experience comes from (src/lib/portfolio-data.ts). */
   kind?: 'job' | 'education' | 'internship' | 'project';
   experience: IExperience;

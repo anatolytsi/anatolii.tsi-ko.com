@@ -5,6 +5,7 @@ import { createRoute } from '@/lib/api/route';
 import { onContentChanged } from '@/lib/content-version';
 import { getDb } from '@/lib/mongodb';
 import { validateRecord } from '@/lib/record-validation';
+import { isRev, MAX_BASE, newRev } from '@/lib/revision';
 import { allowRequestWithinLimit } from '@/lib/request-rate-limit';
 import { ObjectId } from 'mongodb';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -66,25 +67,42 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
     updateId = id;
   }
   if (!(await authorizeMutation(req, res, true))) return;
-  const record = validateRecord(collection, req.body);
+  const { _base: base, ...input } = (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {}) as Record<string, unknown>;
+  const record = validateRecord(collection, input);
   if (!record) return res.status(400).json({ error: 'Invalid record' });
+  // The revision this write stores, and (updates) the ones it may replace; null is a record that has none yet.
+  const rev = isRev(input._rev) ? input._rev : newRev();
+  if (base !== undefined &&
+      !(Array.isArray(base) && base.length <= MAX_BASE && base.every((value) => value === null || isRev(value)))) {
+    return res.status(400).json({ error: 'Invalid record' });
+  }
+  const stored = { ...record, _rev: rev };
   const collectionRef = (await getDb()).collection(collection);
   if (updateId) {
-    const result = await collectionRef.updateOne({ _id: updateId }, { $set: record });
-    if (!result.matchedCount) return res.status(404).json({ error: 'Record not found' });
+    // One filtered update, so nothing can change between the check and the write.
+    const filter = base ? { _id: updateId, _rev: { $in: base } } : { _id: updateId };
+    const result = await collectionRef.updateOne(filter, { $set: stored });
+    if (!result.matchedCount) {
+      if (base && await collectionRef.findOne({ _id: updateId }, { projection: { _id: 1 } })) {
+        return res.status(409).json({
+          error: 'this entry was changed in another tab or session. Copy your text, reload the page and edit it again',
+        });
+      }
+      return res.status(404).json({ error: 'Record not found' });
+    }
     written(req, collection, updateId);
     // The answer is the stored fields, not a re-read: a failed read after a successful write must not look like a
     // failed save (the editor would send it again).
-    return res.status(200).json({ ...record, _id: updateId });
+    return res.status(200).json({ ...stored, _id: updateId });
   }
   // The editor names a new record itself (`_id`, 24 hex): a create sent again after a lost answer finds it stored
   // and updates it (the admin may have edited it since) instead of inserting a second copy. No new power: the
   // admin can update any record of the collection anyway.
   const clientId = objectIdFromQuery(typeof req.body?._id === 'string' ? req.body._id : undefined);
   const storeAgain = async (id: ObjectId) => {
-    await collectionRef.updateOne({ _id: id }, { $set: record });
+    await collectionRef.updateOne({ _id: id }, { $set: stored });
     written(req, collection, id);
-    return res.status(201).json({ ...record, _id: id });
+    return res.status(201).json({ ...stored, _id: id });
   };
   if (clientId && await collectionRef.findOne({ _id: clientId }, { projection: { _id: 1 } })) return storeAgain(clientId);
   if (['personalInfo', 'skills'].includes(collection) && await collectionRef.countDocuments({}) > 0) {
@@ -95,7 +113,7 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
   }
   let result;
   try {
-    result = await collectionRef.insertOne(clientId ? { ...record, _id: clientId } : record);
+    result = await collectionRef.insertOne(clientId ? { ...stored, _id: clientId } : { ...stored });
   } catch (error) {
     // Two copies of the same create racing: the other one stored it.
     if (clientId && (error as { code?: number })?.code === 11000) return storeAgain(clientId);
@@ -103,7 +121,7 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
   }
   written(req, collection, result.insertedId);
   // No re-read (see above).
-  return res.status(201).json({ ...record, _id: result.insertedId });
+  return res.status(201).json({ ...stored, _id: result.insertedId });
 };
 
 const deleteRecord = (collection: string) => async (req: NextApiRequest, res: NextApiResponse) => {

@@ -88,7 +88,7 @@ describe('crud routes', () => {
     await crudRecordRoute('languages')(makeReq(), res);
     expect(res.statusCode).toBe(200);
     expect(h.updateOne).toHaveBeenCalledTimes(1);
-    expect(h.updateOne.mock.calls[0][1]).toEqual({ $set: validateRecord('languages', record) });
+    expect(h.updateOne.mock.calls[0][1]).toEqual({ $set: { ...validateRecord('languages', record), _rev: expect.any(String) } });
     expect(getContentGeneration()).toBeGreaterThan(before);
   });
 
@@ -128,7 +128,7 @@ describe('crud routes', () => {
     expect(again.statusCode).toBe(201);
     expect(String(again.body._id)).toBe(CLIENT);
     expect(insertOne).toHaveBeenCalledTimes(1);
-    expect(updateOne.mock.calls[0][1]).toEqual({ $set: { ...record, title: 'Edited' } });
+    expect(updateOne.mock.calls[0][1]).toEqual({ $set: { ...record, title: 'Edited', _rev: expect.any(String) } });
   });
 
   it('treats a duplicate-key race on a chosen id as stored', async () => {
@@ -151,7 +151,7 @@ describe('crud routes', () => {
     await crudCollectionRoute('languages')(makeReq({ query: {} }), res);
     expect(insertOne).toHaveBeenCalledTimes(1);
     expect(res.statusCode).toBe(201);
-    expect(res.body).toEqual({ ...record, _id: ID });
+    expect(res.body).toEqual({ ...record, _id: ID, _rev: expect.any(String) });
     expect(h.findOne).not.toHaveBeenCalled();
   });
 });
