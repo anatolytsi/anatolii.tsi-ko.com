@@ -26,7 +26,7 @@ describe('draft diff', () => {
       kind: 'create', collection: 'jobExperience', tempId: id, body: { title: 'New', isVisible: true, _id: id.slice(4) },
     });
     expect(id).toMatch(/^new:[a-f\d]{24}$/);
-    expect(diff(saved, draft)[2]).toEqual({ kind: 'delete', collection: 'jobExperience', id: 'a' });
+    expect(diff(saved, draft)[2]).toEqual({ kind: 'delete', collection: 'jobExperience', id: 'a', base: [null] });
   });
 
   it('compares nested values and ignores undefined keys', () => {
@@ -118,10 +118,10 @@ describe('sendOp', () => {
 
   it("passes on the API's error text, and says so when signed out", async () => {
     stubFetch(429, { error: 'Too many changes; try again later' });
-    expect(await sendOp({ kind: 'update', collection: 'hobbies', id: 'h', body: {} })).toEqual({ ok: false, message: 'Too many changes; try again later' });
+    expect(await sendOp({ kind: 'update', collection: 'hobbies', id: 'h', body: {} })).toEqual({ ok: false, message: 'Too many changes; try again later', rejected: true });
     stubFetch(403, { error: 'Forbidden' });
     expect(await sendOp({ kind: 'update', collection: 'hobbies', id: 'h', body: {} }))
-      .toEqual({ ok: false, message: 'you are signed out (sign in again in another tab, then retry)' });
+      .toEqual({ ok: false, rejected: true, message: 'you are signed out (sign in again in another tab, then retry)' });
   });
 
   it('reports a network failure', async () => {

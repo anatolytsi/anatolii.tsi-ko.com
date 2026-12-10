@@ -1,3 +1,5 @@
+import { isRev } from '@/lib/revision';
+
 type Rule = 'string' | 'boolean' | 'number' | 'date' | 'url' | 'websites';
 
 type RecordSchema = {
@@ -84,7 +86,8 @@ export const validateRecord = (collection: string, input: unknown): Record<strin
   if (!schema || !isPlainObject(input)) return null;
 
   const keys = Object.keys(input);
-  if (keys.some((key) => key !== '_id' && (!Object.prototype.hasOwnProperty.call(schema.fields, key) || key.startsWith('$') || key.includes('.')))) return null;
+  // `_id` and `_rev` are the record's identity and revision, not content: ignored here, handled by the API.
+  if (keys.some((key) => key !== '_id' && key !== '_rev' && (!Object.prototype.hasOwnProperty.call(schema.fields, key) || key.startsWith('$') || key.includes('.')))) return null;
   if (!schema.required.every((key) => Object.prototype.hasOwnProperty.call(input, key))) return null;
   if (collection === 'resumeSections' && !SECTION_NAMES.has(String(input.name))) return null;
   if (collection === 'expPortfolios' && (typeof input.experience !== 'string' || !/^[a-f\d]{24}$/i.test(input.experience))) return null;
@@ -95,7 +98,7 @@ export const validateRecord = (collection: string, input: unknown): Record<strin
 
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input)) {
-    if (key === '_id') continue;
+    if (key === '_id' || key === '_rev') continue;
     if (!validateValue(key, value, schema.fields[key])) return null;
     clean[key] = value;
   }
@@ -159,7 +162,9 @@ export const sanitizePersistedRecords = (collection: string, input: unknown): an
     if (collection === 'resumeSections' && !SECTION_NAMES.has(String(record.name))) continue;
     if (collection === 'expPortfolios' && (typeof record.experience !== 'string' || !/^[a-f\d]{24}$/i.test(record.experience))) continue;
     if (typeof record.startDate === 'number' && typeof record.endDate === 'number' && record.endDate !== 0 && record.endDate < record.startDate) continue;
-    sanitized.push({ ...record, _id: document._id?.toString?.() || document._id });
+    // The editor names the revision it loaded when it saves (src/lib/revision.ts).
+    const rev = isRev(document._rev) ? { _rev: document._rev } : {};
+    sanitized.push({ ...record, ...rev, _id: document._id?.toString?.() || document._id });
   }
   return sanitized;
 };

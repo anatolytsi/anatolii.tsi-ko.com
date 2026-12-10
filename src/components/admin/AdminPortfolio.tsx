@@ -46,7 +46,7 @@ function PortfolioEditor({ items, now, show, onClose }: {
 }) {
   const initial = useMemo<Records>(() => ({
     expPortfolios: items.filter((item) => item._id).map((item) => ({
-      _id: item._id, experience: String(item.experience._id), description: item.description ?? '',
+      _id: item._id, ...(item._rev && { _rev: item._rev }), experience: String(item.experience._id), description: item.description ?? '',
     })),
   }), [items]);
   const { draft, update, changes, saving, save, discard, close, form } = useDraftEditor({ initial, show, onClose });

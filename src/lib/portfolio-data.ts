@@ -74,6 +74,7 @@ export const loadPortfolioData = async (db: Db, { audience }: { audience: Audien
     if (expPortfolio && isPublic && !expPortfolio.description) return [];
     return [{
       _id: expPortfolio?._id.toString(),
+      ...(expPortfolio?._rev && { _rev: expPortfolio._rev }),
       kind,
       experience,
       description: expPortfolio?.description || '',
