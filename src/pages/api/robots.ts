@@ -13,6 +13,7 @@ const robots = (_req: NextApiRequest, res: NextApiResponse<string>) => {
   res.end(`User-agent: *
 # Link previews (og:image) load the portrait from here; the rest of /api stays out.
 Allow: /api/resume/file/
+Allow: /api/resume/og/
 Disallow: /account/*
 Disallow: /api/*
 Allow: /

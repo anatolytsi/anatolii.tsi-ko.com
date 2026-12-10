@@ -26,6 +26,7 @@ describe('robots.txt', () => {
     expect(body.split('\n').filter((line) => line && !line.startsWith('#'))).toEqual([
       'User-agent: *',
       'Allow: /api/resume/file/',
+      'Allow: /api/resume/og/',
       'Disallow: /account/*',
       'Disallow: /api/*',
       'Allow: /',

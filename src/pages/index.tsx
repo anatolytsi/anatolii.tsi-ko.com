@@ -11,19 +11,20 @@ import { getDb } from '@/lib/mongodb';
 import { pageSession } from '@/lib/page-session';
 import { buildPersonJsonLd } from '@/lib/person-jsonld';
 import { loadResumeData } from '@/lib/resume-data';
+import { ogPreview, type OgPreview } from '@/lib/og-image';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
 import { siteOrigin } from '@/lib/site-origin';
 
 /** `now`: the server's clock, which decides the current job. */
-type HomeProps = { data?: IResumeProps; site?: string; now?: number };
+type HomeProps = { data?: IResumeProps; site?: string; now?: number; preview?: OgPreview | null };
 
 /** Home (reviews/ui-design.md §4): a short first impression; the CV is on /resume. Public data for everyone. */
-export default function Home({ data, site = '', now = 0 }: HomeProps) {
+export default function Home({ data, site = '', now = 0, preview }: HomeProps) {
   const name = data?.personalInfo?.fullName?.trim() || 'Anatolii Tsirkunenko';
   return (
     <>
       <SeoHead title={`${name} · Software engineer`} description={SITE_DESCRIPTION} path="/" site={site}
-               image={data?.personalInfo?.photoSrc} imageAlt={`Portrait of ${name}`}
+               image={data?.personalInfo?.photoSrc} preview={preview} imageAlt={`Portrait of ${name}`}
                jsonLd={data && buildPersonJsonLd(data, { site, now })} />
       {data ? (
         <HomePage data={data} />
@@ -54,8 +55,9 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
       readSession(context),
     ]);
+    const preview = await ogPreview(data.personalInfo?.photoSrc);
     if (session) context.res.setHeader('Cache-Control', 'private, no-store');
-    return { props: { data, hasPortfolio, now: Date.now(), site: siteOrigin(), ...(session !== undefined && { session }) } };
+    return { props: { data, hasPortfolio, now: Date.now(), site: siteOrigin(), preview, ...(session !== undefined && { session }) } };
   } catch (e) {
     console.error(e);
     context.res.statusCode = 503;
