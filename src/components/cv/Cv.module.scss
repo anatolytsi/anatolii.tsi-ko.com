@@ -257,7 +257,9 @@
   .cvtop .pt { display: none; }
   .cvtop .btns { flex-wrap: nowrap; width: 100%; }
   .cvtop .btns .btn { flex: 1 1 0; padding: 0 10px; }
-  .facts li.links { flex-wrap: wrap; gap: 4px 14px; }
+  // Touch-sized contact links (44px, as in the nav); wrapped rows need no extra gap.
+  .facts a { min-height: 44px; }
+  .facts li.links { flex-wrap: wrap; gap: 0 14px; }
   .sum { margin-top: 14px; }
   .s > h2 .i { margin: 0 8px 0 0; width: 17px; height: 17px; }
   .eh { display: block; }

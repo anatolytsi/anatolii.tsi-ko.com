@@ -12,6 +12,9 @@ vi.mock('next-auth', () => ({
   }),
 }));
 vi.mock('@/lib/auth-options', () => ({ getAuthOptions: () => ({}) }));
+const portfolioPublic = vi.hoisted(() => ({ current: true }));
+vi.mock('@/lib/mongodb', () => ({ getDb: async () => ({}) }));
+vi.mock('@/lib/portfolio-data', () => ({ hasPublicPortfolio: async () => portfolioPublic.current }));
 vi.mock('@/lib/page-exports', () => ({ renderResumePdf: render, renderPortfolioPdf: renderPortfolio }));
 
 import resumeRoute from '@/pages/api/export/resume';
@@ -105,6 +108,20 @@ describe('GET /api/export/portfolio', () => {
   beforeEach(() => {
     resetExportServiceForTests();
     renderPortfolio.mockClear();
+    portfolioPublic.current = true;
+  });
+
+  it('answers 404 with a link to the CV, without rendering, while no project is public', async () => {
+    portfolioPublic.current = false;
+    for (const method of ['GET', 'HEAD']) {
+      const r = await invoke(portfolioRoute, { method });
+      expect(r.status).toBe(404);
+      expect(r.headers['content-type']).toBe('text/html; charset=utf-8');
+      expect(r.headers['cache-control']).toBe('no-store');
+      expect(r.headers['retry-after']).toBeUndefined();
+      expect(r.body).toContain('<p class="lnk"><a href="/resume">Go to the CV</a></p>');
+    }
+    expect(renderPortfolio).not.toHaveBeenCalled();
   });
 
   it('serves the public, cacheable portfolio export', async () => {
