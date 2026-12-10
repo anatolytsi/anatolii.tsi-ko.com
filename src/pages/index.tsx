@@ -1,24 +1,30 @@
 import type { GetServerSidePropsContext } from 'next';
+import { getServerSession } from 'next-auth';
 
 import { SeoHead } from '@/components/common/SeoHead';
 import { StatusSheet } from '@/components/common/StatusSheet';
 import { HomePage } from '@/components/home/HomePage';
 import { SITE_DESCRIPTION } from '@/content/home';
+import { getAuthOptions } from '@/lib/auth-options';
 import type { IResumeProps } from '@/lib/cv-types';
 import { getDb } from '@/lib/mongodb';
+import { pageSession } from '@/lib/page-session';
+import { buildPersonJsonLd } from '@/lib/person-jsonld';
 import { loadResumeData } from '@/lib/resume-data';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
 import { siteOrigin } from '@/lib/site-origin';
 
-type HomeProps = { data?: IResumeProps; site?: string };
+/** `now`: the server's clock, which decides the current job. */
+type HomeProps = { data?: IResumeProps; site?: string; now?: number };
 
 /** Home (reviews/ui-design.md §4): a short first impression; the CV is on /resume. Public data for everyone. */
-export default function Home({ data, site = '' }: HomeProps) {
+export default function Home({ data, site = '', now = 0 }: HomeProps) {
   const name = data?.personalInfo?.fullName?.trim() || 'Anatolii Tsirkunenko';
   return (
     <>
       <SeoHead title={`${name} · Software engineer`} description={SITE_DESCRIPTION} path="/" site={site}
-               image={data?.personalInfo?.photoSrc} imageAlt={`Portrait of ${name}`} />
+               image={data?.personalInfo?.photoSrc} imageAlt={`Portrait of ${name}`}
+               jsonLd={data && buildPersonJsonLd(data, { site, now })} />
       {data ? (
         <HomePage data={data} />
       ) : (
@@ -30,14 +36,26 @@ export default function Home({ data, site = '' }: HomeProps) {
   );
 }
 
+/** For the Navbar only (the data stays public). A failure leaves the client to fetch it: the page still renders. */
+const readSession = async ({ req, res }: GetServerSidePropsContext) => {
+  try {
+    return pageSession(await getServerSession(req, res, getAuthOptions()));
+  } catch (e) {
+    console.error(e);
+    return undefined;
+  }
+};
+
 export const getServerSideProps = async (context: GetServerSidePropsContext) => {
   try {
     const db = await getDb();
-    const [data, hasPortfolio] = await Promise.all([
+    const [data, hasPortfolio, session] = await Promise.all([
       loadResumeData(db, { audience: 'public' }),
       hasPublicPortfolio(db).catch((e) => { console.error(e); return false; }),
+      readSession(context),
     ]);
-    return { props: { data, hasPortfolio, site: siteOrigin() } };
+    if (session) context.res.setHeader('Cache-Control', 'private, no-store');
+    return { props: { data, hasPortfolio, now: Date.now(), site: siteOrigin(), ...(session !== undefined && { session }) } };
   } catch (e) {
     console.error(e);
     context.res.statusCode = 503;

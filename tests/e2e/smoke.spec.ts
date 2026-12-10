@@ -27,7 +27,7 @@ test('security headers and no inline scripts', async ({ page }) => {
   expect(scriptSrc).not.toContain("'unsafe-inline'");
   expect(scriptSrc).not.toContain("'unsafe-eval'");
   // Next's page data is JSON, not a script; anything else inline would be blocked by the CSP.
-  const inline = await page.locator('script:not([src]):not([type="application/json"])').count();
+  const inline = await page.locator('script:not([src]):not([type="application/json"]):not([type="application/ld+json"])').count();
   expect(inline).toBe(0);
 });
 

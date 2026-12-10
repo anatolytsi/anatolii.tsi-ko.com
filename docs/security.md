@@ -45,6 +45,8 @@ steps are in [deployment.md](deployment.md).
 
 - The Content Security Policy allows scripts only from the site itself and Google Analytics: no inline scripts and
   no `eval` in production. Frames, plugins and foreign form targets are blocked.
+- JSON data blocks (`application/ld+json`, with `<` escaped) are the only inline `<script>` elements allowed. The
+  browser does not execute them.
 - Other response headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a strict `Referrer-Policy`,
   a restrictive `Permissions-Policy`, and `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy` set to
   `same-origin`.
