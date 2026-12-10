@@ -114,8 +114,13 @@ export const findOrphans = async ({ db, uploadRoot, move = false, now = Date.now
       log(`  skipped: already present in the quarantine`);
       continue;
     }
-    await rename(join(root, file.path), target);
+    try {
+      await rename(join(root, file.path), target);
+    } catch (error) {
+      throw new RefusalError(`could not move ${file.path} (${error.code}); ${moved.length} moved before it`);
+    }
     moved.push(file.path);
+    log(`  moved`);
   }
   const bytes = orphans.reduce((total, file) => total + file.size, 0);
   log(`${files.length} upload files, ${orphans.length} unreferenced (${bytes} bytes), ${moved.length} moved.` +
