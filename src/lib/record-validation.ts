@@ -75,7 +75,7 @@ const isAllowedUrl = (value: string) => {
 };
 
 // A stored image address: a site path or http(s). The editor's blob: preview must never be saved.
-const isImageAddress = (value: string) => /^(\/|https?:\/\/|$)/.test(value);
+const isImageAddress = (value: string) => /^(\/(?!\/)|https?:\/\/|$)/.test(value);
 
 const validateValue = (key: string, value: unknown, rule: Rule): boolean => {
   if (rule === 'string') return typeof value === 'string' && value.length <= MAX_TEXT_LENGTH && !value.includes('\0');

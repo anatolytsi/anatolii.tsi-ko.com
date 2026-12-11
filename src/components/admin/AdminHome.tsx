@@ -63,6 +63,11 @@ function HomeEditor({ data, content, now, show, onClose }: Props & {
   const [confirming, setConfirming] = useState<string | null>(null);
   const focusNext = useRef<string | null>(null);
 
+  // Nothing stored yet: say why the bar already counts changes.
+  useEffect(() => {
+    if (!content._id) show({ tone: 'status', text: 'These are the starting texts, not saved yet. Save to keep them.' }, { fade: true });
+  }, [content._id, show]);
+
   useEffect(() => {
     // While saving the page is inert and cannot take focus: wait until it is editable again.
     if (open || confirming || saving || !focusNext.current) return;

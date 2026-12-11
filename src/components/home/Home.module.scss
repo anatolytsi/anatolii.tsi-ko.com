@@ -99,6 +99,8 @@
     .cardPhoto { grid-column: 1 / -1; margin-bottom: 0; }
     // The editor's wrapper or form takes the whole row.
     li > div:not(.body) { grid-column: 1 / -1; }
+    // The editor wraps a card's badge and text: keep them side by side, as visitors see them.
+    li > div:has(> .body) { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 18px; }
   }
   .page .timeline li { grid-template-columns: minmax(0, 1fr); }
   .what { display: block; }

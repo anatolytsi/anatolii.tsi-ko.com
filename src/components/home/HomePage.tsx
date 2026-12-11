@@ -91,7 +91,7 @@ export function HomePage({ data, now, content, edit }: {
           <p className={s.role}><RoleLine title={title} at={place} /></p>
           {block('intro', (
             <>
-              <p className={s.lede}>{content.intro}</p>
+              {content.intro.trim() && <p className={s.lede}>{content.intro}</p>}
               {content.techLine.trim() && <p className={s.tech}>{content.techLine}</p>}
             </>
           ))}
@@ -146,22 +146,24 @@ export function HomePage({ data, now, content, edit }: {
           </ol>
         </section>
       )}
-      <section className={s.sec}>
-        <h2>Beyond work</h2>
-        {block('beyond', (
-          <>
-            <p className={s.prose}>{content.beyondWork}</p>
-            {photoImage(content.beyondPhoto, s.beyondPhoto, '(max-width: 760px) 100vw, 480px', 480, 320)}
-          </>
-        ))}
-      </section>
+      {(edit || content.beyondWork.trim() || content.beyondPhoto) && (
+        <section className={s.sec}>
+          <h2>Beyond work</h2>
+          {block('beyond', (
+            <>
+              {content.beyondWork.trim() && <p className={s.prose}>{content.beyondWork}</p>}
+              {photoImage(content.beyondPhoto, s.beyondPhoto, '(max-width: 760px) 100vw, 480px', 480, 320)}
+            </>
+          ))}
+        </section>
+      )}
       {(edit || email || profiles) && (
         <section className={s.contact} aria-label="Contact">
           {(edit || email) && (
             <div>
               {block('contact', (
                 <>
-                  <p className={s.line}>{content.contactLine}</p>
+                  {content.contactLine.trim() && <p className={s.line}>{content.contactLine}</p>}
                   {email && <p className={s.addr}>{info.email}</p>}
                 </>
               ))}
