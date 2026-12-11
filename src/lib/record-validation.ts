@@ -1,6 +1,7 @@
+import { HOME_ICON_KEYS } from '@/content/home';
 import { isRev } from '@/lib/revision';
 
-type Rule = 'string' | 'boolean' | 'number' | 'date' | 'url' | 'websites';
+type Rule = 'string' | 'boolean' | 'number' | 'date' | 'url' | 'websites' | 'image' | 'icon';
 
 type RecordSchema = {
   fields: Record<string, Rule>;
@@ -40,6 +41,18 @@ const schemas: Record<string, RecordSchema> = {
     required: ['fullName', 'address', 'phone', 'email', 'summary'],
   },
   expPortfolios: { fields: { experience: 'string', description: 'string' }, required: ['experience', 'description'] },
+  // The home page (src/lib/home-content.ts): one record of texts, and its "What I work on" cards.
+  homeContent: {
+    fields: { intro: 'string', techLine: 'string', beyondWork: 'string', contactLine: 'string', beyondPhoto: 'image' },
+    required: [],
+  },
+  homeCards: {
+    fields: {
+      title: 'string', text: 'string', icon: 'icon', linkLabel: 'string', link: 'url', photoSrc: 'image',
+      order: 'number', isVisible: 'boolean',
+    },
+    required: ['title'],
+  },
 };
 
 const MAX_TEXT_LENGTH = 20_000;
@@ -61,11 +74,16 @@ const isAllowedUrl = (value: string) => {
   }
 };
 
+// A stored image address: a site path or http(s). The editor's blob: preview must never be saved.
+const isImageAddress = (value: string) => /^(\/(?!\/)|https?:\/\/|$)/.test(value);
+
 const validateValue = (key: string, value: unknown, rule: Rule): boolean => {
   if (rule === 'string') return typeof value === 'string' && value.length <= MAX_TEXT_LENGTH && !value.includes('\0');
   if (rule === 'boolean') return typeof value === 'boolean';
   if (rule === 'number') return typeof value === 'number' && Number.isSafeInteger(value) && Math.abs(value) <= 1_000_000;
   if (rule === 'date') return typeof value === 'number' && Number.isSafeInteger(value) && (value === 0 || (value >= MIN_DATE && value <= MAX_DATE));
+  if (rule === 'image') return validateValue(key, value, 'string') && isImageAddress(value as string);
+  if (rule === 'icon') return (HOME_ICON_KEYS as readonly unknown[]).includes(value);
   if (rule === 'url') return typeof value === 'string' && value.length <= 2048 && isAllowedUrl(value);
   if (rule === 'websites') {
     if (Array.isArray(value)) {
@@ -94,7 +112,8 @@ export const validateRecord = (collection: string, input: unknown): Record<strin
   if (collection === 'personalInfo' && 'birthday' in input &&
       (typeof input.birthday !== 'string' || (input.birthday !== '' && !Number.isFinite(Date.parse(input.birthday))))) return null;
   // The editor previews a new photo as a blob: URL until the upload returns; a save in between must not store it.
-  if (collection === 'personalInfo' && typeof input.photoSrc === 'string' && !/^(\/|https?:\/\/|$)/.test(input.photoSrc)) return null;
+  if (collection === 'personalInfo' && typeof input.photoSrc === 'string' && !isImageAddress(input.photoSrc)) return null;
+  if (collection === 'homeCards' && (typeof input.title !== 'string' || !input.title.trim())) return null;
 
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input)) {

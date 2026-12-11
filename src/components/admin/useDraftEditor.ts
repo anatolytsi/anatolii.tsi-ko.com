@@ -14,13 +14,20 @@ type Show = (toast: Toast | null, options?: { fade?: boolean }) => void;
  * Discard, and the guard against leaving with unsaved changes or typed text. `onClose` returns the page to viewing; after a
  * save the page data is reloaded first (Router.replace), so the sheet shows what the server stored.
  */
-export function useDraftEditor({ initial, show, onClose }: { initial: Records; show: Show; onClose: () => void }) {
+export function useDraftEditor({ initial, start = initial, show, onClose }: {
+  /** What the server holds. */
+  initial: Records;
+  /** The draft on opening, when it differs from that: content not stored yet counts as unsaved. */
+  start?: Records;
+  show: Show;
+  onClose: () => void;
+}) {
   const [saved, setSaved] = useState(initial);
-  const [draft, setDraftState] = useState(initial);
+  const [draft, setDraftState] = useState(start);
   const [saving, setSaving] = useState(false);
   // Mirrors of the state for Save: a form's Done updates the draft in the same tick as the save that follows it.
   const savedRef = useRef(initial);
-  const draftRef = useRef(initial);
+  const draftRef = useRef(start);
   const savingRef = useRef(false);
   // A write was sent since the page loaded (its answer may have been lost, so it may be live on the server).
   const attemptedRef = useRef(false);

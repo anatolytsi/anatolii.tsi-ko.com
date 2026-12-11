@@ -102,9 +102,10 @@ export const applySaved = (saved: Records, draft: Records, op: Op, stored?: Rec)
   };
 };
 
-/** Where each collection's records live in the API (src/pages/api/{resume,portfolio}/<collection>). */
-export const apiPath = (collection: string) =>
-  `/api/${collection === 'expPortfolios' ? 'portfolio' : 'resume'}/${collection}`;
+const AREAS: Record<string, string> = { expPortfolios: 'portfolio', homeContent: 'home', homeCards: 'home' };
+
+/** Where each collection's records live in the API (src/pages/api/{resume,portfolio,home}/<collection>). */
+export const apiPath = (collection: string) => `/api/${AREAS[collection] ?? 'resume'}/${collection}`;
 
 /** `rejected`: the server refused the write, so it is certainly not stored. */
 export type SendResult = { ok: true; record?: Rec } | { ok: false; message: string; rejected?: boolean };

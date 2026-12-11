@@ -31,7 +31,7 @@ type FormShell = {
  * The frame of every inline form: Escape cancels (asking first if something was typed), Done commits; the first field
  * takes focus when it opens.
  */
-function Shell({ label, handle, commit, onCancel, values, children, formError, busy }: FormShell) {
+export function Shell({ label, handle, commit, onCancel, values, children, formError, busy }: FormShell) {
   const ref = useRef<HTMLDivElement>(null);
   const [opened] = useState(() => values);
   const dirty = () => !sameValues(opened, values);
@@ -65,10 +65,10 @@ function Shell({ label, handle, commit, onCancel, values, children, formError, b
 }
 
 /** Moves focus to the first field with an error after a failed Done. */
-const focusFirstError = (root: HTMLElement | null) =>
+export const focusFirstError = (root: HTMLElement | null) =>
   requestAnimationFrame(() => root?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus());
 
-function Field({ id, label, hint, error, wide, children }: {
+export function Field({ id, label, hint, error, wide, children }: {
   id: string; label: string; hint?: string; error?: string; wide?: boolean; children: ReactNode;
 }) {
   return (
@@ -80,7 +80,7 @@ function Field({ id, label, hint, error, wide, children }: {
   );
 }
 
-const invalid = (id: string, error?: string) =>
+export const invalid = (id: string, error?: string) =>
   error ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-err` } : {};
 
 function WebsitesField({ id, rows, errors, onChange }: {

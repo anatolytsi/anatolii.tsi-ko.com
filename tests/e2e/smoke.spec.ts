@@ -33,10 +33,10 @@ test('security headers and no inline scripts', async ({ page }) => {
 
 test('the home page is short and does not repeat the CV', async ({ page }) => {
   await page.goto('/');
-  for (const heading of ['What I work on', 'Beyond work']) {
+  for (const heading of ['What I work on', 'Experience', 'Beyond work']) {
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
-  for (const heading of ['Experience', 'Education', 'Skills']) {
+  for (const heading of ['Education', 'Skills']) {
     await expect(page.getByRole('heading', { name: heading, exact: true })).toHaveCount(0);
   }
   await expect(page.getByRole('main').getByRole('link', { name: 'View CV' })).toHaveAttribute('href', '/resume');
