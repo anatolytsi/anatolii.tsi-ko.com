@@ -1,69 +1,100 @@
-// Home (reviews/ui-design.md §4; reference reviews/v7/v7.css "home"). It sits on the CV sheet, whose reset and tokens
-// apply; selectors here are two classes deep so they win over that reset.
-
-// Photo left, on the same edge as the CV text; greeting, role, lede and actions right.
-.intro {
-  display: grid;
-  grid-template-columns: 152px minmax(0, 1fr);
-  grid-template-rows: auto auto auto 1fr;
-  grid-template-areas: "photo name" "photo ttl" "photo lede" "photo act";
-  column-gap: 28px;
-  align-items: start;
-  h1 { grid-area: name; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.005em; }
-  .ttl { grid-area: ttl; margin-top: 4px; }
-  .lede { grid-area: lede; font-size: 17px; line-height: 1.5; margin-top: 12px; max-width: 62ch; }
-  .actions { grid-area: act; margin-top: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-  .links { margin: 0; }
-  .photo {
-    grid-area: photo;
-    width: 152px;
-    height: 152px;
-    object-fit: cover;
-    object-position: 50% 30%;
-    border-radius: 50%;
-    border: 1px solid var(--rule);
-    background: #fff;
-  }
+// Home: its own wide, calm page (not the CV sheet). Colours are the tokens of src/styles/globals.scss.
+.page {
+  max-width: 1072px; // content edge = nav text edge
+  margin: 0 auto;
+  padding: 88px 20px 80px;
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  ul, ol { list-style: none; padding: 0; }
 }
-// The photo's white backdrop is a glaring disc on the dark page: take the edge off it.
-@media screen and (prefers-color-scheme: dark) { .intro .photo { filter: brightness(.9); } }
+.i { width: 16px; height: 16px; flex: none; }
 
-.wk.wk { margin-top: 28px; }
-.wk .work {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 32px;
-  padding-top: 10px;
-  h3 { display: flex; align-items: center; gap: 8px; font-size: var(--f-title); font-weight: 700; }
-  h3 svg { width: 16px; height: 16px; color: var(--accent); }
-  p { margin-top: 3px; }
+.hero { display: grid; grid-template-columns: 280px minmax(0, 1fr); column-gap: 64px; align-items: center;
+  h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.04; letter-spacing: -.015em; }
+}
+.hero.noPhoto { grid-template-columns: minmax(0, 1fr); }
+.photo { display: block; width: 280px; height: 340px; object-fit: cover; object-position: 50% 30%; border-radius: 18px;
+  background: #fff; box-shadow: 0 0 0 1px var(--rule); }
+.role { color: var(--accent); font-weight: 600; font-size: 19px; }
+.page .role { margin-top: 12px; }
+.role span { color: var(--ink); font-weight: 400; }
+.page .lede { margin-top: 20px; font-size: 20px; line-height: 1.55; max-width: 56ch; }
+.page .tech { margin-top: 12px; color: var(--muted); font-size: 16px; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 28px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; font-size: 16px;
+  text-decoration: none; }
+.btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.btn.main, .btn.main:hover { background: var(--accent); color: light-dark(#fff, #10151c); }
+.btn.main:hover { filter: brightness(1.1); }
+
+.page .icons { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px;
+  a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--muted); font-weight: 600;
+    font-size: 16px; text-decoration: none; }
+  a:hover { color: var(--ink); }
 }
 
-.beyond.beyond { margin-top: 28px; }
-.beyond.beyond p { margin-top: 10px; max-width: 62ch; }
+.sec { margin-top: 104px;
+  h2 { font-size: 24px; line-height: 1.2; margin-bottom: 24px; }
+}
+.page .prose { font-size: 18px; line-height: 1.6; max-width: 62ch; }
 
-.more.more { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--muted); }
-.more.more a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: 2px; }
+.page .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;
+  li { padding: 24px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); }
+  h3 { margin-top: 16px; font-size: 18px; }
+  p { margin-top: 8px; color: var(--muted); font-size: 16px; line-height: 1.55; }
+}
+.badge { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.badge .i { width: 20px; height: 20px; }
+.more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; color: var(--accent);
+  font-weight: 600; text-decoration: none; }
+.more:hover { text-decoration: underline; }
+.more .i { width: 12px; height: 12px; }
+
+.secHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.page .secHead h2 { margin-bottom: 0; }
+.full { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--accent); font-weight: 600;
+  text-decoration: none; }
+.full:hover { text-decoration: underline; }
+.page .timeline { border-top: 1px solid var(--rule);
+  li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 24px; padding: 16px 0;
+    border-bottom: 1px solid var(--rule); align-items: baseline; }
+}
+.years { color: var(--muted); font-size: 16px; }
+.what { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 17px; }
+.what span { color: var(--muted); }
+
+.contact { margin-top: 104px; padding-top: 32px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: space-between; gap: 16px 32px; }
+.page .line { font-size: 20px; font-weight: 600; }
+.page .addr { margin-top: 4px; color: var(--muted); font-size: 16px; user-select: all; overflow-wrap: anywhere; }
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.page .act .icons { margin-top: 0; }
+
+@media screen and (prefers-color-scheme: dark) { .photo { filter: brightness(.9); } }
 
 @media screen and (max-width: 760px) {
-  // The photo spans the 1fr rows around the greeting and role, so they sit centred beside it; the lede and the
-  // actions run full width below.
-  .intro {
-    grid-template-columns: 80px minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto 1fr auto auto;
-    grid-template-areas: "photo ." "photo name" "photo ttl" "photo ." "lede lede" "act act";
-    column-gap: 14px;
-    h1 { font-size: 30px; }
-    .photo { width: 80px; height: 80px; }
-    .lede { font-size: 16px; }
+  .page { padding: 32px 20px 56px; }
+  .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; row-gap: 24px; }
+  .hero > div { width: 100%; }
+  .photo { width: 160px; height: 196px; border-radius: 14px; }
+  .page .lede { font-size: 17px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; max-width: 380px; margin-inline: auto; }
+  .btns > :first-child { grid-column: 1 / -1; }
+  .page .hero .icons { justify-content: center; }
+  .sec { margin-top: 64px; }
+  // Badge beside the text, ruled rows, no card boxes.
+  .page .cards { grid-template-columns: minmax(0, 1fr); gap: 0;
+    li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 18px; padding: 20px 0; border: 0;
+      border-top: 1px solid var(--rule); border-radius: 0; background: none; }
+    li:last-child { border-bottom: 1px solid var(--rule); }
+    h3 { margin-top: 8px; }
   }
-  .wk .work { display: block; }
-  .wk .work li + li { margin-top: 12px; }
-}
-
-// No photo: one column, in every width (after the phone rules so it wins over them).
-.intro.noPhoto {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto;
-  grid-template-areas: "name" "ttl" "lede" "act";
+  .page .timeline li { grid-template-columns: minmax(0, 1fr); }
+  .what { display: block; }
+  .what span { display: block; margin-top: 2px; }
+  .contact { margin-top: 64px; display: block; text-align: center; }
+  .act { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; margin-top: 16px; }
+  .act > .btn { width: 100%; max-width: 380px; }
 }

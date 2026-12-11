@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth';
 import { SeoHead } from '@/components/common/SeoHead';
 import { StatusSheet } from '@/components/common/StatusSheet';
 import { HomePage } from '@/components/home/HomePage';
-import { SITE_DESCRIPTION } from '@/content/home';
+import { DEFAULT_HOME_CONTENT, SITE_DESCRIPTION } from '@/content/home';
 import { getAuthOptions } from '@/lib/auth-options';
 import type { IResumeProps } from '@/lib/cv-types';
 import { getDb } from '@/lib/mongodb';
@@ -27,7 +27,7 @@ export default function Home({ data, site = '', now = 0, preview }: HomeProps) {
                image={data?.personalInfo?.photoSrc} preview={preview} imageAlt={`Portrait of ${name}`}
                jsonLd={data && buildPersonJsonLd(data, { site, now })} />
       {data ? (
-        <HomePage data={data} />
+        <HomePage data={data} now={now} content={DEFAULT_HOME_CONTENT} />
       ) : (
         <StatusSheet title="The site is unavailable right now">
           Please try again in a few minutes. The CV as a PDF may still work: <a href="/resume.pdf">download it</a>.
