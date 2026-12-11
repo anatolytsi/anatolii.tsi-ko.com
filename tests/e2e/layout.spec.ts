@@ -9,17 +9,14 @@ const box = async (locator: import('@playwright/test').Locator) => {
   return b;
 };
 
-test('/: the greeting and role sit centred beside the round photo', async ({ page }) => {
+test('/: the portrait, a rounded rectangle, sits above the greeting', async ({ page }) => {
   await page.goto('/');
   const photo = page.getByRole('img', { name: /^Portrait of / });
   const p = await box(photo);
   const name = await box(page.locator('h1').first());
-  const title = await box(page.locator('main#main').getByText('Software Engineer').first());
-  // Within font-metric rounding inside the photo's height, and centred on it.
-  expect(name.y).toBeGreaterThanOrEqual(p.y - 6);
-  expect(title.y + title.height).toBeLessThanOrEqual(p.y + p.height + 6);
-  expect(Math.abs((name.y + title.y + title.height) / 2 - (p.y + p.height / 2))).toBeLessThan(6);
-  expect(await photo.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('50%');
+  expect(name.y).toBeGreaterThan(p.y + p.height - 1);
+  expect(p.height).toBeGreaterThan(p.width);
+  expect(await photo.evaluate((el) => getComputedStyle(el).borderRadius)).not.toBe('50%');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
 });
 
