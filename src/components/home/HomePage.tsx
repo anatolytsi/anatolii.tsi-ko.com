@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 
 import { Icon } from '@/components/common/Icon';
 import { faArrowUpRightFromSquare, faBolt, faCode, faDownload, faEnvelope, faGithub, faLinkedin, faMicrochip, faTowerCell, type IconDef } from '@/components/common/icons';
 import { safeLink } from '@/components/common/SafeMarkdown';
 import { RoleLine } from '@/components/cv/CvSheet';
-import { ROLE_FALLBACK, type HomeContent, type HomeIconKey } from '@/content/home';
+import { ROLE_FALLBACK, type HomeCard, type HomeContent, type HomeIconKey } from '@/content/home';
 import { yearRange } from '@/lib/cv-format';
 import type { IResumeProps } from '@/lib/cv-types';
 import { homeExperience } from '@/lib/home-experience';
@@ -13,6 +14,23 @@ import { imageSrcSet } from '@/lib/image-variants';
 import s from './Home.module.scss';
 
 const ICONS: Record<HomeIconKey, IconDef> = { code: faCode, microchip: faMicrochip, tower: faTowerCell, bolt: faBolt };
+
+/** The admin editor's hooks (src/components/admin/AdminHome.tsx): each wraps or adds to what visitors see. */
+export type HomeEdit = {
+  block: (kind: 'intro' | 'beyond' | 'contact', view: ReactNode) => ReactNode;
+  card: (card: HomeCard, view: ReactNode) => ReactNode;
+  cardAdd: () => ReactNode;
+};
+
+/** An uploaded image, with its smaller variants where it has them; nothing when there is none. */
+const photoImage = (src: string, className: string, sizes: string, width: number, height: number) => {
+  if (!src) return null;
+  const srcSet = imageSrcSet(src);
+  return (
+    <img className={className} src={src} srcSet={srcSet} sizes={srcSet && sizes} width={width} height={height}
+         loading="lazy" alt="" />
+  );
+};
 
 const webLink = (value: string): string | null => {
   const link = safeLink(value);
@@ -23,7 +41,9 @@ const webLink = (value: string): string | null => {
  * Home: who and what with one clear download, areas of work, the latest jobs, a human side and contact. The full CV
  * is on /resume. `now` is the server's clock, so server and browser pick the same jobs.
  */
-export function HomePage({ data, now, content }: { data: IResumeProps; now: number; content: HomeContent }) {
+export function HomePage({ data, now, content, edit }: {
+  data: IResumeProps; now: number; content: HomeContent; edit?: HomeEdit;
+}) {
   const info = data.personalInfo;
   const fullName = info?.fullName?.trim() || 'Anatolii Tsirkunenko';
   const photo = typeof info?.photoSrc === 'string' && info.photoSrc ? info.photoSrc : null;
@@ -55,6 +75,9 @@ export function HomePage({ data, now, content }: { data: IResumeProps; now: numb
     <a className={className} href={email}><Icon icon={faEnvelope} className={s.i} />Email me</a>
   );
   const jobs = homeExperience(data, now);
+  // The admin's content holds hidden cards too: outside the editor the page shows what visitors see.
+  const cards = edit ? content.cards : content.cards.filter((card) => card.isVisible);
+  const block = (kind: Parameters<HomeEdit['block']>[0], view: ReactNode) => (edit ? edit.block(kind, view) : view);
 
   return (
     <div className={s.page}>
@@ -66,8 +89,12 @@ export function HomePage({ data, now, content }: { data: IResumeProps; now: numb
         <div>
           <h1>Hi, I&apos;m {fullName.split(/\s+/)[0]}.</h1>
           <p className={s.role}><RoleLine title={title} at={place} /></p>
-          <p className={s.lede}>{content.intro}</p>
-          {content.techLine.trim() && <p className={s.tech}>{content.techLine}</p>}
+          {block('intro', (
+            <>
+              <p className={s.lede}>{content.intro}</p>
+              {content.techLine.trim() && <p className={s.tech}>{content.techLine}</p>}
+            </>
+          ))}
           <div className={s.btns}>
             <a className={`${s.btn} ${s.main}`} href="/resume.pdf"><Icon icon={faDownload} className={s.i} />Download CV (PDF)</a>
             <Link className={s.btn} href="/resume">View CV</Link>
@@ -76,28 +103,33 @@ export function HomePage({ data, now, content }: { data: IResumeProps; now: numb
           {profiles}
         </div>
       </section>
-      <section className={s.sec}>
-        <h2>What I work on</h2>
-        <ul className={s.cards}>
-          {content.cards.map((card) => {
-            const href = webLink(card.link);
-            return (
-              <li key={card.title}>
-                <span className={s.badge}><Icon icon={ICONS[card.icon]} className={s.i} /></span>
-                <div className={s.body}>
-                  <h3>{card.title}</h3>
-                  <p>{card.text}</p>
-                  {href && card.linkLabel.trim() && (
-                    <a className={s.more} href={href} rel="noopener noreferrer">
-                      {card.linkLabel}<Icon icon={faArrowUpRightFromSquare} className={s.i} />
-                    </a>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {(edit || cards.length > 0) && (
+        <section className={s.sec}>
+          <h2>What I work on</h2>
+          <ul className={s.cards}>
+            {cards.map((card) => {
+              const href = webLink(card.link);
+              const view = (
+                <>
+                  {photoImage(card.photoSrc, s.cardPhoto, '(max-width: 760px) 100vw, 330px', 330, 186)}
+                  <span className={s.badge}><Icon icon={ICONS[card.icon]} className={s.i} /></span>
+                  <div className={s.body}>
+                    <h3>{card.title}</h3>
+                    <p>{card.text}</p>
+                    {href && card.linkLabel.trim() && (
+                      <a className={s.more} href={href} rel="noopener noreferrer">
+                        {card.linkLabel}<Icon icon={faArrowUpRightFromSquare} className={s.i} />
+                      </a>
+                    )}
+                  </div>
+                </>
+              );
+              return <li key={card._id ?? card.title}>{edit ? edit.card(card, view) : view}</li>;
+            })}
+          </ul>
+          {edit?.cardAdd()}
+        </section>
+      )}
       {jobs.length > 0 && (
         <section className={s.sec}>
           <div className={s.secHead}>
@@ -116,14 +148,23 @@ export function HomePage({ data, now, content }: { data: IResumeProps; now: numb
       )}
       <section className={s.sec}>
         <h2>Beyond work</h2>
-        <p className={s.prose}>{content.beyondWork}</p>
+        {block('beyond', (
+          <>
+            <p className={s.prose}>{content.beyondWork}</p>
+            {photoImage(content.beyondPhoto, s.beyondPhoto, '(max-width: 760px) 100vw, 480px', 480, 320)}
+          </>
+        ))}
       </section>
-      {(email || profiles) && (
+      {(edit || email || profiles) && (
         <section className={s.contact} aria-label="Contact">
-          {email && (
+          {(edit || email) && (
             <div>
-              <p className={s.line}>{content.contactLine}</p>
-              <p className={s.addr}>{info.email}</p>
+              {block('contact', (
+                <>
+                  <p className={s.line}>{content.contactLine}</p>
+                  {email && <p className={s.addr}>{info.email}</p>}
+                </>
+              ))}
             </div>
           )}
           <div className={s.act}>

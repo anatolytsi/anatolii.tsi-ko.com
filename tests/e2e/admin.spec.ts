@@ -109,3 +109,41 @@ test("the admin's own CV PDFs add the phone, privately", async ({ page }) => {
     expect(pdf.text).toContain('Sample City');
   }
 });
+
+test('edit the home intro and add a card, visitors see both, then put it back', async ({ page, browser }) => {
+  const intro = () => page.getByRole('group', { name: 'Editing: intro' }).getByLabel('Intro', { exact: true });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  // Nothing is stored yet: the defaults are the first draft (the texts and three cards).
+  await expect(bar(page)).toContainText('4 unsaved changes');
+  await page.getByRole('button', { name: 'Edit intro' }).click();
+  const original = await intro().inputValue();
+  await intro().fill('E2E home intro.');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Add card' }).click();
+  const form = page.getByRole('group', { name: 'New card' });
+  await form.getByLabel('Title', { exact: true }).fill('E2E card');
+  await form.getByRole('button', { name: 'Done' }).click();
+  await expect(bar(page)).toContainText('5 unsaved changes');
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press('Control+s');
+  await saved(page);
+  const text = await visitorText(browser, '/');
+  expect(text).toContain('E2E home intro.');
+  expect(text).toContain('E2E card');
+
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(bar(page)).toContainText('No changes yet');
+  await page.getByRole('button', { name: 'Edit intro' }).click();
+  await intro().fill(original);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Delete E2E card' }).click();
+  await page.getByRole('group', { name: 'Delete E2E card?' }).getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: /^Save/ }).click();
+  await saved(page);
+  const restored = await visitorText(browser, '/');
+  expect(restored).toContain(original);
+  expect(restored).not.toContain('E2E card');
+  expect(restored).toContain('Embedded firmware');
+});

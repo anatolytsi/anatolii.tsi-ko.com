@@ -21,14 +21,14 @@ export async function exportJson(area: 'resume' | 'portfolio'): Promise<void> {
 
 /** Viewing: the page as visitors see it, plus this bar. */
 export function ViewBar({ onEdit, onExport, focusEdit, note = 'You see the page as visitors do, plus this bar.' }: {
-  onEdit: () => void; onExport: () => void; focusEdit?: boolean; note?: string;
+  onEdit: () => void; onExport?: () => void; focusEdit?: boolean; note?: string;
 }) {
   return (
     <div className={s.adm}>
       <span className={s.st}><b>Admin</b> · {note}</span>
       <span className={s.acts}>
         <button className={s.btn} type="button" autoFocus={focusEdit} onClick={onEdit}><Icon icon={faPencil} className={s.i} />Edit</button>
-        <button className={`${s.btn} ${s.gh}`} type="button" onClick={onExport}>Export JSON</button>
+        {onExport && <button className={`${s.btn} ${s.gh}`} type="button" onClick={onExport}>Export JSON</button>}
       </span>
     </div>
   );

@@ -44,6 +44,10 @@
   h3 { margin-top: 16px; font-size: 18px; }
   p { margin-top: 8px; color: var(--muted); font-size: 16px; line-height: 1.55; }
 }
+.cardPhoto { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px;
+  margin-bottom: 16px; }
+.beyondPhoto { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 3 / 2; object-fit: cover;
+  border-radius: 14px; margin-top: 20px; }
 .badge { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .badge .i { width: 20px; height: 20px; }
@@ -72,7 +76,7 @@
 .act { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
 .page .act .icons { margin-top: 0; }
 
-@media screen and (prefers-color-scheme: dark) { .photo { filter: brightness(.9); } }
+@media screen and (prefers-color-scheme: dark) { .photo, .cardPhoto, .beyondPhoto { filter: brightness(.9); } }
 
 @media screen and (max-width: 760px) {
   .page { padding: 32px 20px 56px; }
@@ -90,6 +94,9 @@
       border-top: 1px solid var(--rule); border-radius: 0; background: none; }
     li:last-child { border-bottom: 1px solid var(--rule); }
     h3 { margin-top: 8px; }
+    .cardPhoto { grid-column: 1 / -1; margin-bottom: 0; }
+    // The editor's wrapper or form takes the whole row.
+    li > div:not(.body) { grid-column: 1 / -1; }
   }
   .page .timeline li { grid-template-columns: minmax(0, 1fr); }
   .what { display: block; }

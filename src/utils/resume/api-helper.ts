@@ -110,7 +110,7 @@ const saveRecord = (collection: string, requireId: boolean) => async (req: NextA
     return res.status(201).json({ ...created, _id: id });
   };
   if (clientId && await collectionRef.findOne({ _id: clientId }, { projection: { _id: 1 } })) return storeAgain(clientId);
-  if (['personalInfo', 'skills'].includes(collection) && await collectionRef.countDocuments({}) > 0) {
+  if (['personalInfo', 'skills', 'homeContent'].includes(collection) && await collectionRef.countDocuments({}) > 0) {
     return res.status(409).json({ error: 'This collection allows one record only' });
   }
   // One write-up per experience: a second one (two tabs adding the first) would hide one of the texts.
