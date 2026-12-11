@@ -36,6 +36,8 @@ export default createRoute('resume/export', {
       projects,
       publications,
       hobbies,
+      homeContent: withoutId(await db.collection('homeContent').findOne()),
+      homeCards: (await db.collection('homeCards').find({}).limit(500).toArray()).map(withoutId),
     });
   },
   POST: (_req, res) =>
