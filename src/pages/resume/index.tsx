@@ -12,7 +12,7 @@ import type { IResumeProps } from '@/lib/cv-types';
 import { getDb } from '@/lib/mongodb';
 import { ogPreview, type OgPreview } from '@/lib/og-image';
 import { pageSession, type PageSession } from '@/lib/page-session';
-import { onePagePages } from '@/lib/pdf-fit';
+import { onePageLeftOut, onePagePages } from '@/lib/pdf-fit';
 import { buildPersonJsonLd } from '@/lib/person-jsonld';
 import { hasPublicPortfolio } from '@/lib/portfolio-data';
 import { loadResumeData } from '@/lib/resume-data';
@@ -25,6 +25,7 @@ type ResumePageProps = IResumeProps & {
   session?: PageSession | null;
   /** Admin only: pages of the last one-page PDF of this content (src/lib/pdf-fit.ts); null if not rendered yet. */
   onePagePdfPages?: number | null;
+  onePagePdfLeftOut?: string[] | null;
 };
 
 // The admin's bar, toasts and editor: loaded only for the admin, in the browser (src/components/admin).
@@ -62,7 +63,8 @@ function ResumeView(props: ResumePageProps) {
                image={props.personalInfo?.photoSrc} preview={props.preview} imageAlt={`Portrait of ${name}`}
                jsonLd={buildPersonJsonLd(props, { site: props.site ?? '', now, locality: true })} />
       {props.isAdmin && (
-        <AdminCv data={props} now={now} editing={editing} setEditing={setEditing} onePagePdfPages={props.onePagePdfPages} />
+        <AdminCv data={props} now={now} editing={editing} setEditing={setEditing} onePagePdfPages={props.onePagePdfPages}
+                  onePagePdfLeftOut={props.onePagePdfLeftOut} />
       )}
       {/* Kept mounted while editing: back in view mode the sheet does not fade in a second time. */}
       <div hidden={editing}><CvTop /><CvSheet data={props} now={now} /></div>
@@ -84,6 +86,7 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
     if (session) context.res.setHeader('Cache-Control', 'private, no-store');
     if (isAdmin) {
       props.onePagePdfPages = onePagePages() ?? null;
+      props.onePagePdfLeftOut = onePageLeftOut();
     }
     return { props };
   } catch (e) {

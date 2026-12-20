@@ -6,6 +6,7 @@ import type { IResumeProps } from '@/lib/cv-types';
 import { PortfolioSheet } from '@/components/portfolio/PortfolioSheet';
 import { getContentGeneration } from '@/lib/content-version';
 import { getDb } from '@/lib/mongodb';
+import { fitNotes, fitSteps } from '@/lib/cv-fit';
 import { fitOnePage, recordOnePageFit } from '@/lib/pdf-fit';
 import { loadPortfolioData } from '@/lib/portfolio-data';
 import { printCss, printDocument, type PrintPage } from '@/lib/print-document';
@@ -27,25 +28,27 @@ const OWNER = 'Anatolii Tsirkunenko'; // as in the pages' <title> fallbacks
 const ownerName = (data: IResumeProps) => data.personalInfo?.fullName?.trim() || OWNER;
 
 /**
- * The one-page CV must fit one page. If it does not, the oldest entries keep one bullet each, as few of them as
- * needed (fitOnePage). If even all of them trimmed do not fit, the PDF ships as it is and the admin's CV view warns.
+ * The one-page CV must fit one page. If it does not, the ladder in src/lib/cv-fit.ts is taken as far as needed
+ * (fitOnePage). If even all of it does not fit, the PDF ships as it is and the admin's CV view warns.
  * All attempts share one Chromium and one render timeout, so the export slot is held for a bounded time.
  */
-const renderOnePage = async (data: IResumeProps, now: number, forOwner: boolean): Promise<Buffer> => {
-  const generation = getContentGeneration();
-  const entries = [data.jobExperience, data.internships, data.projects].reduce((n, list) => n + (list?.length ?? 0), 0);
-  const result = await printSession(async (printHtml) => fitOnePage(async (trim) => printHtml(await document('/',
-    `${ownerName(data)} · CV`, <CvSheet data={data} now={now} variant="onePage" print trim={trim} />,
-    [RESUME_API_URL, RESUME_IMAGES_URL])), entries));
-  recordOnePageFit(forOwner ? 'resume:single:owner' : 'resume:single', result.pages, generation);
+const renderOnePage = async (data: IResumeProps, now: number, forOwner: boolean, generation: number): Promise<Buffer> => {
+  const steps = fitSteps(data, now);
+  const result = await printSession(async (printHtml) => fitOnePage(async (step) => ({
+    ...await printHtml(await document('/', `${ownerName(data)} · CV`,
+      <CvSheet data={data} now={now} variant="onePage" print step={step} />, [RESUME_API_URL, RESUME_IMAGES_URL])),
+    step,
+  }), steps.length));
+  recordOnePageFit(forOwner ? 'resume:single:owner' : 'resume:single', result.pages, generation, fitNotes(steps, result.step), result.step);
   return result.pdf;
 };
 
 /** `forOwner` adds the admin's private contact details to the public content. Serve that result only to the admin. */
 export const renderResumePdf = async (singlePage: boolean, forOwner = false): Promise<Buffer> => {
+  const generation = getContentGeneration(); // before the load, as the export cache reads it: an edit meanwhile marks this stale
   const data = await loadResumeData(await getDb(), { audience: 'public', revealContact: forOwner });
   const now = Date.now();
-  if (singlePage) return renderOnePage(data, now, forOwner);
+  if (singlePage) return renderOnePage(data, now, forOwner, generation);
   const { pdf } = await print('/resume', `${ownerName(data)} · CV`, <CvSheet data={data} now={now} />,
     [RESUME_API_URL, RESUME_IMAGES_URL]);
   return pdf;

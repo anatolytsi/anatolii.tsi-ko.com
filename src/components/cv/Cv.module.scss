@@ -345,6 +345,7 @@
 // One-page print: denser.
 @media print {
   .onep { --f-name: 17pt; --f-sec: 11pt; --f-title: 10pt; --f-body: 9pt; --date-w: 8em; }
+  .onep.tight { --f-body: 8.5pt; }
   .onep { --hang: 5mm; page: onep; font-size: var(--f-body); line-height: 1.3; }
   .onep .band { grid-template-columns: 25mm minmax(0, 1fr); column-gap: 4.5mm; padding-bottom: 2mm; }
   .onep .band:not(:has(.photo)) { grid-template-columns: minmax(0, 1fr); }
