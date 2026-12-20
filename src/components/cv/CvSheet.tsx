@@ -11,6 +11,7 @@ import type { IExperience } from '@/lib/cv-types';
 import {
   SEP, NBSP, dateRange, newestFirst, duration, groupCertifications, limitBullets, monthYear, skillRows, stackItems, yearRange,
 } from '@/lib/cv-format';
+import { appliedFit, fitSteps } from '@/lib/cv-fit';
 import { imageSrcSet } from '@/lib/image-variants';
 
 import s from './Cv.module.scss';
@@ -155,8 +156,8 @@ const gradeLine = (grade?: string) => {
 };
 
 /** bullets(i): how many list items the i-th entry (newest first) keeps; all when not given. */
-function Education({ items, bullets, edit }: {
-  items: (IExperience & { grade?: string })[]; bullets?: (i: number) => number; edit?: SheetEdit;
+function Education({ items, bullets, compact, edit }: {
+  items: (IExperience & { grade?: string })[]; bullets?: (i: number) => number; compact?: boolean; edit?: SheetEdit;
 }) {
   return (
     <>
@@ -165,11 +166,12 @@ function Education({ items, bullets, edit }: {
           key={edu._id ?? i}
           title={<>{edu.title}<Org name={edu.place} link={edu.placeLink} location={edu.placeLocation} /></>}
           when={edu.startDate ? <When range={dateRange(edu.startDate, edu.endDate)} /> : null}
-          sub={gradeLine(edu.grade || edu.grades)}
-          stack={edu.stack}
-          body={<>
+          sub={compact ? undefined : gradeLine(edu.grade || edu.grades)}
+          stack={compact ? undefined : edu.stack}
+          body={compact ? null : <>
             {edu.topic?.trim() && <p className={s.txt}>Thesis: {edu.topic.trim()}</p>}
-            <Body markdown={bullets && edu.description ? limitBullets(edu.description, bullets(i)) : edu.description} />
+            <Body markdown={bullets && edu.description ? limitBullets(edu.description, bullets(i)) : edu.description}
+            />
           </>}
         />
       ))}
@@ -177,7 +179,7 @@ function Education({ items, bullets, edit }: {
   );
 }
 
-function Projects({ items, edit, limit }: { items: IExperience[]; edit?: SheetEdit; limit?: Limit }) {
+function Projects({ items, edit, limit, bare }: { items: IExperience[]; edit?: SheetEdit; limit?: Limit; bare?: Set<IExperience> }) {
   return (
     <>
       {byRecency(items).map((project, i) => {
@@ -195,7 +197,7 @@ function Projects({ items, edit, limit }: { items: IExperience[]; edit?: SheetEd
             </>}
             when={project.startDate ? <When range={yearRange(project.startDate, project.endDate)} /> : null}
             stack={project.stack}
-            body={<Body markdown={limited(project, limit)} />}
+            body={bare?.has(project) ? null : <Body markdown={limited(project, limit)} />}
           />
         );
       })}
@@ -367,14 +369,15 @@ const SIDE_REST = new Set(['certifications', 'publications', 'hobbies']);
  * full: the CV page and the full PDF. onePage: the one-page PDF: two columns, main | side, with Skills first in the
  * DOM (first in the text layer), shorter Education.
  */
-export function CvSheet({ data, now, variant = 'full', edit, print, trim = 0 }: {
+export function CvSheet({ data, now, variant = 'full', edit, print, step = 0 }: {
   data: IResumeProps; now: number; variant?: 'full' | 'onePage'; edit?: SheetEdit;
   /** The PDF (src/lib/print-document.tsx): the one-page variant gets its header band (the screen sheet has none). */
   print?: boolean;
-  /** The one-page PDF's overflow policy: the `trim` oldest experience, internship and project entries keep one bullet. */
-  trim?: number;
+  /** The one-page PDF's overflow policy: how many steps of the ladder in src/lib/cv-fit.ts are applied. */
+  step?: number;
 }) {
   const onePage = variant === 'onePage';
+  const fit = appliedFit(onePage && !edit ? fitSteps(data, now) : [], step);
   const sections = [...((data.resumeSections ?? []) as Section[])]
     .filter((section) => edit || section.isVisible)
     .sort((a, b) => b.order - a.order);
@@ -407,11 +410,11 @@ export function CvSheet({ data, now, variant = 'full', edit, print, trim = 0 }: 
       case 'education': {
         const items = started(data.education);
         const bullets = onePage ? (i: number) => (i === 0 ? 2 : 1) : undefined;
-        return section(name, faGraduationCap, 'Education', items.length, <Education items={items} bullets={bullets} edit={edit} />);
+        return section(name, faGraduationCap, 'Education', items.length, <Education items={items} bullets={bullets} compact={fit.compactEducation} edit={edit} />);
       }
       case 'projects': {
         const items = started(data.projects);
-        return section(name, faRulerCombined, 'Projects', items.length, <Projects items={items} edit={edit} limit={limit} />);
+        return section(name, faRulerCombined, 'Projects', items.length, <Projects items={items} edit={edit} limit={limit} bare={fit.noDescription} />);
       }
       case 'publications': {
         const items = shown(data.publications);
@@ -423,6 +426,7 @@ export function CvSheet({ data, now, variant = 'full', edit, print, trim = 0 }: 
           edit ? <CertEntries items={items} edit={edit} /> : <Certifications items={items} />);
       }
       case 'hobbies': {
+        if (fit.noInterests) return null;
         const items = [...visible(data.hobbies)].sort((a, b) => b.order - a.order); // the editor lists the highest order first
         const view = <p className={s.txt}>{items.map((h) => h.title).join(SEP)}</p>;
         return section(name, faMagic, 'Interests', items.length, edit ? edit.block('hobbies', view) : view);
@@ -432,11 +436,7 @@ export function CvSheet({ data, now, variant = 'full', edit, print, trim = 0 }: 
     }
   };
 
-  const trimmed = new Set<IExperience>(trim > 0
-    ? [...started(data.jobExperience), ...started(data.internships), ...started(data.projects)]
-      .sort((a, b) => (a.startDate ?? 0) - (b.startDate ?? 0)).slice(0, trim)
-    : []);
-  const limit: Limit | undefined = trim > 0 ? (item) => (trimmed.has(item) ? 1 : undefined) : undefined;
+  const limit: Limit | undefined = fit.oneBullet.size ? (item) => (fit.oneBullet.has(item) ? 1 : undefined) : undefined;
 
   const list = (names: { name: string }[]) =>
     names.map((section) => <Fragment key={section.name}>{render(section.name)}</Fragment>);
@@ -450,7 +450,7 @@ export function CvSheet({ data, now, variant = 'full', edit, print, trim = 0 }: 
     );
   }
   return (
-    <div className={`${s.sheet} ${s.onep}`}>
+    <div className={`${s.sheet} ${s.onep} ${fit.tight ? s.tight : ''}`}>
       {print && <Header info={data.personalInfo} />}
       <div className={s.cols}>
         <div className={`${s.side} ${s.sk}`}>{list(sections.filter((x) => SIDE_TOP.has(x.name)))}</div>

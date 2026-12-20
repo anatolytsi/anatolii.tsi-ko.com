@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { CvSheet } from '@/components/cv/CvSheet';
 import { getContentGeneration, onContentChanged } from '@/lib/content-version';
-import { fitOnePage, onePagePages, recordOnePageFit, resetOnePageFitForTests } from '@/lib/pdf-fit';
+import { MAX_RENDERS, fitOnePage, onePageLeftOut, onePagePages, recordOnePageFit, resetOnePageFitForTests } from '@/lib/pdf-fit';
 import { inlineFonts, pageCssFiles, printDocument } from '@/lib/print-document';
 import { countPdfPages } from '@/lib/puppeteerHelper';
 
@@ -92,6 +92,22 @@ describe('fitOnePage (the one-page overflow policy)', () => {
     expect(result).toEqual({ pages: 2, trim: 8 });
     expect(tried).toEqual([0, 8]);
   });
+  it('never renders more than MAX_RENDERS times and ships the best fit found', async () => {
+    const { result, tried } = await run((trim) => (trim >= 400 ? 1 : 2), 1000);
+    expect(tried.length).toBeLessThanOrEqual(MAX_RENDERS);
+    expect(result.pages).toBe(1); // the fully shortened render fits, and nothing smaller was found in time
+  });
+});
+
+describe('what the one-page PDF leaves out', () => {
+  it('is the longest list recorded for the current content, and none before any render', () => {
+    resetOnePageFitForTests();
+    expect(onePageLeftOut()).toEqual([]);
+    recordOnePageFit('resume:single', 1, undefined, ['Interests']);
+    recordOnePageFit('resume:single:owner', 1, undefined, ['Education details', 'Interests']);
+    expect(onePageLeftOut()).toEqual(['Education details', 'Interests']);
+    resetOnePageFitForTests();
+  });
 });
 
 describe('CvSheet for print', () => {
@@ -126,11 +142,46 @@ describe('CvSheet for print', () => {
     expect(html).not.toContain('INTRO');
     expect(render({ variant: 'onePage', intro: createElement('p', null, 'INTRO') })).not.toContain('<h1>Test Person</h1>');
   });
-  it('trim N: the N oldest entries across experience and projects keep one bullet', () => {
-    const html = render({ variant: 'onePage', print: true, trim: 2 });
-    expect([count(html, 'Old job'), count(html, 'Side thing'), count(html, 'Mid job'), count(html, 'New job')]).toEqual([1, 1, 3, 3]);
-    const none = render({ variant: 'onePage', print: true });
-    expect([count(none, 'Old job'), count(none, 'Side thing')]).toEqual([3, 3]);
+  it('step N: the ladder in order: education, project descriptions (oldest first), oldest job bullets, interests, font', () => {
+    const full: any = {
+      ...data,
+      resumeSections: ['jobExperience', 'education', 'projects', 'hobbies'].map((name, i) => ({ name, order: 9 - i, isVisible: true })),
+      education: [{ _id: 'e', title: 'A degree', place: 'Uni', isVisible: true, startDate: y(2010), endDate: y(2014), grade: '1.0', topic: 'THESISTOPIC' }],
+      projects: [
+        { _id: 'p1', title: 'Old project', isVisible: true, startDate: y(2012), description: 'OLDDESC' },
+        { _id: 'p2', title: 'New project', isVisible: true, startDate: y(2020), description: 'NEWDESC' },
+      ],
+      hobbies: [{ title: 'Chess', order: 1, isVisible: true }],
+    };
+    const at = (step: number) => render({ variant: 'onePage', print: true, step }, full);
+    const none = at(0);
+    expect(none).toContain('THESISTOPIC');
+    expect(none).toContain('OLDDESC');
+    expect(none).toContain('Chess');
+    expect(none).not.toContain('tight');
+    const one = at(1); // education: degree, school and dates only
+    expect(one).not.toContain('THESISTOPIC');
+    expect(one).toContain('A degree');
+    expect(one).toContain('OLDDESC');
+    const two = at(2); // the oldest project loses its description first
+    expect(two).not.toContain('OLDDESC');
+    expect(two).toContain('NEWDESC');
+    expect(two).toContain('Old project');
+    expect(at(3)).not.toContain('NEWDESC');
+    // jobs: Old job is the oldest, then Mid job, then New job (3 bullets each); steps 4-6
+    expect([count(at(4), 'Old job'), count(at(4), 'Mid job')]).toEqual([1, 3]);
+    expect([count(at(5), 'Old job'), count(at(5), 'Mid job'), count(at(5), 'New job')]).toEqual([1, 1, 3]);
+    expect(at(6)).toContain('Chess');
+    expect(at(7)).not.toContain('Chess'); // interests
+    expect(at(7)).not.toMatch(/Cv_tight|tight/);
+    expect(at(8)).toMatch(/tight/); // the font step is last
+    expect(at(99)).toMatch(/tight/);
+  });
+  it('the full variant and the editor ignore the step', () => {
+    const full = render({ step: 5 });
+    expect(count(full, 'Old job')).toBe(3);
+    const editing = render({ variant: 'onePage', print: true, step: 5, edit: { entry: (_c: string, _r: unknown, v: any) => v, sectionTools: () => null, sectionAdd: () => null, isSectionHidden: () => false, block: (_k: string, v: any) => v } });
+    expect(count(editing, 'Old job')).toBe(3);
   });
   it('marks the country and the website link for print to hide, and shows a phone only when the data has one', () => {
     const html = render({});
