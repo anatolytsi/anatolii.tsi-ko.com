@@ -38,6 +38,12 @@ describe('inlineFonts', () => {
 });
 
 describe('printDocument', () => {
+  it('prints <details> open (a closed one adds a blank page in Chromium on Linux)', () => {
+    const html = printDocument({ title: 't', markup: '<details><summary>n</summary></details><details open=""><summary>m</summary></details><p>&lt;details&gt;</p>', css: '' });
+    expect(html).toContain('<details open><summary>n</summary></details>');
+    expect(html).not.toContain('<details open open');
+    expect(html).toContain('&lt;details&gt;');
+  });
   it('is one self-contained document in English, title escaped, no way out of the style element', () => {
     const html = printDocument({ title: 'A <b> & "B"', markup: '<p>x</p>', css: 'p{color:red}</style><script>' });
     expect(html.startsWith('<!DOCTYPE html><html lang="en">')).toBe(true);
