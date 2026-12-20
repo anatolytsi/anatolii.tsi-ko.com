@@ -49,7 +49,7 @@ const SECTION_TITLES: Record<string, string> = {
 };
 
 export default function AdminCv({ data, now, editing, setEditing, onePagePdfPages, onePagePdfLeftOut }: {
-  data: IResumeProps; now: number; editing: boolean; setEditing: (editing: boolean) => void; onePagePdfPages?: number | null; onePagePdfLeftOut?: string[];
+  data: IResumeProps; now: number; editing: boolean; setEditing: (editing: boolean) => void; onePagePdfPages?: number | null; onePagePdfLeftOut?: string[] | null;
 }) {
   const { toast, show } = useToasts();
   // After the editor closes, focus returns to Edit (it would otherwise fall to the page body).

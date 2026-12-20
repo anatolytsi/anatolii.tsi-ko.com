@@ -1,3 +1,4 @@
+import { limitBullets } from '@/lib/cv-format';
 import type { IExperience, IResumeProps } from '@/lib/cv-types';
 
 /**
@@ -18,18 +19,34 @@ export const TIGHT_FONT_PT = 8.5;
 const shown = (items: IExperience[] | undefined, now: number): IExperience[] =>
   (items ?? []).filter((item) => item.isVisible !== false && (!item.startDate || item.startDate < now));
 
-const oldestFirst = (items: IExperience[]) => [...items].sort((a, b) => (a.startDate ?? 0) - (b.startDate ?? 0));
+// An entry without a start date is as likely current as old: it goes last.
+const oldestFirst = (items: IExperience[]) =>
+  [...items].sort((a, b) => (a.startDate ?? Infinity) - (b.startDate ?? Infinity));
+
+/** Whether the sheet shows the section at all (the steps of a hidden one would change nothing). */
+const sectionShown = (data: IResumeProps, name: string) =>
+  ((data.resumeSections ?? []) as { name: string; isVisible: boolean }[]).some((s) => s.name === name && s.isVisible);
+
+const hasDetail = (edu: IExperience & { grade?: string; grades?: string; topic?: string }) =>
+  !!(edu.grade?.trim() || edu.grades?.trim() || edu.topic?.trim() || edu.stack?.trim() || edu.description?.trim());
 
 export const fitSteps = (data: IResumeProps, now: number): FitStep[] => {
   const steps: FitStep[] = [];
-  if (shown(data.education, now).length) steps.push({ kind: 'education' });
-  for (const item of oldestFirst(shown(data.projects, now))) {
-    if (item.description?.trim()) steps.push({ kind: 'description', item });
+  if (sectionShown(data, 'education') && shown(data.education, now).some(hasDetail)) steps.push({ kind: 'education' });
+  if (sectionShown(data, 'projects')) {
+    for (const item of oldestFirst(shown(data.projects, now))) {
+      if (item.description?.trim()) steps.push({ kind: 'description', item });
+    }
   }
-  for (const item of oldestFirst([...shown(data.jobExperience, now), ...shown(data.internships, now)])) {
-    if (item.description?.trim()) steps.push({ kind: 'bullets', item });
+  const jobs = [
+    ...(sectionShown(data, 'jobExperience') ? shown(data.jobExperience, now) : []),
+    ...(sectionShown(data, 'internships') ? shown(data.internships, now) : []),
+  ];
+  for (const item of oldestFirst(jobs)) {
+    // Only an entry with more than one bullet loses something.
+    if (item.description && limitBullets(item.description, 1) !== item.description.trimEnd()) steps.push({ kind: 'bullets', item });
   }
-  if ((data.hobbies ?? []).some((h) => h.isVisible !== false)) steps.push({ kind: 'interests' });
+  if (sectionShown(data, 'hobbies') && (data.hobbies ?? []).some((h) => h.isVisible !== false)) steps.push({ kind: 'interests' });
   steps.push({ kind: 'font' });
   return steps;
 };
@@ -52,7 +69,7 @@ export const fitNotes = (steps: FitStep[], step: number): string[] => {
   const notes: string[] = [];
   if (a.compactEducation) notes.push('Education details');
   if (a.noDescription.size) notes.push(`${a.noDescription.size} project description${a.noDescription.size > 1 ? 's' : ''}`);
-  if (a.oneBullet.size) notes.push(`bullets of ${a.oneBullet.size} older job${a.oneBullet.size > 1 ? 's' : ''}`);
+  if (a.oneBullet.size) notes.push(`bullets of ${a.oneBullet.size} older ${a.oneBullet.size > 1 ? 'entries' : 'entry'}`);
   if (a.noInterests) notes.push('Interests');
   if (a.tight) notes.push(`smaller text (${TIGHT_FONT_PT} pt)`);
   return notes;

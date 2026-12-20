@@ -95,16 +95,24 @@ describe('fitOnePage (the one-page overflow policy)', () => {
   it('never renders more than MAX_RENDERS times and ships the best fit found', async () => {
     const { result, tried } = await run((trim) => (trim >= 400 ? 1 : 2), 1000);
     expect(tried.length).toBeLessThanOrEqual(MAX_RENDERS);
-    expect(result.pages).toBe(1); // the fully shortened render fits, and nothing smaller was found in time
+    expect(result.pages).toBe(1);
+    expect(result.trim).toBeLessThan(1000); // the search got below the fully shortened render
+    expect(result.trim).toBeGreaterThanOrEqual(400);
+  });
+  it('stops searching when its time budget is spent and ships the best fit so far', async () => {
+    const tried: number[] = [];
+    const result = await fitOnePage(async (trim) => { tried.push(trim); return { pages: trim >= 40 ? 1 : 2, trim }; }, 100, -1);
+    expect(tried).toEqual([0, 100]); // no bisecting at all
+    expect(result).toEqual({ pages: 1, trim: 100 });
   });
 });
 
 describe('what the one-page PDF leaves out', () => {
-  it('is the longest list recorded for the current content, and none before any render', () => {
+  it('is the list of the render that took the most steps for the current content, and null before any render', () => {
     resetOnePageFitForTests();
-    expect(onePageLeftOut()).toEqual([]);
-    recordOnePageFit('resume:single', 1, undefined, ['Interests']);
-    recordOnePageFit('resume:single:owner', 1, undefined, ['Education details', 'Interests']);
+    expect(onePageLeftOut()).toBeNull();
+    recordOnePageFit('resume:single', 1, undefined, ['Interests'], 3);
+    recordOnePageFit('resume:single:owner', 1, undefined, ['Education details', 'Interests'], 5);
     expect(onePageLeftOut()).toEqual(['Education details', 'Interests']);
     resetOnePageFitForTests();
   });

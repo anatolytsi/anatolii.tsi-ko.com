@@ -25,7 +25,7 @@ type ResumePageProps = IResumeProps & {
   session?: PageSession | null;
   /** Admin only: pages of the last one-page PDF of this content (src/lib/pdf-fit.ts); null if not rendered yet. */
   onePagePdfPages?: number | null;
-  onePagePdfLeftOut?: string[];
+  onePagePdfLeftOut?: string[] | null;
 };
 
 // The admin's bar, toasts and editor: loaded only for the admin, in the browser (src/components/admin).
