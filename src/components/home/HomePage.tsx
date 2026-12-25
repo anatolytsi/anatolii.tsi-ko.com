@@ -50,7 +50,9 @@ export function HomePage({ data, content, now, edit }: {
   const { title, at } = currentRole(data, now) ?? ROLE_FALLBACK;
   const city = info?.address?.split(',')[0].trim();
   const role = at ? `${title} at ${at}` : title;
-  const line = city && !role.toLowerCase().includes(city.toLowerCase()) ? `${role}, ${city}` : role;
+  const place = [at && `at ${at}`, city && !role.toLowerCase().includes(city.toLowerCase()) && city].filter(Boolean).join(', ');
+  // Beside the photo on a phone the line wraps: before the place, not inside it.
+  const line = place ? `${title}${at ? ' ' : ', '}${place.replace(/ /g, '\u00a0')}` : title;
 
   const email = info?.email ? safeLink(`mailto:${info.email}`) : null;
   const links = ([['LinkedIn', info?.websites?.LinkedIn], ['GitHub', info?.websites?.GitHub]] as const)
@@ -66,8 +68,10 @@ export function HomePage({ data, content, now, edit }: {
     <div className={s.page}>
       <section className={`${s.hero} ${photo ? '' : s.noPhoto}`}>
         <div className={s.intro}>
-          <h1>{fullName}</h1>
-          <p className={s.role}>{line}</p>
+          <div className={s.who}>
+            <h1>{fullName}</h1>
+            <p className={s.role}>{line}</p>
+          </div>
           {block('intro', (
             <>
               {content.headline.trim() && <p className={s.headline}>{content.headline}</p>}
@@ -82,8 +86,8 @@ export function HomePage({ data, content, now, edit }: {
         </div>
         {photo && (
           <div className={s.portrait}>
-            <img src={photo} srcSet={srcSet} sizes={srcSet && '(max-width: 760px) 100vw, 528px'}
-                 width={528} height={424} alt={`Portrait of ${fullName}`} />
+            <img src={photo} srcSet={srcSet} sizes={srcSet && '(max-width: 760px) 140px, 312px'}
+                 width={312} height={390} alt={`Portrait of ${fullName}`} />
           </div>
         )}
       </section>
