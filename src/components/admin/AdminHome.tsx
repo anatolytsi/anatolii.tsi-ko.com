@@ -130,7 +130,7 @@ function HomeEditor({ data, content, now, show, onClose }: Props & {
     card(card: HomeCard, view) {
       const id = String(card._id);
       const record = card as unknown as Rec;
-      const name = card.title || 'untitled card';
+      const name = card.title || 'untitled entry';
       if (open?.kind === 'card' && open.id === id) {
         return (
           <div>
@@ -170,7 +170,7 @@ function HomeEditor({ data, content, now, show, onClose }: Props & {
       if (open?.kind === 'card' && open.fresh) {
         const fresh = open.fresh;
         return (
-          <HomeForm collection="homeCards" record={fresh} label="New card" fields={CARD_FIELDS} handle={form}
+          <HomeForm collection="homeCards" record={fresh} label="New entry" fields={CARD_FIELDS} handle={form}
                     onDone={(next) => { put('homeCards', next); close(`edit-${String(fresh._id)}`); }}
                     onCancel={() => close('add-card')} />
         );
@@ -178,8 +178,8 @@ function HomeEditor({ data, content, now, show, onClose }: Props & {
       const order = cards.length ? Math.max(...cards.map((r) => Number(r.order))) + 1 : 0;
       return (
         <button className={s.add} type="button" id="add-card"
-                onClick={() => openForm({ kind: 'card', id: '', fresh: { _id: tempId(), title: '', icon: 'code', order, isVisible: true } })}>
-          <Icon icon={faPlusCircle} className={s.i} />Add card
+                onClick={() => openForm({ kind: 'card', id: '', fresh: { _id: tempId(), title: '', order, isVisible: true } })}>
+          <Icon icon={faPlusCircle} className={s.i} />Add entry
         </button>
       );
     },
@@ -189,14 +189,14 @@ function HomeEditor({ data, content, now, show, onClose }: Props & {
   const shown = {
     ...content,
     ...texts,
-    cards: cards.map((card) => ({ text: '', linkLabel: '', link: '', photoSrc: '', ...card })),
+    cards: cards.map((card) => ({ place: '', text: '', linkLabel: '', link: '', photoSrc: '', ...card })),
   } as unknown as HomeContent;
 
   return (
     <>
       <EditBar changes={changes} saving={saving} onSave={() => void save()}
                onDiscard={() => void discard()} onClose={closeEditor} />
-      <div inert={saving} className={s.still}><HomePage data={data} now={now} content={shown} edit={edit} /></div>
+      <div inert={saving} className={s.still}><HomePage data={data} content={shown} now={now} edit={edit} /></div>
     </>
   );
 }

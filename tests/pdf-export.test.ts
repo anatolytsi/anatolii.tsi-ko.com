@@ -23,7 +23,7 @@ vi.mock('@/lib/page-exports', () => ({ renderResumePdf: render, renderPortfolioP
 import resumeRoute from '@/pages/api/export/resume';
 import portfolioRoute from '@/pages/api/export/portfolio';
 import { ExportBusyError, resetExportServiceForTests } from '@/lib/export-service';
-import { pdfStatusPage } from '@/lib/pdf-response';
+import { pdfStatusPage, sendPdfExport } from '@/lib/pdf-response';
 
 let ipCounter = 0;
 const invoke = async (route: (req: any, res: any) => Promise<unknown>, { query = {}, method = 'GET', ip }: { query?: Record<string, string>; method?: string; ip?: string } = {}) => {
@@ -97,6 +97,29 @@ describe('GET /api/export/resume', () => {
     const r = await call(true);
     expect(r.status).toBe(503);
     expect(r.body).toContain('<a href="/resume-single-page.pdf">Try again</a><a href="/resume">Back to the CV</a>');
+  });
+
+  it('answers a failed render with a readable page that does not leak the error', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render.mockRejectedValueOnce(new Error('chromium secret detail'));
+    const r = await call();
+    expect(r.status).toBe(500);
+    expect(r.headers['content-type']).toBe('text/html; charset=utf-8');
+    expect(r.headers['cache-control']).toBe('no-store');
+    expect(r.body).toContain('<title>The PDF could not be made</title>');
+    expect(r.body).not.toContain('secret detail');
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it('rethrows a failure that comes after the response has started', async () => {
+    const error = new Error('late');
+    const res: any = { headersSent: true };
+    const req: any = { headers: {}, socket: {} };
+    await expect(sendPdfExport(req, res, {
+      key: 'late' as any, owner: true, filename: 'x.pdf', links: { back: '/', backLabel: 'Back' },
+      render: async () => { throw error; },
+    })).rejects.toBe(error);
   });
 
   it('allows only GET and HEAD', async () => {

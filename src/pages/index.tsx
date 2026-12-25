@@ -35,13 +35,13 @@ export default function Home({ data, home, isAdmin, site = '', now = 0, preview 
   const name = data?.personalInfo?.fullName?.trim() || 'Anatolii Tsirkunenko';
   return (
     <>
-      <SeoHead title={`${name} · Software engineer`} description={SITE_DESCRIPTION} path="/" site={site}
+      <SeoHead title={`${name} · Cellular Software Engineer`} description={SITE_DESCRIPTION} path="/" site={site}
                image={data?.personalInfo?.photoSrc} preview={preview} imageAlt={`Portrait of ${name}`}
                jsonLd={data && buildPersonJsonLd(data, { site, now })} />
       {data && home ? (
         <>
           {isAdmin && <AdminHome data={data} content={home} now={now} editing={editing} setEditing={setEditing} />}
-          <div hidden={editing}><HomePage data={data} now={now} content={home} /></div>
+          <div hidden={editing}><HomePage data={data} content={home} now={now} /></div>
         </>
       ) : (
         <StatusSheet title="The site is unavailable right now">

@@ -1,0 +1,34 @@
+// The site's one button and one action link. Used on home, the CV strip, the portfolio strip and sign-in.
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 0; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: light-dark(#fff, #10151c);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease-out, border-color .15s ease-out;
+  &:hover { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); border-color: transparent; }
+  &:active { background: color-mix(in srgb, var(--accent) 72%, var(--ink)); }
+  &:disabled { opacity: .55; cursor: default; }
+  &:focus-visible { border-radius: 8px; }
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  &:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }

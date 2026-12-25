@@ -50,7 +50,7 @@ function PortfolioView(props: PortfolioPageProps) {
   return (
     <>
       <SeoHead title="Portfolio · Anatolii Tsirkunenko" path="/portfolio" site={props.site} noindex={!hasProjects}
-               description="Selected projects of an embedded and cellular software engineer in Munich, with write-ups." />
+               description="Projects by Anatolii Tsirkunenko, described in more detail than in the CV." />
       {props.isAdmin && <AdminPortfolio items={props.portfolioExps} now={now} editing={editing} setEditing={setEditing} />}
       {/* Kept mounted while editing: back in view mode the sheet does not fade in a second time. */}
       <div hidden={editing}>

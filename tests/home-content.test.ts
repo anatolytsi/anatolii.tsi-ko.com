@@ -27,9 +27,10 @@ describe('loadHomeContent', () => {
     const { db, find } = fakeDb({ _id: 'x', intro: 'Stored' });
     const content = await loadHomeContent(db, { audience: 'public' });
     expect(content.intro).toBe('Stored');
+    expect(content.headline).toBe(DEFAULT_HOME_CONTENT.headline); // saved before the headline existed
     expect(content.techLine).toBe('');
     expect(content.cards.map((card) => card.title)).toEqual(['First', 'Third']);
-    expect(content.cards[0]).toMatchObject({ text: '', icon: 'code', photoSrc: '' });
+    expect(content.cards[0]).toMatchObject({ place: '', text: '', photoSrc: '' });
     expect(find).toHaveBeenCalledWith({ isVisible: true });
   });
 

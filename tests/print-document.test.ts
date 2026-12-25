@@ -145,7 +145,7 @@ describe('CvSheet for print', () => {
   };
   const render = (props: object, d = data) => renderToStaticMarkup(createElement(CvSheet, { data: d, now, ...props }));
   const count = (html: string, title: string) => {
-    const at = html.indexOf(title);
+    const at = html.indexOf(title, html.indexOf('<article')); // in the entries, not the header's title line
     const next = html.indexOf('<article', at);
     return (html.slice(at, next < 0 ? undefined : next).match(/<li>/g) ?? []).length;
   };
@@ -197,10 +197,15 @@ describe('CvSheet for print', () => {
     const editing = render({ variant: 'onePage', print: true, step: 5, edit: { entry: (_c: string, _r: unknown, v: any) => v, sectionTools: () => null, sectionAdd: () => null, isSectionHidden: () => false, block: (_k: string, v: any) => v } });
     expect(count(editing, 'Old job')).toBe(3);
   });
-  it('marks the country and the website link for print to hide, and shows a phone only when the data has one', () => {
+  it('keeps a title derived from the current job off the PDFs, and prints a title the CV has', () => {
+    const line = (d = data) => render({}, d).match(/<p class="([^"]*title[^"]*)">/)?.[1];
+    expect(line()).toMatch(/screen/);
+    expect(line({ ...data, personalInfo: { ...data.personalInfo, title: 'Engineer' } })).not.toMatch(/screen/);
+  });
+  it('marks the country for print to hide, has no link to the site itself, and shows a phone only when the data has one', () => {
     const html = render({});
     expect(html).toMatch(/Munich<span class="[^"]*">, Germany<\/span>/);
-    expect(html).toMatch(/<a href="https:\/\/example.com\/?" rel="noopener noreferrer" class="[^"]+">/);
+    expect(html).not.toContain('Website');
     expect(html).not.toContain('tel:');
     const owner = render({}, { ...data, personalInfo: { ...data.personalInfo, phone: '+49 (151) 234-5' } });
     expect(owner).toContain('href="tel:+491512345"');

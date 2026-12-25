@@ -72,8 +72,15 @@ export const sendPdfExport = async (
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.end(buffer);
   } catch (error) {
-    if (!(error instanceof ExportBusyError)) throw error;
-    sendStatusPage(res, 503, '30', pdfStatusPage('The PDF is being prepared',
-      'Several downloads are running. Try again in a few seconds.', links));
+    if (error instanceof ExportBusyError) {
+      sendStatusPage(res, 503, '30', pdfStatusPage('The PDF is being prepared',
+        'Several downloads are running. Try again in a few seconds.', links));
+      return;
+    }
+    if (res.headersSent) throw error;
+    // The cause goes to the log only: the visitor gets a readable page instead of raw JSON.
+    console.error(error);
+    sendStatusPage(res, 500, null, pdfStatusPage('The PDF could not be made',
+      'Something went wrong while making the file. Try again in a minute.', links));
   }
 };

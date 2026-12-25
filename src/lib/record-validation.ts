@@ -41,14 +41,14 @@ const schemas: Record<string, RecordSchema> = {
     required: ['fullName', 'address', 'phone', 'email', 'summary'],
   },
   expPortfolios: { fields: { experience: 'string', description: 'string' }, required: ['experience', 'description'] },
-  // The home page (src/lib/home-content.ts): one record of texts, and its "What I work on" cards.
+  // The home page (src/lib/home-content.ts): one record of texts, and the cards of its list.
   homeContent: {
-    fields: { intro: 'string', techLine: 'string', beyondWork: 'string', contactLine: 'string', beyondPhoto: 'image' },
+    fields: { headline: 'string', intro: 'string', techLine: 'string', alsoLine: 'string', beyondWork: 'string', contactLine: 'string', beyondPhoto: 'image' },
     required: [],
   },
   homeCards: {
     fields: {
-      title: 'string', text: 'string', icon: 'icon', linkLabel: 'string', link: 'url', photoSrc: 'image',
+      title: 'string', place: 'string', text: 'string', icon: 'icon', linkLabel: 'string', link: 'url', photoSrc: 'image',
       order: 'number', isVisible: 'boolean',
     },
     required: ['title'],

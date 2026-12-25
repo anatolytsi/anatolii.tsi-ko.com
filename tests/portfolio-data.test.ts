@@ -35,6 +35,23 @@ describe('loadPortfolioData', () => {
   });
 });
 
+describe('loadPortfolioData start dates', () => {
+  const pastFilters = async (audience: 'public' | 'admin') => {
+    const filters: any[] = [];
+    const cursor: any = { sort: () => cursor, limit: () => cursor, maxTimeMS: () => cursor, toArray: async () => [] };
+    const db = { collection: () => ({ find: (filter: any) => { filters.push(filter); return cursor; } }) } as any;
+    await loadPortfolioData(db, { audience });
+    return filters.filter((filter) => filter.endDate?.$gt === 0);
+  };
+
+  it('hides past entries that have not started from the public only', async () => {
+    const shown = await pastFilters('public');
+    expect(shown).toHaveLength(4);
+    for (const filter of shown) expect(filter.startDate).toEqual({ $lt: expect.any(Number) });
+    for (const filter of await pastFilters('admin')) expect(filter).not.toHaveProperty('startDate');
+  });
+});
+
 const ID = '0123456789abcdef01234567';
 
 /** A db whose `expPortfolios` holds one written entry for a visible job when `written` is true. */
@@ -47,7 +64,7 @@ const fakeDb = (state: { written: boolean; reads: number; text?: string }) => ({
         maxTimeMS: () => cursor,
         toArray: async () => {
           state.reads += 1;
-          if (name === 'jobExperience') return [{ _id: ID, title: 'Job', isVisible: true, startDate: 1, endDate: 2 }];
+          if (name === 'jobExperience') return [{ _id: ID, title: 'Job', isVisible: true, startDate: 1, endDate: 2, credentialId: 'ID', issuerLink: 'https://example.com/' }];
           if (name === 'expPortfolios') return state.written ? [{ _id: 'p1', experience: ID, description: state.text ?? 'Text' }] : [];
           return [];
         },
@@ -60,6 +77,8 @@ const fakeDb = (state: { written: boolean; reads: number; text?: string }) => ({
 describe('portfolio kinds', () => {
   it('tags each entry with the CV collection it comes from', async () => {
     const data = await loadPortfolioData(fakeDb({ written: true, reads: 0 }), { audience: 'public' });
+    expect(data.portfolioExps[0].experience).not.toHaveProperty('credentialId');
+    expect(data.portfolioExps[0].experience).not.toHaveProperty('issuerLink');
     // The fake answers the current and the past query alike, so the job comes twice.
     expect(data.portfolioExps.map((p: any) => p.kind)).toEqual(['job', 'job']);
   });

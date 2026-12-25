@@ -59,7 +59,7 @@ function ResumeView(props: ResumePageProps) {
   return (
     <>
       <SeoHead title={`CV · ${name}`} path="/resume" site={props.site}
-               description="Curriculum vitae: experience, projects, education and skills of an embedded and cellular software engineer in Munich."
+               description="CV of Anatolii Tsirkunenko, cellular software engineer at Apple in Munich. Read it here or download the PDF."
                image={props.personalInfo?.photoSrc} preview={props.preview} imageAlt={`Portrait of ${name}`}
                jsonLd={buildPersonJsonLd(props, { site: props.site ?? '', now, locality: true })} />
       {props.isAdmin && (

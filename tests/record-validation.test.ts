@@ -12,7 +12,7 @@ describe('validateRecord (smoke)', () => {
 
 describe('v7 optional fields', () => {
   const job = { title: 'Engineer', isVisible: true, startDate: Date.UTC(2020, 0, 1), endDate: 0 };
-  const person = { fullName: 'A B', birthday: 'Mon Nov 24 1997', address: 'Munich', phone: '', email: 'a@b.c', summary: 's' };
+  const person = { fullName: 'A B', birthday: 'Mon Jan 01 1990', address: 'Munich', phone: '', email: 'a@b.c', summary: 's' };
 
   it('accepts a stack line on experience records', () => {
     expect(validateRecord('jobExperience', { ...job, stack: 'C / RTOS / CAN' })).toMatchObject({ stack: 'C / RTOS / CAN' });
@@ -33,7 +33,7 @@ describe('v7 optional fields', () => {
 });
 
 describe('personalInfo photoSrc', () => {
-  const person = { fullName: 'A B', birthday: 'Mon Nov 24 1997', address: 'Munich', phone: '', email: 'a@b.c', summary: 's' };
+  const person = { fullName: 'A B', birthday: 'Mon Jan 01 1990', address: 'Munich', phone: '', email: 'a@b.c', summary: 's' };
   it('rejects a blob: preview URL and other non-path values', () => {
     expect(validateRecord('personalInfo', { ...person, photoSrc: 'blob:http://localhost/abc' })).toBeNull();
     expect(validateRecord('personalInfo', { ...person, photoSrc: 'data:image/png;base64,AA' })).toBeNull();

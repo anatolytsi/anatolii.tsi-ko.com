@@ -1,6 +1,5 @@
 import { useId, useRef, useState, type Ref } from 'react';
 
-import { HOME_ICON_KEYS, type HomeIconKey } from '@/content/home';
 import type { Rec } from '@/lib/admin/draft';
 import { normalizeLink, type FormErrors } from '@/lib/admin/entry-form';
 import { validateRecord } from '@/lib/record-validation';
@@ -13,38 +12,40 @@ import s from './Admin.module.scss';
 export type HomeField = {
   key: string;
   label: string;
-  kind: 'text' | 'textarea' | 'url' | 'icon' | 'photo';
+  kind: 'text' | 'textarea' | 'url' | 'photo';
   hint?: string;
+  /** The whole width of the form: a textarea always, a line of text that would not fit half of it. */
+  wide?: boolean;
 };
 
-export const HOME_BLOCKS: Record<'intro' | 'beyond' | 'contact', { label: string; fields: HomeField[] }> = {
+export const HOME_BLOCKS: Record<'intro' | 'also' | 'beyond' | 'contact', { label: string; fields: HomeField[] }> = {
   intro: {
     label: 'intro',
     fields: [
+      { key: 'headline', label: 'Headline', kind: 'text', wide: true, hint: 'one short sentence, shown large' },
       { key: 'intro', label: 'Intro', kind: 'textarea' },
-      { key: 'techLine', label: 'Technologies', kind: 'text', hint: 'a short line under the intro; may be empty' },
+      { key: 'techLine', label: 'Technologies', kind: 'text', wide: true, hint: 'a short line under the intro; may be empty' },
     ],
   },
+  also: { label: 'closing line', fields: [{ key: 'alsoLine', label: 'Closing line of the list', kind: 'text', wide: true, hint: 'may be empty' }] },
   beyond: {
-    label: 'beyond work',
+    label: 'away from work',
     fields: [
-      { key: 'beyondWork', label: 'Beyond work', kind: 'textarea' },
+      { key: 'beyondWork', label: 'Away from work', kind: 'textarea' },
       { key: 'beyondPhoto', label: 'Photo', kind: 'photo' },
     ],
   },
-  contact: { label: 'contact line', fields: [{ key: 'contactLine', label: 'Contact line', kind: 'text' }] },
+  contact: { label: 'contact line', fields: [{ key: 'contactLine', label: 'Contact line', kind: 'text', wide: true, hint: 'above the email address; may be empty' }] },
 };
 
 export const CARD_FIELDS: HomeField[] = [
   { key: 'title', label: 'Title', kind: 'text' },
-  { key: 'icon', label: 'Icon', kind: 'icon' },
+  { key: 'place', label: 'Where and when', kind: 'text', hint: 'e.g. Example Corp, since 2023' },
   { key: 'text', label: 'Text', kind: 'textarea' },
   { key: 'linkLabel', label: 'Link label', kind: 'text', hint: 'the link shows when both are set' },
   { key: 'link', label: 'Link', kind: 'url', hint: 'https only' },
   { key: 'photoSrc', label: 'Photo', kind: 'photo' },
 ];
-
-const ICON_NAMES: Record<HomeIconKey, string> = { code: 'Code', microchip: 'Microchip', tower: 'Radio tower', bolt: 'Bolt' };
 
 export function HomeForm({ collection, record, label, fields, handle, onDone, onCancel }: {
   collection: 'homeContent' | 'homeCards'; record: Rec; label: string; fields: HomeField[]; handle: Ref<FormHandle>;
@@ -126,13 +127,9 @@ export function HomeForm({ collection, record, label, fields, handle, onDone, on
     }
     const common = { id: fid, value: values[field.key], ...invalid(fid, error) };
     return (
-      <Field key={field.key} id={fid} label={field.label} hint={field.hint} error={error} wide={field.kind === 'textarea'}>
+      <Field key={field.key} id={fid} label={field.label} hint={field.hint} error={error} wide={field.wide || field.kind === 'textarea'}>
         {field.kind === 'textarea' ? (
           <textarea {...common} rows={4} onChange={(e) => set(field.key, e.target.value)} />
-        ) : field.kind === 'icon' ? (
-          <select {...common} onChange={(e) => set(field.key, e.target.value)}>
-            {HOME_ICON_KEYS.map((key) => <option key={key} value={key}>{ICON_NAMES[key]}</option>)}
-          </select>
         ) : (
           <input {...common} autoComplete="off" inputMode={field.kind === 'url' ? 'url' : undefined}
                  onChange={(e) => set(field.key, e.target.value)} />

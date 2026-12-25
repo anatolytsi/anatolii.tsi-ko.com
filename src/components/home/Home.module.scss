@@ -1,111 +1,110 @@
-// Home: its own wide, calm page (not the CV sheet). Colours are the tokens of src/styles/globals.scss.
+// Home: a wide, quiet page (not the CV sheet). Colours are the tokens of src/styles/globals.scss. Everything below the
+// hero shares one axis: names left, text right.
 .page {
-  max-width: 1072px; // content edge = nav text edge
+  --axis: 360px;
+  max-width: calc(var(--content-w) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: 88px 20px 80px;
-  h1, h2, h3, p, ul, ol { margin: 0; }
-  ul, ol { list-style: none; padding: 0; }
+  padding: 0 var(--gutter) 96px;
+  overflow-wrap: anywhere;
+  h1, h2, h3, p, ul { margin: 0; }
+  ul { list-style: none; padding: 0; }
 }
-.i { width: 16px; height: 16px; flex: none; }
 
-.hero { display: grid; grid-template-columns: 280px minmax(0, 1fr); column-gap: 64px; align-items: center;
-  h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.04; letter-spacing: -.015em; }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(432px, 1fr) minmax(0, 528px);
+  gap: 24px;
+  min-height: 540px;
+  padding-top: 56px;
+  border-bottom: 1px solid var(--rule);
+  h1 { font-size: 19px; line-height: 1.35; }
 }
-.hero.noPhoto { grid-template-columns: minmax(0, 1fr); }
-.photo { display: block; width: 280px; height: 340px; object-fit: cover; object-position: 50% 30%; border-radius: 18px;
-  background: #fff; box-shadow: 0 0 0 1px var(--rule); }
-.role { color: var(--accent); font-weight: 600; font-size: 19px; }
-.page .role { margin-top: 12px; }
-.role span { color: var(--ink); font-weight: 400; }
-.page .lede { margin-top: 20px; font-size: 20px; line-height: 1.55; max-width: 56ch; }
+.hero.noPhoto { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.intro { align-self: center; padding-bottom: 56px; }
+.role { color: var(--muted); font-size: 19px; line-height: 1.35; }
+.page .headline { margin-top: 20px; font-size: 64px; line-height: 1.02; font-weight: 700; letter-spacing: -.025em; text-wrap: balance;
+  overflow-wrap: break-word; }
+.page .lede { margin-top: 24px; color: var(--muted); font-size: 20px; line-height: 1.5; max-width: 46ch; text-wrap: pretty; }
 .page .tech { margin-top: 12px; color: var(--muted); font-size: 16px; }
+.page .actions { margin-top: 28px; }
 
-.btns { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 28px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
-  border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); font-weight: 600; font-size: 16px;
-  text-decoration: none; }
-.btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.btn.main, .btn.main:hover { background: var(--accent); color: light-dark(#fff, #10151c); }
-.btn.main:hover { filter: brightness(1.1); }
-
-.page .icons { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px;
-  a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--muted); font-weight: 600;
-    font-size: 16px; text-decoration: none; }
-  a:hover { color: var(--ink); }
+// The photo has a white background: multiplied into the page he stands on the rule, with no box around him. An
+// ancestor with opacity, transform, filter or z-index would bring the box back, so only the image itself may animate.
+.portrait {
+  align-self: end;
+  img { display: block; width: 100%; height: auto; aspect-ratio: 528 / 424; object-fit: cover; object-position: 50% 40%;
+    mix-blend-mode: multiply; }
 }
-
-.sec { margin-top: 104px;
-  h2 { font-size: 24px; line-height: 1.2; margin-bottom: 24px; }
-}
-.page .prose { font-size: 18px; line-height: 1.6; max-width: 62ch; }
-
-.page .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;
-  li { padding: 24px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); }
-  h3 { margin-top: 16px; font-size: 18px; }
-  p { margin-top: 8px; color: var(--muted); font-size: 16px; line-height: 1.55; }
-  // A card being edited takes the whole row: its form does not fit one column.
-  li:has(input) { grid-column: 1 / -1; }
-}
-.cardPhoto { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px;
-  margin-bottom: 16px; }
-.beyondPhoto { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 3 / 2; object-fit: cover;
-  border-radius: 14px; margin-top: 20px; }
-.badge { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.badge .i { width: 20px; height: 20px; }
-.more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; color: var(--accent);
-  font-weight: 600; text-decoration: none; }
-.more:hover { text-decoration: underline; }
-.more .i { width: 12px; height: 12px; }
-
-.secHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
-.page .secHead h2 { margin-bottom: 0; }
-.full { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--accent); font-weight: 600;
-  text-decoration: none; }
-.full:hover { text-decoration: underline; }
-.page .timeline { border-top: 1px solid var(--rule);
-  li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 24px; padding: 16px 0;
-    border-bottom: 1px solid var(--rule); align-items: baseline; }
-}
-.years { color: var(--muted); font-size: 16px; }
-.what { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 17px; }
-.what span { color: var(--muted); }
-
-.contact { margin-top: 104px; padding-top: 32px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap;
-  align-items: center; justify-content: space-between; gap: 16px 32px; }
-.page .line { font-size: 20px; font-weight: 600; }
-.page .addr { margin-top: 4px; color: var(--muted); font-size: 16px; user-select: all; overflow-wrap: anywhere; }
-.act { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
-.page .act .icons { margin-top: 0; }
-
-@media screen and (prefers-color-scheme: dark) { .photo, .cardPhoto, .beyondPhoto { filter: brightness(.9); } }
-
-@media screen and (max-width: 760px) {
-  .page { padding: 32px 20px 56px; }
-  .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; row-gap: 24px; }
-  .hero > div { width: 100%; }
-  .photo { width: 160px; height: 196px; border-radius: 14px; }
-  .page .lede { font-size: 17px; }
-  .btns { display: grid; grid-template-columns: 1fr 1fr; max-width: 380px; margin-inline: auto; }
-  .btns > :first-child { grid-column: 1 / -1; }
-  .page .hero .icons { justify-content: center; }
-  .sec { margin-top: 64px; }
-  // Badge beside the text, ruled rows, no card boxes.
-  .page .cards { grid-template-columns: minmax(0, 1fr); gap: 0;
-    li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 18px; padding: 20px 0; border: 0;
-      border-top: 1px solid var(--rule); border-radius: 0; background: none; }
-    li:last-child { border-bottom: 1px solid var(--rule); }
-    h3 { margin-top: 8px; }
-    .cardPhoto { grid-column: 1 / -1; margin-bottom: 0; }
-    // The editor's wrapper or form takes the whole row.
-    li > div:not(.body) { grid-column: 1 / -1; }
-    // The editor wraps a card's badge and text: keep them side by side, as visitors see them.
-    li > div:has(> .body) { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 18px; }
+// On a dark page multiply needs a light ground.
+@media screen and (prefers-color-scheme: dark) {
+  .portrait { background: #8e929a; border-radius: 12px 12px 0 0; overflow: hidden;
+    img { filter: brightness(1.25); }
   }
-  .page .timeline li { grid-template-columns: minmax(0, 1fr); }
-  .what { display: block; }
-  .what span { display: block; margin-top: 2px; }
-  .contact { margin-top: 64px; display: block; text-align: center; }
-  .act { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; margin-top: 16px; }
-  .act > .btn { width: 100%; max-width: 380px; }
+}
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: no-preference) { .portrait img { animation: arrive .6s cubic-bezier(.2, .8, .2, 1) backwards; } }
+// In the dark the plate arrives with him: it is inside the animated box, so the blending is safe.
+@media screen and (prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference) {
+  .portrait { animation: arrive .6s cubic-bezier(.2, .8, .2, 1) backwards;
+    img { animation: none; }
+  }
+}
+
+.sec { margin-top: 96px; }
+.sec > h2 { font-size: 32px; line-height: 1.15; letter-spacing: -.015em; }
+.rows { li { border-top: 1px solid var(--rule); } }
+.page .rows { margin-top: 28px; }
+.row { display: grid; grid-template-columns: var(--axis) minmax(0, 1fr); gap: 8px 32px; align-items: start;
+  h3, h2 { font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
+}
+.rows .row { padding: 28px 0; }
+.page .place { margin-top: 6px; color: var(--muted); font-size: 16px; line-height: 1.4; text-wrap: balance; }
+.text { max-width: 60ch; font-size: 18px; line-height: 1.5; text-wrap: pretty;
+  // The link's 44px target adds air of its own.
+  > a { margin: 2px 0 -10px; }
+}
+.image { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; margin-top: 20px; }
+.also { border-top: 1px solid var(--rule); padding: 24px 0 0 calc(var(--axis) + 32px); color: var(--muted); font-size: 18px; line-height: 1.5; }
+.ruled { border-top: 1px solid var(--rule); padding-top: 32px; }
+.sec.ruled, .contact { margin-top: 64px; }
+.page .address { display: inline-block; margin: 0 0 8px; color: var(--accent); font-size: 32px; line-height: 1.15; font-weight: 700;
+  letter-spacing: -.015em; text-decoration: none;
+  &:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+}
+.contact .text > p:first-child:not(:only-child) { margin-bottom: 4px; }
+
+// Short laptops: the list's heading shows on the first screen.
+@media screen and (min-width: 961px) and (max-height: 760px) {
+  .hero { min-height: 500px; padding-top: 32px; }
+  .intro { padding-bottom: 40px; }
+  .sec { margin-top: 56px; }
+}
+@media screen and (max-width: 960px) {
+  .page { --axis: 240px; }
+  .hero { grid-template-columns: minmax(0, 1fr) 42%; min-height: 460px; }
+  .page .headline { font-size: 46px; line-height: 1.05; }
+  .page .lede { font-size: 18px; }
+}
+@media screen and (max-width: 760px) {
+  .page { padding-bottom: 64px; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; min-height: 0; padding-top: 28px;
+    h1 { font-size: 17px; }
+  }
+  .intro { padding-bottom: 0; }
+  .role { font-size: 17px; }
+  .page .headline { margin-top: 14px; font-size: clamp(36px, 10.8vw, 46px); }
+  .page .lede { margin-top: 16px; }
+  .page .actions { margin-top: 20px; }
+  .sec { margin-top: 64px; }
+  .sec > h2 { font-size: 28px; }
+  .page .rows { margin-top: 20px; }
+  .row { grid-template-columns: minmax(0, 1fr);
+    h3, h2 { font-size: 22px; }
+  }
+  .rows .row { padding: 22px 0; }
+  .text { font-size: 17px; }
+  .also { padding-left: 0; font-size: 17px; }
+  .page .address { font-size: 27px; }
+  .sec.ruled, .contact { margin-top: 48px; }
+  .portrait { width: 100%; max-width: 420px; justify-self: center; }
 }

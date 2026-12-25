@@ -28,6 +28,7 @@ vi.mock('@/lib/og-image', () => ({ ogPreview: async () => null }));
 
 import { getServerSideProps } from '@/pages/index';
 import { loadResumeData } from '@/lib/resume-data';
+import { DEFAULT_HOME_CONTENT } from '@/content/home';
 
 const context = () => ({ req: {}, res: { setHeader: vi.fn(), statusCode: 200 } }) as any;
 const session = (role: string) => ({ user: { name: 'n', role }, expires: '2099-01-01' });
@@ -59,7 +60,7 @@ describe('home page props', () => {
     h.session.mockResolvedValue(session('admin'));
     vi.spyOn(console, 'error').mockImplementationOnce(() => {});
     const { props } = await getServerSideProps(context()) as any;
-    expect(props.home.cards).toHaveLength(3);
+    expect(props.home.cards).toHaveLength(DEFAULT_HOME_CONTENT.cards.length);
     expect(props.isAdmin).toBeUndefined();
   });
 });

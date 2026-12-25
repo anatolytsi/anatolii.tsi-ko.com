@@ -1,8 +1,9 @@
 // The v7 portfolio (reviews/v7/e4 mockup). It sits on the CV sheet (src/components/cv/Cv.module.scss), whose reset
 // and tokens apply; rules that set margins are two classes deep so they win over that reset (`.sheet p`).
 
-.h1 { font-size: var(--f-name); line-height: 1.1; font-weight: 700; letter-spacing: -.005em; }
-.lede.lede { font-size: 17px; line-height: 1.5; margin-top: 10px; max-width: 62ch; }
+.h1 { font-size: var(--f-name); line-height: 1.1; font-weight: 700; }
+@media screen { .h1 { letter-spacing: -.015em; } }
+.lede.lede { font-size: 18px; line-height: 1.5; margin-top: 8px; max-width: 62ch; color: var(--muted); }
 .muted { color: var(--muted); font-weight: 400; }
 
 // Index, from two projects up: title · org | stack | years.
@@ -20,7 +21,7 @@
 .tm { text-align: right; white-space: nowrap; }
 
 // One project: the CV section heading (icon, title, years right), then role, stack, text and figure.
-.pj.pj { margin-top: 30px; }
+.pj.pj { margin-top: 40px; }
 .pj > h2 { gap: 0; }
 .pj > h2 .tm { margin-left: auto; padding-left: 16px; font-size: var(--f-body); font-weight: 400; }
 .kind.kind { color: var(--muted); margin-top: 4px; }
@@ -56,7 +57,7 @@
   gap: 7px;
   min-height: 38px;
   padding: 0 14px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid var(--ink);
   background: var(--ink);
   color: var(--paper);

@@ -64,7 +64,7 @@ describe('PortfolioSheet', () => {
   it('shows one project without an index', () => {
     const html = render([item('a', { stack: 'C / RTOS' })]);
     expect(html).toContain('Selected project<');
-    expect(html).toContain('One project in more depth');
+    expect(html).toContain('One project, described in more detail');
     expect(html).not.toContain('href="#p-a"');
     expect(html).toContain('id="p-a"');
     expect(html).toContain('<b>C</b>');
@@ -72,7 +72,7 @@ describe('PortfolioSheet', () => {
   });
   it('lists projects in an index from two up', () => {
     const html = render([item('a'), item('b', {}, 'Text', 'job')]);
-    expect(html).toContain('Two projects in more depth');
+    expect(html).toContain('Two projects, described in more detail');
     expect(html).toContain('href="#p-a"');
     expect(html).toContain('href="#p-b"');
     expect(html).toContain('fa-suitcase');
@@ -98,7 +98,7 @@ describe('PortfolioSheet', () => {
   });
   it('shows the visitor and admin empty states', () => {
     const visitor = render([item('a', {}, '')]);
-    expect(visitor).toContain('No projects are written up here yet');
+    expect(visitor).toContain('Nothing here yet');
     expect(visitor).not.toContain('<button');
     const admin = render([], vi.fn());
     expect(admin).toContain('Add a project</button>');

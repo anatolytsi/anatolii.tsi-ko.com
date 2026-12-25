@@ -9,8 +9,8 @@ import { processState } from '@/lib/process-state';
  * URLs only), so anything this document still points at would silently be missing from the PDF: it throws instead.
  */
 
-/** The pages whose CSS a PDF uses: the CV (full), home (one page), the portfolio. */
-export type PrintPage = '/resume' | '/' | '/portfolio';
+/** The pages whose CSS a PDF uses: the CV (both CV PDFs) and the portfolio. */
+export type PrintPage = '/resume' | '/portfolio';
 
 const CSS_ENTRY = /^static\/css\/[\w-]+\.css$/;
 const FONT_URL = /url\((['"]?)\/fonts\/carlito\/([\w-]+\.woff2)\1\)/g;
