@@ -12,15 +12,13 @@
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(432px, 1fr) minmax(0, 528px);
-  gap: 24px;
-  min-height: 540px;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  gap: 48px;
+  align-items: center;
   padding-top: 56px;
-  border-bottom: 1px solid var(--rule);
   h1 { font-size: 19px; line-height: 1.35; }
 }
-.hero.noPhoto { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-.intro { align-self: center; padding-bottom: 56px; }
+.hero.noPhoto { grid-template-columns: minmax(0, 1fr); }
 .role { color: var(--muted); font-size: 19px; line-height: 1.35; }
 .page .headline { margin-top: 20px; font-size: 64px; line-height: 1.02; font-weight: 700; letter-spacing: -.025em; text-wrap: balance;
   overflow-wrap: break-word; }
@@ -28,26 +26,13 @@
 .page .tech { margin-top: 12px; color: var(--muted); font-size: 16px; }
 .page .actions { margin-top: 28px; }
 
-// The photo has a white background: multiplied into the page he stands on the rule, with no box around him. An
-// ancestor with opacity, transform, filter or z-index would bring the box back, so only the image itself may animate.
+// The photo as it is, on its own white, in a frame: no filter and no blending, also in the dark.
 .portrait {
-  align-self: end;
-  img { display: block; width: 100%; height: auto; aspect-ratio: 528 / 424; object-fit: cover; object-position: 50% 40%;
-    mix-blend-mode: multiply; }
-}
-// On a dark page multiply needs a light ground.
-@media screen and (prefers-color-scheme: dark) {
-  .portrait { background: #8e929a; border-radius: 12px 12px 0 0; overflow: hidden;
-    img { filter: brightness(1.25); }
-  }
-}
-@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: no-preference) { .portrait img { animation: arrive .6s cubic-bezier(.2, .8, .2, 1) backwards; } }
-// In the dark the plate arrives with him: it is inside the animated box, so the blending is safe.
-@media screen and (prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference) {
-  .portrait { animation: arrive .6s cubic-bezier(.2, .8, .2, 1) backwards;
-    img { animation: none; }
-  }
+  position: relative;
+  img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: #fff; border-radius: 14px; }
+  // The frame's edge, over the photo: the dark shirt would otherwise melt into the dark page.
+  &::after { content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+    box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / .12), rgb(255 255 255 / .22)); }
 }
 
 .sec { margin-top: 96px; }
@@ -75,24 +60,31 @@
 
 // Short laptops: the list's heading shows on the first screen.
 @media screen and (min-width: 961px) and (max-height: 760px) {
-  .hero { min-height: 500px; padding-top: 32px; }
-  .intro { padding-bottom: 40px; }
+  .hero { padding-top: 32px; }
   .sec { margin-top: 56px; }
 }
 @media screen and (max-width: 960px) {
   .page { --axis: 240px; }
-  .hero { grid-template-columns: minmax(0, 1fr) 42%; min-height: 460px; }
+  .hero { grid-template-columns: minmax(0, 1fr) 260px; gap: 32px; }
   .page .headline { font-size: 46px; line-height: 1.05; }
   .page .lede { font-size: 18px; }
 }
 @media screen and (max-width: 760px) {
   .page { padding-bottom: 64px; }
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; min-height: 0; padding-top: 28px;
-    h1 { font-size: 17px; }
+  // The photo, the name and the role are one group; everything else starts below it, on the same left edge.
+  .hero { grid-template-columns: 112px minmax(0, 1fr); gap: 0 16px; padding-top: 20px;
+    h1 { font-size: 20px; line-height: 1.2; }
   }
-  .intro { padding-bottom: 0; }
-  .role { font-size: 17px; }
-  .page .headline { margin-top: 14px; font-size: clamp(36px, 10.8vw, 46px); }
+  .hero.noPhoto { display: block; }
+  .intro { display: contents;
+    > * { grid-column: 1 / -1; }
+    > .who { grid-column: 2; grid-row: 1; }
+  }
+  .portrait { grid-column: 1; grid-row: 1;
+    img, &::after { border-radius: 12px; }
+  }
+  .page .role { margin-top: 4px; font-size: 16px; line-height: 1.4; }
+  .page .headline { margin-top: 24px; font-size: clamp(36px, 10.8vw, 46px); }
   .page .lede { margin-top: 16px; }
   .page .actions { margin-top: 20px; }
   .sec { margin-top: 64px; }
@@ -106,5 +98,9 @@
   .also { padding-left: 0; font-size: 17px; }
   .page .address { font-size: 27px; }
   .sec.ruled, .contact { margin-top: 48px; }
-  .portrait { width: 100%; max-width: 420px; justify-self: center; }
+}
+@media screen and (max-width: 359px) {
+  .page .hero h1 { font-size: 18px; }
+  .hero { grid-template-columns: 96px minmax(0, 1fr); gap: 0 14px; }
+  .page .role { font-size: 15px; }
 }

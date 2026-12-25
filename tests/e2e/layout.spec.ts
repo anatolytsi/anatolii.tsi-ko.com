@@ -9,23 +9,25 @@ const box = async (locator: import('@playwright/test').Locator) => {
   return b;
 };
 
-test('/: name, headline and download first, then the portrait, standing on the rule without a box', async ({ page }) => {
+test('/: the framed photo and the name side by side, then the headline and the download', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const photo = page.getByRole('img', { name: /^Portrait of / });
   const p = await box(photo);
-  const name = await box(page.locator('h1').first());
+  const name = await box(page.getByRole('heading', { level: 1 }));
   const download = await box(page.getByRole('link', { name: 'Download CV (PDF)' }));
-  expect(download.y).toBeGreaterThan(name.y);
-  expect(p.y).toBeGreaterThan(download.y + download.height - 1);
-  expect(p.y + p.height).toBeLessThanOrEqual(852); // all of it on the first screen
-  // An ancestor that isolates the image (opacity, transform, filter) would bring its white background back.
+  expect(name.x).toBeGreaterThan(p.x + p.width);
+  expect(name.y).toBeGreaterThan(p.y);
+  expect(name.y + name.height).toBeLessThan(p.y + p.height);
+  expect(download.y).toBeGreaterThan(p.y + p.height);
+  // The owner's photo is shown as it is: no filter and no blending, also in the dark.
   expect(await photo.evaluate((el) => {
-    for (let e = el.parentElement; e; e = e.parentElement) {
+    for (let e: Element | null = el; e; e = e.parentElement) {
       const c = getComputedStyle(e);
-      if (c.opacity !== '1' || c.transform !== 'none' || c.filter !== 'none' || c.isolation === 'isolate') return e.className;
+      if (c.opacity !== '1' || c.filter !== 'none' || c.mixBlendMode !== 'normal') return e.className;
     }
-    return getComputedStyle(el).mixBlendMode;
-  })).toBe('multiply');
+    return 'as it is';
+  })).toBe('as it is');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
 });
 
