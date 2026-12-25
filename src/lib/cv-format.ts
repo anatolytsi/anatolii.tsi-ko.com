@@ -131,16 +131,18 @@ export const groupCertifications = <T extends { date: number; issuer?: string }>
   min = CERT_GROUP_MIN,
 ): { rows: T[]; groups: CertGroup<T>[] } => {
   const sorted = [...certificates].sort((a, b) => b.date - a.date);
+  // Stored issuers may carry stray whitespace, which must not split a group.
+  const issuerOf = (c: T) => c.issuer?.trim() ?? '';
   const counts = new Map<string, number>();
-  for (const c of sorted) if (c.issuer) counts.set(c.issuer, (counts.get(c.issuer) ?? 0) + 1);
+  for (const c of sorted) if (issuerOf(c)) counts.set(issuerOf(c), (counts.get(issuerOf(c)) ?? 0) + 1);
   const grouped = new Set([...counts].filter(([, n]) => n >= min).map(([issuer]) => issuer));
   const groups = [...grouped].map((issuer) => {
-    const items = sorted.filter((c) => c.issuer === issuer);
+    const items = sorted.filter((c) => issuerOf(c) === issuer);
     const first = yearMonth(items[items.length - 1].date).year;
     const last = yearMonth(items[0].date).year;
     return { issuer, items, years: first === last ? String(first) : `${first} – ${last}` };
   });
-  return { rows: sorted.filter((c) => !c.issuer || !grouped.has(c.issuer)), groups };
+  return { rows: sorted.filter((c) => !grouped.has(issuerOf(c))), groups };
 };
 
 const BULLET = /^[-*+]\s|^\d+[.)]\s/;

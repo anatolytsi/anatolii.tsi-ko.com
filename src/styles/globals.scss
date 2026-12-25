@@ -22,7 +22,7 @@
   --ink: light-dark(#1d1d1f, #e8e8ea);
   --muted: light-dark(#5b5f66, #a3a7ae);
   --rule: light-dark(#dcdcdc, #36363a);
-  --rule-strong: light-dark(#1d1d1f, #cfcfd3);
+  --rule-strong: light-dark(#1d1d1f, #7d8087);
   --link-line: light-dark(#a9adb3, #6c7077);
   --bg: light-dark(#f2f2f0, #121213);
   --paper: light-dark(#fff, #1c1c1e);
@@ -33,14 +33,16 @@
   --err: light-dark(#a3241d, #ff8f86);
   --warn: light-dark(#fff4d6, #2f2713);
   --warn-ink: light-dark(#5e4300, #f1cf7a);
-  --f-name: 28px;
-  --f-sec: 19px;
-  --f-title: 16px;
-  --f-body: 14.5px;
+  --f-name: 34px;
+  --f-sec: 20px;
+  --f-title: 17px;
+  --f-body: 15.5px;
   --hang: 34px;
   --date-w: 9.4em;
   --dur-w: 6.6em;
-  --sheet-w: 1040px;
+  // One container for the nav, every page and the footer.
+  --content-w: 1032px;
+  --gutter: 20px;
   --nav-h: 52px;
 }
 
@@ -49,7 +51,7 @@
 @media print { :root { color-scheme: light; } body { background: #fff; } }
 
 @media screen and (max-width: 760px) {
-  :root { --f-name: 26px; --hang: 0px; }
+  :root { --f-name: 30px; --hang: 0px; }
 }
 
 * { box-sizing: border-box; }
@@ -88,6 +90,7 @@ code {
 }
 
 main {
+  display: flow-root; // a page's top margin stays inside the height below
   min-height: calc(100vh - 160px);
 }
 

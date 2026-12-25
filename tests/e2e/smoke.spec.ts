@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 
 /** Visitors' pages: they load, say what they are, and show no errors (console, page, same-origin requests). */
 const pages = [
-  { path: '/', h1: /Sample Person|Hi, I'm/ },
+  { path: '/', h1: 'Sample Person' },
   { path: '/resume', h1: 'Sample Person' },
   { path: '/portfolio', h1: /Selected project/ },
   { path: '/account/login', h1: 'Sign in' },
@@ -33,13 +33,13 @@ test('security headers and no inline scripts', async ({ page }) => {
 
 test('the home page is short and does not repeat the CV', async ({ page }) => {
   await page.goto('/');
-  for (const heading of ['What I work on', 'Experience', 'Beyond work']) {
+  for (const heading of ['Where my code has run', 'Away from work', 'Contact']) {
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
-  for (const heading of ['Education', 'Skills']) {
+  for (const heading of ['Experience', 'Education', 'Skills']) {
     await expect(page.getByRole('heading', { name: heading, exact: true })).toHaveCount(0);
   }
-  await expect(page.getByRole('main').getByRole('link', { name: 'View CV' })).toHaveAttribute('href', '/resume');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Read it here' })).toHaveAttribute('href', '/resume');
 });
 
 test('pages carry link-preview tags with absolute URLs', async ({ page, baseURL }) => {

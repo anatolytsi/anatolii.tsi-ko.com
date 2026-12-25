@@ -2,11 +2,10 @@
 // the PDFs (src/lib/print-document.tsx). Tokens come from src/styles/globals.scss.
 
 .sheet {
-  max-width: var(--sheet-w);
+  max-width: var(--content-w);
   margin: 0 auto;
   background: var(--paper);
   border: 1px solid var(--edge);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
   padding: 44px 56px 48px calc(56px + var(--hang) - 14px);
 
   h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
@@ -55,37 +54,17 @@
   .i { width: 14px; height: 14px; color: var(--accent); }
 }
 
-// Download buttons (PdfLinks, home hero): bordered, 44px tall, so they read as buttons and not as body links.
-.btns { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0; }
-.btns .btn {   // two classes deep: inside the sheet it wins over the sheet's link rule
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
-  .i { width: 15px; height: 15px; color: inherit; }
-}
-.btns .btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.btns .btnMain, .btns .btnMain:hover { background: var(--accent); color: light-dark(#fff, #10151c); }
-.btns .btnMain:hover { filter: brightness(1.1); }
-
 // The strip above the sheet: page title left, downloads right.
 .cvtop {
-  max-width: var(--sheet-w);
-  margin: 2px auto 10px;
-  padding: 0 4px;
+  max-width: calc(var(--content-w) + 2 * var(--gutter));
+  margin: 24px auto 16px;
+  padding: 0 var(--gutter);
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
 }
-.pt { margin: 0; font-size: var(--f-title); font-weight: 700; }
+.pt { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
 
 // Header band. Flat children, placed by the grid: photo | name, title, facts | summary.
 .band {
@@ -236,8 +215,7 @@
 
 // Narrow screens: no hang (icons inline before the label), dates under the title.
 @media screen and (max-width: 760px) {
-  .cvtop { padding: 0 18px; flex-wrap: wrap; }
-  .sheet { border-left: 0; border-right: 0; padding: 24px 18px 32px; }
+  .cvtop { margin: 12px auto 16px; }
   // A centred profile header: photo, name, role, contacts; no side column to leave empty. The summary reads left.
   .band, .band:not(:has(.title)) {
     grid-template-columns: minmax(0, 1fr);
@@ -255,8 +233,7 @@
   .sum { justify-self: stretch; text-align: left; }
   // The strip: the nav already says CV; both downloads on one row.
   .cvtop .pt { display: none; }
-  .cvtop .btns { flex-wrap: nowrap; width: 100%; }
-  .cvtop .btns .btn { flex: 1 1 0; padding: 0 10px; }
+  .cvtop .btns { flex-direction: row-reverse; justify-content: space-between; gap: 8px 16px; width: 100%; }
   // Touch-sized contact links (44px, as in the nav); wrapped rows need no extra gap.
   .facts a { min-height: 44px; }
   .facts li.links { flex-wrap: wrap; gap: 0 14px; }
@@ -292,6 +269,44 @@
   }
 }
 
+// Screen only: the paper, and more air than the PDFs have. Class names are doubled where the sheet's margin reset
+// (`.sheet p`) would win. Nothing here may reach print: page counts depend on the plain rules above.
+@media screen {
+  .sheet { border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 20px 44px -20px rgb(0 0 0 / .16); line-height: 1.42; overflow-wrap: break-word; }
+  .s { margin-top: 28px; }
+  .band + .s { margin-top: 24px; }
+  .s > h2 { padding-bottom: 6px; margin-bottom: 4px; }
+  .e { padding: 9px 0 8px; }
+  .title.title { margin-top: 4px; }
+  .facts.facts { margin-top: 10px; font-size: 15px; }
+  .txt.txt, .body { margin-top: 3px; }
+  .s > .txt.txt { padding-top: 6px; }
+  .body, .txt, .sum { max-width: 740px; text-wrap: pretty; }
+  .body pre { max-width: 100%; overflow-x: auto; }
+  .body table { display: block; max-width: 100%; overflow-x: auto; }
+  .skills div { padding: 2px 0; }
+  .list li { padding: 3px 0; }
+  .list li a, .pub a { overflow-wrap: anywhere; }
+}
+@media screen and (min-width: 761px) {
+  .sheet { width: calc(100% - 2 * var(--gutter)); }
+  .skills div { grid-template-columns: 140px minmax(0, 1fr); }
+}
+@media screen and (min-width: 761px) and (max-width: 1071px) {
+  .sheet { padding: 40px 32px 48px calc(32px + var(--hang) - 14px); }
+}
+@media screen and (max-width: 760px) {
+  .sheet { border-left: 0; border-right: 0; border-radius: 0; padding: 28px var(--gutter) 40px; }
+  // Project links are a row of their own, each a full touch target.
+  .plinks { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0 0 -6px; }
+  .plinks > span { font-size: 0; }   // drops the separator dot
+  .plinks a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+  .more summary { padding: 6px 0; }
+  // Even contact lines; the 44px targets reach 4px past them.
+  .facts li { min-height: 36px; }
+  .facts a { margin: -4px 0; }
+}
+
 // Admin editor only (src/components/admin): sections hidden from visitors are dimmed, with a tag in the heading.
 .hid > :not(h2) { opacity: .55; }
 .htag {
@@ -312,7 +327,7 @@
 @media print {
   .sheet { --f-name: 20pt; --f-sec: 13pt; --f-title: 11pt; --f-body: 10pt; --hang: 6mm; --date-w: 8.8em; --dur-w: 5.6em; }
   .cvtop, .more details > .list, .more summary .lk { display: none; }
-  .web { display: none !important; }   // a PDF may travel without the website: no links to it
+  .screen { display: none; }
   .sheet { max-width: none; border: 0; box-shadow: none; padding: 0 0 0 var(--hang); animation: none; font-size: var(--f-body); line-height: 1.3; }
   .sheet a { text-decoration: none; }
   // Header: photo | name, title, contacts on one tight line, summary; the photo as tall as that block.

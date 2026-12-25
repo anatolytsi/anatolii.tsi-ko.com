@@ -3,20 +3,11 @@
  * The input may be the admin's data (/resume), so only public fields are read and the loader's public filters on
  * jobs are applied again here. Never read `phone`.
  */
-import { newestFirst } from '@/lib/cv-format';
+import { currentJob } from '@/lib/current-role';
 import type { IResumeProps } from '@/lib/cv-types';
 
 const webLink = (value: unknown): string | null =>
   typeof value === 'string' && /^https?:\/\//i.test(value.trim()) ? value.trim() : null;
-
-/** The newest running job a visitor can see: none while the Experience section is hidden. */
-const currentJob = (data: IResumeProps, now: number) => {
-  const sections: { name: string; isVisible: boolean }[] = data.resumeSections ?? [];
-  if (!sections.some((section) => section.name === 'jobExperience' && section.isVisible)) return undefined;
-  return (data.jobExperience ?? [])
-    .filter((job) => job.isVisible && (job.startDate ?? 0) < now && (!job.endDate || job.endDate > now))
-    .sort(newestFirst)[0];
-};
 
 export const buildPersonJsonLd = (
   data: IResumeProps,

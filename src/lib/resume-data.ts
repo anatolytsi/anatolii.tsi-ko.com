@@ -32,6 +32,8 @@ export const loadResumeData = async (
   }
   const isPublic = audience === 'public';
   if (isPublic && !revealContact) personalInfo['phone'] = '';
+  // No public page shows the birth date, so it never leaves the server, not even in the owner's PDF.
+  if (isPublic) delete personalInfo.birthday;
 
   const now = new Date().getTime();
   const visible = isPublic ? { isVisible: true } : {};
@@ -39,7 +41,7 @@ export const loadResumeData = async (
 
   const [resumeSections, jobExperience, education, internships, languages, certifications, projects, publications, hobbies] =
     await Promise.all([
-      readAll(db, 'resumeSections', visible),
+      readAll(db, 'resumeSections', {}),
       readAll(db, 'jobExperience', started),
       readAll(db, 'education', started),
       readAll(db, 'internships', started),
@@ -50,18 +52,33 @@ export const loadResumeData = async (
       readAll(db, 'hobbies', visible),
     ]);
 
+  // Hiding a section hides its records too. Only an explicit record does: internships may have none.
+  // Languages are a row of Skills and follow it (a section record of their own has no control in the editor).
+  const hidden = new Set(isPublic ? resumeSections.filter((s) => s.isVisible === false).map((s) => s.name) : []);
+  // Stored but shown by no public page.
+  const shown = (name: string, records: any[]) => {
+    if (hidden.has(name)) return [];
+    if (isPublic) {
+      for (const record of records) {
+        delete record.credentialId;
+        delete record.issuerLink;
+      }
+    }
+    return records;
+  };
+
   return {
     isAdmin: !isPublic,
-    resumeSections,
+    resumeSections: isPublic ? resumeSections.filter((s) => s.isVisible === true) : resumeSections,
     personalInfo,
-    jobExperience,
-    education,
-    internships,
-    skills,
-    languages,
-    certifications,
-    projects,
-    publications,
-    hobbies,
+    jobExperience: shown('jobExperience', jobExperience),
+    education: shown('education', education),
+    internships: shown('internships', internships),
+    skills: hidden.has('skills') ? { ...skills, description: '' } : skills,
+    languages: hidden.has('skills') ? [] : languages,
+    certifications: shown('certifications', certifications),
+    projects: shown('projects', projects),
+    publications: shown('publications', publications),
+    hobbies: shown('hobbies', hobbies),
   } as IResumeProps;
 };

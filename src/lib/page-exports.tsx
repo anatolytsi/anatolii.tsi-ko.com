@@ -35,7 +35,7 @@ const ownerName = (data: IResumeProps) => data.personalInfo?.fullName?.trim() ||
 const renderOnePage = async (data: IResumeProps, now: number, forOwner: boolean, generation: number): Promise<Buffer> => {
   const steps = fitSteps(data, now);
   const result = await printSession(async (printHtml) => fitOnePage(async (step) => ({
-    ...await printHtml(await document('/', `${ownerName(data)} · CV`,
+    ...await printHtml(await document('/resume', `${ownerName(data)} · CV`,
       <CvSheet data={data} now={now} variant="onePage" print step={step} />, [RESUME_API_URL, RESUME_IMAGES_URL])),
     step,
   }), steps.length));

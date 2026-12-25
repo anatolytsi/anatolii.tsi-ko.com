@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadResumeData } from '@/lib/resume-data';
 
-const makeDb = () => {
+const makeDb = (records: Record<string, any[]> = {}) => {
   const finds: Record<string, any[]> = {};
   const db = {
     collection: (name: string) => {
@@ -14,7 +14,9 @@ const makeDb = () => {
           const cursor: any = {
             limit: vi.fn(() => cursor),
             maxTimeMS: vi.fn(() => cursor),
-            toArray: async () => [],
+            toArray: async () => (records[name] ?? [])
+              .filter((r) => !filter.isVisible || r.isVisible)
+              .map((r) => ({ ...r })),
           };
           return cursor;
         }),
@@ -77,5 +79,64 @@ describe('loadResumeData singleton reads', () => {
     expect(options.personalInfo).toMatchObject({ maxTimeMS: expect.any(Number) });
     expect(options.skills).toMatchObject({ maxTimeMS: expect.any(Number) });
     expect(maxInFlight).toBe(2);
+  });
+});
+
+const entry = { title: 'T', isVisible: true, startDate: 1, endDate: 2, date: 1, order: 0 };
+const LISTS = ['jobExperience', 'education', 'internships', 'languages', 'certifications', 'projects', 'publications', 'hobbies'] as const;
+const lists = () => Object.fromEntries(LISTS.map((name) =>
+  [name, [{ ...entry, credentialId: 'ID', issuerLink: 'https://example.com/', credentialLink: 'https://example.com/c' }]]));
+const sections = (isVisible: boolean) => [...LISTS, 'skills'].map((name) => ({ name, order: 0, isVisible }));
+
+describe('loadResumeData public data minimisation', () => {
+  it('ships the birth date to the admin only', async () => {
+    const { db } = makeDb();
+    expect((await loadResumeData(db, { audience: 'public' })).personalInfo).not.toHaveProperty('birthday');
+    const owner = await loadResumeData(db, { audience: 'public', revealContact: true });
+    expect(owner.personalInfo.phone).toBe('123');
+    expect(owner.personalInfo).not.toHaveProperty('birthday');
+    expect((await loadResumeData(db, { audience: 'admin' })).personalInfo).toHaveProperty('birthday');
+  });
+
+  it('drops the records of hidden sections, and the sections themselves', async () => {
+    const { db } = makeDb({ ...lists(), resumeSections: sections(false) });
+    const data: any = await loadResumeData(db, { audience: 'public' });
+    for (const name of LISTS) expect(data[name]).toEqual([]);
+    expect(data.skills.description).toBe('');
+    expect(data.resumeSections).toEqual([]);
+  });
+
+  it('shows and hides the languages with Skills, whatever their own section record says', async () => {
+    const only = (name: string) => ({ ...lists(), resumeSections: [{ name, order: 0, isVisible: false }] });
+    const load = async (name: string): Promise<any> => loadResumeData(makeDb(only(name)).db, { audience: 'public' });
+    expect((await load('languages')).languages).toHaveLength(1);
+    expect((await load('skills')).languages).toEqual([]);
+  });
+
+  it('keeps records that have no section record', async () => {
+    const { db } = makeDb(lists());
+    const data: any = await loadResumeData(db, { audience: 'public' });
+    for (const name of LISTS) expect(data[name]).toHaveLength(1);
+    expect(data.skills.description).toBe('d');
+  });
+
+  it('gives the admin hidden sections in full', async () => {
+    const { db } = makeDb({ ...lists(), resumeSections: sections(false) });
+    const data: any = await loadResumeData(db, { audience: 'admin' });
+    for (const name of LISTS) expect(data[name]).toHaveLength(1);
+    // Only experience-shaped records have these fields (the sanitizer drops them from languages and hobbies).
+    expect(data.certifications[0]).toMatchObject({ credentialId: 'ID', issuerLink: 'https://example.com/' });
+    expect(data.skills.description).toBe('d');
+    expect(data.resumeSections).toHaveLength(LISTS.length + 1);
+  });
+
+  it('strips the fields no page renders from public records', async () => {
+    const { db } = makeDb({ ...lists(), resumeSections: sections(true) });
+    const data: any = await loadResumeData(db, { audience: 'public' });
+    for (const name of LISTS) {
+      expect(data[name][0]).not.toHaveProperty('credentialId');
+      expect(data[name][0]).not.toHaveProperty('issuerLink');
+    }
+    expect(data.certifications[0].credentialLink).toBe('https://example.com/c');
   });
 });

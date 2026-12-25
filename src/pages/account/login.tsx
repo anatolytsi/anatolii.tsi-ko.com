@@ -6,6 +6,7 @@ import { signIn, signOut, useSession } from 'next-auth/react';
 
 import cv from '@/components/cv/Cv.module.scss';
 import { safeCallbackUrl } from '@/lib/safe-callback';
+import ui from '@/components/common/ui.module.scss';
 import s from './login.module.scss';
 
 const WRONG = 'Wrong username or password.';
@@ -77,7 +78,7 @@ export default function Login() {
                 <input id="login-pass" name="password" type="password" autoComplete="current-password" required
                   aria-invalid={shownError === WRONG || undefined} />
               </div>
-              <button className={s.btn} type="submit" disabled={busy || status === 'loading'}>
+              <button className={`${ui.btn} ${s.submit}`} type="submit" disabled={busy || status === 'loading'}>
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
             </form>

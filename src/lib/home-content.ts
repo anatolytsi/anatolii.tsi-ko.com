@@ -7,9 +7,10 @@ import type { Audience } from '@/lib/resume-data';
 const LIMIT = 500;
 const MAX_TIME_MS = 5000;
 
-// A stored record may lack fields (or hold ones the sanitizer dropped): the page needs every one.
-const NO_TEXT = { intro: '', techLine: '', beyondWork: '', contactLine: '', beyondPhoto: '' };
-const NO_CARD = { text: '', icon: 'code', linkLabel: '', link: '', photoSrc: '', order: 0, isVisible: false } as const;
+// A stored record may lack fields (or hold ones the sanitizer dropped): the page needs every one. A record from before
+// the headline existed gets the default one; a saved empty headline stays empty.
+const NO_TEXT = { headline: DEFAULT_HOME_CONTENT.headline, intro: '', techLine: '', alsoLine: '', beyondWork: '', contactLine: '', beyondPhoto: '' };
+const NO_CARD = { place: '', text: '', linkLabel: '', link: '', photoSrc: '', order: 0, isVisible: false } as const;
 
 /**
  * The home page's texts and cards. Until the admin has saved them (no `homeContent` record) these are the defaults,

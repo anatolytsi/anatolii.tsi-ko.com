@@ -114,17 +114,17 @@ test('edit the home intro and add a card, visitors see both, then put it back', 
   const intro = () => page.getByRole('group', { name: 'Editing: intro' }).getByLabel('Intro', { exact: true });
   await page.goto('/');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  // Nothing is stored yet: the defaults are the first draft (the texts and three cards).
-  await expect(bar(page)).toContainText('4 unsaved changes');
+  // Nothing is stored yet: the defaults are the first draft (the texts and six entries).
+  await expect(bar(page)).toContainText('7 unsaved changes');
   await page.getByRole('button', { name: 'Edit intro' }).click();
   const original = await intro().inputValue();
   await intro().fill('E2E home intro.');
   await page.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'Add card' }).click();
-  const form = page.getByRole('group', { name: 'New card' });
+  await page.getByRole('button', { name: 'Add entry' }).click();
+  const form = page.getByRole('group', { name: 'New entry' });
   await form.getByLabel('Title', { exact: true }).fill('E2E card');
   await form.getByRole('button', { name: 'Done' }).click();
-  await expect(bar(page)).toContainText('5 unsaved changes');
+  await expect(bar(page)).toContainText('8 unsaved changes');
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
   await page.keyboard.press('Control+s');
@@ -145,5 +145,5 @@ test('edit the home intro and add a card, visitors see both, then put it back', 
   const restored = await visitorText(browser, '/');
   expect(restored).toContain(original);
   expect(restored).not.toContain('E2E card');
-  expect(restored).toContain('Embedded firmware');
+  expect(restored).toContain('A hyperloop pod');
 });

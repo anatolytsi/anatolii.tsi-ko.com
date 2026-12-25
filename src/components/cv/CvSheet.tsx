@@ -2,16 +2,18 @@ import React, { Fragment, type ReactNode } from 'react';
 
 import { Icon } from '@/components/common/Icon';
 import {
-  faAward, faBookOpen, faDownload, faEnvelope, faGithub, faGlobe, faGraduationCap, faLaptopCode, faLinkedin, faListAlt,
+  faAward, faBookOpen, faEnvelope, faGithub, faGraduationCap, faLaptopCode, faLinkedin, faListAlt,
   faLocationDot, faMagic, faMicroscope, faPhone, faRulerCombined, faSuitcase, type IconDef,
 } from '@/components/common/icons';
 import { SafeMarkdown, safeLink } from '@/components/common/SafeMarkdown';
+import ui from '@/components/common/ui.module.scss';
 import type { IResumeProps } from '@/lib/cv-types';
 import type { IExperience } from '@/lib/cv-types';
 import {
   SEP, NBSP, dateRange, newestFirst, duration, groupCertifications, limitBullets, monthYear, skillRows, stackItems, yearRange,
 } from '@/lib/cv-format';
 import { appliedFit, fitSteps } from '@/lib/cv-fit';
+import { currentRole, type Role } from '@/lib/current-role';
 import { imageSrcSet } from '@/lib/image-variants';
 
 import s from './Cv.module.scss';
@@ -35,10 +37,11 @@ export interface SheetEdit {
   block(kind: 'header' | 'skills' | 'hobbies', view: ReactNode): ReactNode;
 }
 
-export const A = ({ href, quiet, children }: { href?: string; quiet?: boolean; children: ReactNode }) => {
+/** `label`: an accessible name for links whose text repeats ("GitHub"); it must start with that text. */
+export const A = ({ href, quiet, label, children }: { href?: string; quiet?: boolean; label?: string; children: ReactNode }) => {
   const safe = safeLink(href);
   if (!safe) return <>{children}</>;
-  return <a href={safe} className={quiet ? s.q : undefined} rel="noopener noreferrer">{children}</a>;
+  return <a href={safe} className={quiet ? s.q : undefined} aria-label={label} rel="noopener noreferrer">{children}</a>;
 };
 
 const visible = <T extends { isVisible?: boolean }>(items: T[] | undefined): T[] =>
@@ -188,10 +191,10 @@ function Projects({ items, edit, limit, bare }: { items: IExperience[]; edit?: S
           <Entry
             key={project._id ?? i}
             title={<>
-              {project.title}
+              {project.title.trim()}
               {links.length > 0 && (
                 <span className={s.plinks}>
-                  {links.map((w, j) => <span key={j}>{SEP}<A href={w.link}>{w.name}</A></span>)}
+                  {links.map((w, j) => <span key={j}>{SEP}<A href={w.link} label={`${w.name}: ${project.title.trim()}`}>{w.name}</A></span>)}
                 </span>
               )}
             </>}
@@ -212,7 +215,7 @@ function Publications({ items, edit }: { items: IExperience[]; edit?: SheetEdit 
         <Entry
           key={pub._id ?? i}
           title={<>
-            <span className={s.pub}><A href={pub.conferenceLink || pub.titleLink} quiet>{pub.title.trim()}</A></span>
+            <span className={s.pub}><A href={pub.conferenceLink || pub.titleLink}>{pub.title.trim()}</A></span>
             {pub.conference && <span className={s.org}>{SEP}{pub.conference}</span>}
           </>}
           when={pub.date ? <When range={monthYear(pub.date)} /> : null}
@@ -252,7 +255,7 @@ function CertRow({ cert, withIssuer }: { cert: Cert; withIssuer: boolean }) {
   return (
     <li>
       <span>
-        <span className={s.ct}><A href={cert.credentialLink} quiet>{cert.title}</A></span>
+        <span className={s.ct}><A href={cert.credentialLink}>{cert.title.trim()}</A></span>
         {withIssuer && issuer && <span className={s.meta}><span className={s.sp}>{SEP}</span>{issuer}</span>}
       </span>
       {/* the comma shows where the side column puts the date after the issuer: "Coursera, Oct 2023" */}
@@ -306,7 +309,8 @@ export function RoleLine({ title, at }: { title: string; at?: string }) {
   return <>{title}{at && <span className={s.at}><span className={s.dot}>{' · '}</span>{at}</span>}</>;
 }
 
-function Header({ info }: { info: IResumeProps['personalInfo'] }) {
+/** `role`: the current job, shown on screen when the CV has no title line of its own. The PDFs print the CV as it is. */
+function Header({ info, role }: { info: IResumeProps['personalInfo']; role: Role | null }) {
   const photo = typeof info.photoSrc === 'string' && info.photoSrc ? info.photoSrc : null;
   const srcSet = imageSrcSet(photo);
   // "Munich, Germany": the PDFs show the city only (the rest is hidden in print).
@@ -317,7 +321,6 @@ function Header({ info }: { info: IResumeProps['personalInfo'] }) {
   const links: [IconDef, string, string | undefined][] = [
     [faLinkedin, 'LinkedIn', info.websites?.LinkedIn],
     [faGithub, 'GitHub', info.websites?.GitHub],
-    [faGlobe, 'Website', info.websites?.Website],
   ];
   return (
     <header className={s.band}>
@@ -326,9 +329,9 @@ function Header({ info }: { info: IResumeProps['personalInfo'] }) {
              alt={`Portrait of ${info.fullName}`} />
       )}
       <h1>{info.fullName}</h1>
-      {info.title?.trim() && (
-        <p className={s.title}>
-          <RoleLine title={info.title.trim()} at={info.titleAt?.trim()} />
+      {role && (
+        <p className={`${s.title} ${info.title?.trim() ? '' : s.screen}`}>
+          <RoleLine title={role.title} at={role.at} />
         </p>
       )}
       <ul className={s.facts}>
@@ -344,8 +347,7 @@ function Header({ info }: { info: IResumeProps['personalInfo'] }) {
         )}
         <li className={s.links}>
           {links.filter(([, , href]) => safeLink(href)).map(([icon, label, href]) => (
-            // The website link stays off the PDFs (a PDF may travel without the site).
-            <a key={label} href={safeLink(href)!} rel="noopener noreferrer" className={label === 'Website' ? s.web : undefined}>
+            <a key={label} href={safeLink(href)!} rel="noopener noreferrer">
               <Icon icon={icon} className={s.i} />{label}
             </a>
           ))}
@@ -377,6 +379,7 @@ export function CvSheet({ data, now, variant = 'full', edit, print, step = 0 }: 
   step?: number;
 }) {
   const onePage = variant === 'onePage';
+  const header = <Header info={data.personalInfo} role={currentRole(data, now)} />;
   const fit = appliedFit(onePage && !edit ? fitSteps(data, now) : [], step);
   const sections = [...((data.resumeSections ?? []) as Section[])]
     .filter((section) => edit || section.isVisible)
@@ -444,14 +447,14 @@ export function CvSheet({ data, now, variant = 'full', edit, print, step = 0 }: 
   if (!onePage) {
     return (
       <div className={s.sheet}>
-        {edit ? edit.block('header', <Header info={data.personalInfo} />) : <Header info={data.personalInfo} />}
+        {edit ? edit.block('header', header) : header}
         {list(sections)}
       </div>
     );
   }
   return (
     <div className={`${s.sheet} ${s.onep} ${fit.tight ? s.tight : ''}`}>
-      {print && <Header info={data.personalInfo} />}
+      {print && header}
       <div className={s.cols}>
         <div className={`${s.side} ${s.sk}`}>{list(sections.filter((x) => SIDE_TOP.has(x.name)))}</div>
         <div className={s.main}>{list(sections.filter((x) => !SIDE_TOP.has(x.name) && !SIDE_REST.has(x.name)))}</div>
@@ -471,12 +474,12 @@ export function CvTop() {
   );
 }
 
-/** The two PDF downloads as buttons: the full CV is the main one. */
+/** The two PDF downloads: the full CV is the button. */
 export function PdfLinks() {
   return (
-    <p className={s.btns}>
-      <a className={`${s.btn} ${s.btnMain}`} href="/resume.pdf"><Icon icon={faDownload} className={s.i} />Full CV (PDF)</a>
-      <a className={s.btn} href="/resume-single-page.pdf"><Icon icon={faDownload} className={s.i} />One-page (PDF)</a>
+    <p className={`${ui.actions} ${s.btns}`}>
+      <a className={ui.link} href="/resume-single-page.pdf">One page (PDF)</a>
+      <a className={ui.btn} href="/resume.pdf">Download CV (PDF)</a>
     </p>
   );
 }

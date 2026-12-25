@@ -30,7 +30,8 @@
 
 // The bar above the sheet: viewing (static) and editing (sticky under the nav).
 .adm {
-  max-width: var(--sheet-w);
+  width: calc(100% - 2 * var(--gutter));
+  max-width: var(--content-w);
   margin: 4px auto 10px;
   padding: 6px 6px 6px 14px;
   display: flex;
@@ -46,6 +47,9 @@
 .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
 .ed { position: sticky; top: calc(var(--nav-h) + 6px); z-index: 9; box-shadow: 0 2px 10px rgba(0, 0, 0, .08); }
+// Focused controls stop below the sticky bar, not under it (the bar wraps on narrow phones).
+html:has(.ed) { scroll-padding-top: calc(var(--nav-h) + 72px); }
+@media (max-width: 360px) { html:has(.ed) { scroll-padding-top: calc(var(--nav-h) + 100px); } }
 
 // Tools on section headings and entries.
 .tools {
@@ -88,7 +92,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  margin-top: 8px;
+  margin: 8px 0 12px;
   min-height: 40px;
   padding: 0 10px;
   border: 1px dashed var(--link-line);
@@ -205,7 +209,7 @@
 .toast:empty { padding: 0; background: none; box-shadow: none; }
 
 @media (max-width: 760px) {
-  .adm { margin-left: 10px; margin-right: 10px; }
+  .adm { width: auto; margin-left: 10px; margin-right: 10px; }
   .btn { min-height: 44px; }
   .btn kbd { display: none; }
   .add, .toast .btn { min-height: 44px; }

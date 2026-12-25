@@ -64,6 +64,15 @@ describe('groupCertifications', () => {
     expect(groups[0].years).toBe('2020 – 2022');
     expect(groups[0].items.map((c) => c.title)).toEqual(['gb1', 'gb2', 'gb0', 'gb3']);
   });
+  it('groups issuers that differ only by surrounding whitespace', () => {
+    const list = [cert('a', 'GeekBrains\n', 2020), cert('b', 'GeekBrains', 2020), cert('c', 'GeekBrains', 2021),
+      cert('d', 'GeekBrains', 2022)];
+    const { rows, groups } = groupCertifications(list);
+    expect(rows).toEqual([]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].issuer).toBe('GeekBrains');
+    expect(groups[0].items).toHaveLength(4);
+  });
   it('keeps small issuers as rows', () => {
     const { rows, groups } = groupCertifications([cert('a', 'X', 2020), cert('b', 'X', 2021)]);
     expect(groups).toEqual([]);

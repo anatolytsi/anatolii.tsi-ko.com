@@ -28,6 +28,7 @@ export const loadPortfolioData = async (db: Db, { audience }: { audience: Audien
   if (isPublic) {
     filterCurrent.startDate = { $lt: new Date().getTime() };
     filterCurrent.isVisible = true;
+    filterPast.startDate = { $lt: new Date().getTime() };
     filterPast.isVisible = true;
   }
 
@@ -48,6 +49,14 @@ export const loadPortfolioData = async (db: Db, { audience }: { audience: Audien
     readBoth('internships'),
     readBoth('projects'),
   ]);
+
+  if (isPublic) {
+    // Stored but shown by no public page.
+    for (const record of [...jobExperiences, ...education, ...internships, ...projects] as any[]) {
+      delete record.credentialId;
+      delete record.issuerLink;
+    }
+  }
 
   const tag = (kind: PortfolioKind) => (items: any[]) => items.map((experience) => ({ kind, experience }));
   const tagged = [

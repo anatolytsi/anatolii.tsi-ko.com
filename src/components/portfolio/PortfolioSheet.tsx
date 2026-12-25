@@ -1,15 +1,16 @@
-import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 
 import { Icon } from '@/components/common/Icon';
 import {
-  faDownload, faGithub, faGlobe, faGraduationCap, faHome, faListAlt, faMicroscope, faPlusCircle, faRulerCombined, faSuitcase, type IconDef,
+  faGithub, faGlobe, faGraduationCap, faMicroscope, faPlusCircle, faRulerCombined, faSuitcase, type IconDef,
 } from '@/components/common/icons';
 import { safeImage, safeLink } from '@/components/common/SafeMarkdown';
 import { A, Body, Stack } from '@/components/cv/CvSheet';
 import cv from '@/components/cv/Cv.module.scss';
+import ui from '@/components/common/ui.module.scss';
 import type { IPortfolioExperience } from '@/lib/cv-types';
 import { SEP, countProjects, splitFigure, stackItems, yearRange } from '@/lib/cv-format';
+import { StatusSheet } from '@/components/common/StatusSheet';
 import { imageSrcSet } from '@/lib/image-variants';
 
 import p from './Portfolio.module.scss';
@@ -110,7 +111,7 @@ export function PortfolioTop() {
   return (
     <div className={cv.cvtop}>
       <p className={cv.pt}>Portfolio</p>
-      <p className={cv.lnk}><a href="/portfolio.pdf"><Icon icon={faDownload} className={cv.i} />Portfolio (PDF)</a></p>
+      <p className={ui.actions}><a className={ui.link} href="/portfolio.pdf">Portfolio (PDF)</a></p>
     </div>
   );
 }
@@ -125,6 +126,13 @@ export function PortfolioSheet({ items, now, onAdd, byline }: {
 }) {
   const projects = publicProjects(items, now);
 
+  if (!projects.length && !onAdd && !byline) {
+    return (
+      <StatusSheet title="Portfolio" links={[{ href: '/resume', label: 'CV' }, { href: '/', label: 'Home' }]}>
+        Nothing here yet. My projects are listed briefly in the CV.
+      </StatusSheet>
+    );
+  }
   if (!projects.length) {
     return (
       <div className={cv.sheet}>
@@ -136,13 +144,7 @@ export function PortfolioSheet({ items, now, onAdd, byline }: {
               <p><button type="button" className={p.add} onClick={onAdd}><Icon icon={faPlusCircle} className={cv.i} />Add a project</button></p>
             </>
           ) : (
-            <>
-              <p>No projects are written up here yet. The CV lists them in short.</p>
-              <p className={cv.lnk}>
-                <Link href="/resume"><Icon icon={faListAlt} className={cv.i} />The CV</Link>
-                <Link href="/"><Icon icon={faHome} className={cv.i} />Home</Link>
-              </p>
-            </>
+            <p>Nothing here yet.</p>
           )}
         </div>
       </div>
@@ -150,7 +152,7 @@ export function PortfolioSheet({ items, now, onAdd, byline }: {
   }
 
   const one = projects.length === 1;
-  const lede = `${countProjects(projects.length)} in more depth than the CV: what was built, how, and where the code is.`;
+  const lede = `${countProjects(projects.length)}, described in more detail than in the CV.`;
   return (
     <div className={cv.sheet}>
       {byline && <p className={p.byline}>{byline}</p>}
