@@ -55,11 +55,13 @@ const card = (order: number, fields: Pick<HomeCard, 'title' | 'place' | 'text'> 
   ({ linkLabel: '', link: '', photoSrc: '', isVisible: true, order, ...fields });
 
 export const DEFAULT_HOME_CONTENT: HomeContent = {
-  headline: 'I write software.',
+  headline: 'I write software and take photos.',
   intro: '',
   techLine: '',
   alsoLine: 'Also a Fischertechnik toy factory, pellet boilers, the lights in a car and a window opener.',
-  beyondWork: 'Photography, which I used to do professionally. Table tennis, billiards and learning languages.',
+  beyondWork:
+    'I used to do photography professionally, and I’m getting back into it. Also table tennis, billiards and learning ' +
+    'languages.',
   beyondPhoto: '',
   contactLine: '',
   cards: [
