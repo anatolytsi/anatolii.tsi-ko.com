@@ -54,14 +54,13 @@ describe('skillRows', () => {
 
 describe('groupCertifications', () => {
   const cert = (title: string, issuer: string, y: number) => ({ title, issuer, date: Date.UTC(y, 5, 1) });
-  it('folds an issuer with 4 or more certificates into a group, newest first', () => {
+  it('puts an issuer with 4 or more certificates into a group, newest first', () => {
     const list = [cert('a', 'Coursera', 2023), ...[2020, 2022, 2021, 2020].map((y, i) => cert(`gb${i}`, 'GB', y)),
       cert('b', 'Udemy', 2024)];
     const { rows, groups } = groupCertifications(list);
     expect(rows.map((c) => c.title)).toEqual(['b', 'a']);
     expect(groups).toHaveLength(1);
     expect(groups[0].issuer).toBe('GB');
-    expect(groups[0].years).toBe('2020 – 2022');
     expect(groups[0].items.map((c) => c.title)).toEqual(['gb1', 'gb2', 'gb0', 'gb3']);
   });
   it('groups issuers that differ only by surrounding whitespace', () => {

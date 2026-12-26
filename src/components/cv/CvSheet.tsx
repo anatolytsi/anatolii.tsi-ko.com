@@ -250,16 +250,16 @@ function Skills({ markdown, languages }: { markdown: string; languages: { title:
 
 type Cert = IExperience & { date: number };
 
-function CertRow({ cert, withIssuer }: { cert: Cert; withIssuer: boolean }) {
+function CertRow({ cert }: { cert: Cert }) {
   const issuer = cert.issuer?.trim();
   return (
     <li>
       <span>
         <span className={s.ct}><A href={cert.credentialLink}>{cert.title.trim()}</A></span>
-        {withIssuer && issuer && <span className={s.meta}><span className={s.sp}>{SEP}</span>{issuer}</span>}
+        {issuer && <span className={s.meta}><span className={s.sp}>{SEP}</span>{issuer}</span>}
       </span>
       {/* the comma shows where the side column puts the date after the issuer: "Coursera, Oct 2023" */}
-      <span className={s.tm}>{withIssuer && issuer && <span className={s.cm}>, </span>}{monthYear(cert.date)}</span>
+      <span className={s.tm}>{issuer && <span className={s.cm}>, </span>}{monthYear(cert.date)}</span>
     </li>
   );
 }
@@ -280,33 +280,22 @@ function CertEntries({ items, edit }: { items: Cert[]; edit: SheetEdit }) {
 }
 
 /**
- * On the page an issuer's many certificates fold into a row that opens on click. Paper has nothing to click: the PDFs
- * list every certificate (`plain`), and the one-page PDF falls back to the count when the page is full (`counted`).
+ * Every visible certificate is a row, newest first. `compact` (the one-page PDF, when its page is full): an issuer with
+ * many becomes one paragraph of their names, set like a Skills row.
  */
-function Certifications({ items, as }: { items: Cert[]; as: 'folded' | 'plain' | 'counted' }) {
-  const { rows, groups } = groupCertifications(items.filter((c) => c.date), as === 'plain' ? Infinity : undefined);
+function Certifications({ items, compact }: { items: Cert[]; compact: boolean }) {
+  const { rows, groups } = groupCertifications(items.filter((c) => c.date), compact ? undefined : Infinity);
   return (
     <ul className={s.list}>
-      {rows.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} withIssuer />)}
-      {groups.map((group) => {
-        const count = `${group.items.length} ${group.issuer} certificates`;
-        const years = <span className={s.tm}>{group.years}</span>;
-        return (
-          <li key={group.issuer} className={s.more}>
-            {as === 'counted' ? <><span>{count}</span>{years}</> : (
-              <details>
-                <summary>
-                  <span>{count} <span className={s.lk}><span className={s.op}>list</span><span className={s.cl}>hide</span></span></span>
-                  {years}
-                </summary>
-                <ul className={s.list}>
-                  {group.items.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} withIssuer={false} />)}
-                </ul>
-              </details>
-            )}
-          </li>
-        );
-      })}
+      {rows.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} />)}
+      {groups.map((group) => (
+        <li key={group.issuer}>
+          <b>{group.issuer}:</b>{' '}
+          {group.items.map((cert, i) => (
+            <Fragment key={cert._id ?? i}>{i > 0 && SEP}<A href={cert.credentialLink}>{cert.title.trim()}</A></Fragment>
+          ))}
+        </li>
+      ))}
     </ul>
   );
 }
@@ -380,11 +369,11 @@ const SIDE_REST = new Set(['certifications', 'publications', 'hobbies']);
  */
 export function CvSheet({ data, now, variant = 'full', edit, print, step = 0, keepCertificates }: {
   data: IResumeProps; now: number; variant?: 'full' | 'onePage'; edit?: SheetEdit;
-  /** The PDF (src/lib/print-document.ts): every certificate listed, and the one-page variant gets its header band. */
+  /** The PDF (src/lib/print-document.ts): the one-page variant gets its header band (the screen sheet has none). */
   print?: boolean;
   /** The one-page PDF's overflow policy: how many steps of the ladder in src/lib/cv-fit.ts are applied. */
   step?: number;
-  /** Those steps without the one that counts certificates instead of listing them. */
+  /** Those steps without the one that sets certificates as running text. */
   keepCertificates?: boolean;
 }) {
   const onePage = variant === 'onePage';
@@ -435,7 +424,7 @@ export function CvSheet({ data, now, variant = 'full', edit, print, step = 0, ke
       case 'certifications': {
         const items = shown(data.certifications) as Cert[];
         return section(name, faAward, 'Certifications', items.length,
-          edit ? <CertEntries items={items} edit={edit} /> : <Certifications items={items} as={!print ? 'folded' : fit.groupCertificates ? 'counted' : 'plain'} />);
+          edit ? <CertEntries items={items} edit={edit} /> : <Certifications items={items} compact={fit.compactCertificates} />);
       }
       case 'hobbies': {
         if (fit.noInterests) return null;

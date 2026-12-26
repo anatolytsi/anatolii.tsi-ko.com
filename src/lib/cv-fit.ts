@@ -7,7 +7,7 @@ import type { IExperience, IResumeProps } from '@/lib/cv-types';
  * order is by cost to a reader: the least informative detail goes first, a smaller font last.
  */
 export type FitStep =
-  | { kind: 'certificates' }                       // an issuer's many certificates become one row with their count
+  | { kind: 'certificates' }                       // an issuer's many certificates become one paragraph, without dates
   | { kind: 'education' }                          // Education: degree, school and dates only
   | { kind: 'description'; item: IExperience }     // a project without its description (oldest first)
   | { kind: 'bullets'; item: IExperience }         // a job or internship keeps one bullet (oldest first)
@@ -58,7 +58,7 @@ export const fitSteps = (data: IResumeProps, now: number): FitStep[] => {
 export const appliedFit = (steps: FitStep[], step: number, keepCertificates = false) => {
   const done = steps.slice(0, Math.max(0, step)).filter((s) => !(keepCertificates && s.kind === 'certificates'));
   return {
-    groupCertificates: done.some((s) => s.kind === 'certificates'),
+    compactCertificates: done.some((s) => s.kind === 'certificates'),
     compactEducation: done.some((s) => s.kind === 'education'),
     noDescription: new Set(done.flatMap((s) => (s.kind === 'description' ? [s.item] : []))),
     oneBullet: new Set(done.flatMap((s) => (s.kind === 'bullets' ? [s.item] : []))),
@@ -71,7 +71,7 @@ export const appliedFit = (steps: FitStep[], step: number, keepCertificates = fa
 export const fitNotes = (steps: FitStep[], step: number, keepCertificates = false): string[] => {
   const a = appliedFit(steps, step, keepCertificates);
   const notes: string[] = [];
-  if (a.groupCertificates) notes.push('certificate names (counted per issuer)');
+  if (a.compactCertificates) notes.push('certificate dates');
   if (a.compactEducation) notes.push('Education details');
   if (a.noDescription.size) notes.push(`${a.noDescription.size} project description${a.noDescription.size > 1 ? 's' : ''}`);
   if (a.oneBullet.size) notes.push(`bullets of ${a.oneBullet.size} older ${a.oneBullet.size > 1 ? 'entries' : 'entry'}`);
