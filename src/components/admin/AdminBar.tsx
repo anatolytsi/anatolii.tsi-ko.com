@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { Icon } from '@/components/common/Icon';
 import { faPencil, faSave } from '@/components/common/icons';
@@ -20,14 +20,15 @@ export async function exportJson(area: 'resume' | 'portfolio'): Promise<void> {
 }
 
 /** Viewing: the page as visitors see it, plus this bar. */
-export function ViewBar({ onEdit, onExport, focusEdit, note = 'You see the page as visitors do, plus this bar.' }: {
-  onEdit: () => void; onExport?: () => void; focusEdit?: boolean; note?: string;
+export function ViewBar({ onEdit, onExport, focusEdit, note = 'You see the page as visitors do, plus this bar.', children }: {
+  onEdit: () => void; onExport?: () => void; focusEdit?: boolean; note?: string; children?: ReactNode;
 }) {
   return (
     <div className={s.adm}>
       <span className={s.st}><b>Admin</b> · {note}</span>
       <span className={s.acts}>
         <button className={s.btn} type="button" autoFocus={focusEdit} onClick={onEdit}><Icon icon={faPencil} className={s.i} />Edit</button>
+        {children}
         {onExport && <button className={`${s.btn} ${s.gh}`} type="button" onClick={onExport}>Export JSON</button>}
       </span>
     </div>

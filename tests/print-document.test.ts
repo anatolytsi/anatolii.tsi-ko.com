@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { CvSheet } from '@/components/cv/CvSheet';
 import { getContentGeneration, onContentChanged } from '@/lib/content-version';
-import { MAX_RENDERS, fitOnePage, onePageLeftOut, onePagePages, recordOnePageFit, resetOnePageFitForTests } from '@/lib/pdf-fit';
+import { onePagePages, recordOnePageFit, resetOnePageFitForTests } from '@/lib/pdf-fit';
 import { inlineFonts, pageCssFiles, printDocument } from '@/lib/print-document';
 import { countPdfPages } from '@/lib/puppeteerHelper';
 
@@ -68,56 +68,6 @@ describe('one-page fit record', () => {
   });
 });
 
-describe('fitOnePage (the one-page overflow policy)', () => {
-  // pages(trim): what a render with `trim` oldest entries shortened would give.
-  const run = async (pages: (trim: number) => number, entries: number) => {
-    const tried: number[] = [];
-    const result = await fitOnePage(async (trim) => { tried.push(trim); return { pages: pages(trim), trim }; }, entries);
-    return { result, tried };
-  };
-  it('ships the untrimmed render when it fits', async () => {
-    const { result, tried } = await run(() => 1, 8);
-    expect(result).toEqual({ pages: 1, trim: 0 });
-    expect(tried).toEqual([0]);
-  });
-  it('trims as few of the oldest entries as needed', async () => {
-    for (const needed of [1, 2, 3, 5, 8]) {
-      const { result, tried } = await run((trim) => (trim >= needed ? 1 : 2), 8);
-      expect(result).toEqual({ pages: 1, trim: needed });
-      expect(tried.length).toBeLessThanOrEqual(5);
-    }
-  });
-  it('ships the fully trimmed render when nothing fits (the admin gets warned)', async () => {
-    const { result, tried } = await run(() => 2, 8);
-    expect(result).toEqual({ pages: 2, trim: 8 });
-    expect(tried).toEqual([0, 8]);
-  });
-  it('never renders more than MAX_RENDERS times and ships the best fit found', async () => {
-    const { result, tried } = await run((trim) => (trim >= 400 ? 1 : 2), 1000);
-    expect(tried.length).toBeLessThanOrEqual(MAX_RENDERS);
-    expect(result.pages).toBe(1);
-    expect(result.trim).toBeLessThan(1000); // the search got below the fully shortened render
-    expect(result.trim).toBeGreaterThanOrEqual(400);
-  });
-  it('stops searching when its time budget is spent and ships the best fit so far', async () => {
-    const tried: number[] = [];
-    const result = await fitOnePage(async (trim) => { tried.push(trim); return { pages: trim >= 40 ? 1 : 2, trim }; }, 100, -1);
-    expect(tried).toEqual([0, 100]); // no bisecting at all
-    expect(result).toEqual({ pages: 1, trim: 100 });
-  });
-});
-
-describe('what the one-page PDF leaves out', () => {
-  it('is the list of the render that took the most steps for the current content, and null before any render', () => {
-    resetOnePageFitForTests();
-    expect(onePageLeftOut()).toBeNull();
-    recordOnePageFit('resume:single', 1, undefined, ['Interests'], 3);
-    recordOnePageFit('resume:single:owner', 1, undefined, ['Education details', 'Interests'], 5);
-    expect(onePageLeftOut()).toEqual(['Education details', 'Interests']);
-    resetOnePageFitForTests();
-  });
-});
-
 describe('CvSheet for print', () => {
   const now = Date.UTC(2026, 11, 9);
   const y = (year: number) => Date.UTC(year, 2, 1);
@@ -150,46 +100,31 @@ describe('CvSheet for print', () => {
     expect(html).not.toContain('INTRO');
     expect(render({ variant: 'onePage', intro: createElement('p', null, 'INTRO') })).not.toContain('<h1>Test Person</h1>');
   });
-  it('step N: the ladder in order: education, project descriptions (oldest first), oldest job bullets, interests, font', () => {
+  it('the one-page PDF has every visible entry in full, except what the owner left out of it', () => {
     const full: any = {
       ...data,
-      resumeSections: ['jobExperience', 'education', 'projects', 'hobbies'].map((name, i) => ({ name, order: 9 - i, isVisible: true })),
-      education: [{ _id: 'e', title: 'A degree', place: 'Uni', isVisible: true, startDate: y(2010), endDate: y(2014), grade: '1.0', topic: 'THESISTOPIC' }],
-      projects: [
-        { _id: 'p1', title: 'Old project', isVisible: true, startDate: y(2012), description: 'OLDDESC' },
-        { _id: 'p2', title: 'New project', isVisible: true, startDate: y(2020), description: 'NEWDESC' },
-      ],
+      resumeSections: ['jobExperience', 'education', 'projects', 'certifications', 'hobbies'].map((name, i) => ({ name, order: 9 - i, isVisible: true })),
+      education: [{ _id: 'e', title: 'A degree', isVisible: true, startDate: y(2010), endDate: y(2014), topic: 'THESISTOPIC', description: bullets }],
+      certifications: [1, 2, 3, 4, 5].map((i) => ({ _id: `c${i}`, title: `Course ${i}`, issuer: 'School', isVisible: true, date: y(2010 + i), ...(i === 2 ? { onePage: false } : i === 3 ? { onePage: true } : {}) })),
       hobbies: [{ title: 'Chess', order: 1, isVisible: true }],
     };
-    const at = (step: number) => render({ variant: 'onePage', print: true, step }, full);
-    const none = at(0);
-    expect(none).toContain('THESISTOPIC');
-    expect(none).toContain('OLDDESC');
-    expect(none).toContain('Chess');
-    expect(none).not.toContain('tight');
-    const one = at(1); // education: degree, school and dates only
-    expect(one).not.toContain('THESISTOPIC');
-    expect(one).toContain('A degree');
-    expect(one).toContain('OLDDESC');
-    const two = at(2); // the oldest project loses its description first
-    expect(two).not.toContain('OLDDESC');
-    expect(two).toContain('NEWDESC');
-    expect(two).toContain('Old project');
-    expect(at(3)).not.toContain('NEWDESC');
-    // jobs: Old job is the oldest, then Mid job, then New job (3 bullets each); steps 4-6
-    expect([count(at(4), 'Old job'), count(at(4), 'Mid job')]).toEqual([1, 3]);
-    expect([count(at(5), 'Old job'), count(at(5), 'Mid job'), count(at(5), 'New job')]).toEqual([1, 1, 3]);
-    expect(at(6)).toContain('Chess');
-    expect(at(7)).not.toContain('Chess'); // interests
-    expect(at(7)).not.toMatch(/Cv_tight|tight/);
-    expect(at(8)).toMatch(/tight/); // the font step is last
-    expect(at(99)).toMatch(/tight/);
-  });
-  it('the full variant and the editor ignore the step', () => {
-    const full = render({ step: 5 });
-    expect(count(full, 'Old job')).toBe(3);
-    const editing = render({ variant: 'onePage', print: true, step: 5, edit: { entry: (_c: string, _r: unknown, v: any) => v, sectionTools: () => null, sectionAdd: () => null, isSectionHidden: () => false, block: (_k: string, v: any) => v } });
-    expect(count(editing, 'Old job')).toBe(3);
+    const one = render({ variant: 'onePage', print: true }, full);
+    expect([count(one, 'Old job'), count(one, 'A degree')]).toEqual([3, 3]); // no bullets cut
+    expect(one).toContain('THESISTOPIC');
+    expect(one).toContain('Chess');
+    expect(one.match(/Course \d/g)).toEqual(['Course 5', 'Course 4', 'Course 3', 'Course 1']);
+    const off = render({ variant: 'onePage', print: true }, {
+      ...full,
+      resumeSections: full.resumeSections.map((x: any) => (x.name === 'hobbies' ? { ...x, onePage: false } : x)),
+      jobExperience: data.jobExperience.map((x: any) => (x._id === 'mid' ? { ...x, onePage: false } : x)),
+    });
+    expect(off).not.toContain('Chess');
+    expect(off).not.toContain('Mid job');
+    expect(off).toContain('Old job');
+    // The page and the full PDF have all of it.
+    const page = render({}, { ...full, resumeSections: full.resumeSections.map((x: any) => ({ ...x, onePage: false })) });
+    expect(page).toContain('Chess');
+    expect(page.match(/Course \d/g)).toHaveLength(5);
   });
   it('keeps a title derived from the current job off the PDFs, and prints a title the CV has', () => {
     const line = (d = data) => render({}, d).match(/<p class="([^"]*title[^"]*)">/)?.[1];

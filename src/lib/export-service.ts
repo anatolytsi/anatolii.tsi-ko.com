@@ -5,6 +5,7 @@ import { auditLog } from '@/lib/audit-log';
 // `:owner` keys hold the admin's exports (public content plus private contact details); they are never served to others.
 export type ExportKey =
   | 'resume:full' | 'resume:single' | 'resume:full:owner' | 'resume:single:owner'
+  | 'resume:single:preview:owner'
   | 'portfolio:full';
 type ExportValue = Buffer | string;
 

@@ -139,4 +139,16 @@ describe('loadResumeData public data minimisation', () => {
     }
     expect(data.certifications[0].credentialLink).toBe('https://example.com/c');
   });
+
+  it("keeps the owner's one-page choices on the server, except for the one-page PDF and the admin", async () => {
+    const off = { ...lists(), certifications: [{ ...entry, onePage: false }], resumeSections: [{ name: 'hobbies', order: 0, isVisible: true, onePage: false }] };
+    const load = async (options: object): Promise<any> => loadResumeData(makeDb(off).db, options as any);
+    const visitor = await load({ audience: 'public' });
+    expect(visitor.certifications).toHaveLength(1);
+    expect(JSON.stringify(visitor)).not.toContain('onePage');
+    for (const options of [{ audience: 'public', onePageChoices: true }, { audience: 'admin' }]) {
+      const data = await load(options);
+      expect([data.certifications[0].onePage, data.resumeSections[0].onePage]).toEqual([false, false]);
+    }
+  });
 });

@@ -15,10 +15,13 @@ export const loadResumeData = async (
   {
     audience,
     revealContact = false,
+    onePageChoices = false,
   }: {
     audience: Audience;
     /** Keep private contact fields (phone) while applying the public filters: the owner's own PDF export. */
     revealContact?: boolean;
+    /** Keep the owner's `onePage` choices with the public audience: only the one-page PDF needs them. */
+    onePageChoices?: boolean;
   },
 ): Promise<IResumeProps> => {
   const [personalInfoRecord, skillsRecord] = await Promise.all([
@@ -66,6 +69,12 @@ export const loadResumeData = async (
     }
     return records;
   };
+
+  if (isPublic && !onePageChoices) {
+    for (const records of [resumeSections, jobExperience, education, internships, certifications, projects, publications]) {
+      for (const record of records) delete record.onePage;
+    }
+  }
 
   return {
     isAdmin: !isPublic,

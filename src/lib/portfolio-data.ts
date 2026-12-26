@@ -55,6 +55,7 @@ export const loadPortfolioData = async (db: Db, { audience }: { audience: Audien
     for (const record of [...jobExperiences, ...education, ...internships, ...projects] as any[]) {
       delete record.credentialId;
       delete record.issuerLink;
+      delete record.onePage;
     }
   }
 

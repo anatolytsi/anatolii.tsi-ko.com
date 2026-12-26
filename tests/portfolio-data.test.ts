@@ -64,7 +64,7 @@ const fakeDb = (state: { written: boolean; reads: number; text?: string }) => ({
         maxTimeMS: () => cursor,
         toArray: async () => {
           state.reads += 1;
-          if (name === 'jobExperience') return [{ _id: ID, title: 'Job', isVisible: true, startDate: 1, endDate: 2, credentialId: 'ID', issuerLink: 'https://example.com/' }];
+          if (name === 'jobExperience') return [{ _id: ID, title: 'Job', isVisible: true, startDate: 1, endDate: 2, credentialId: 'ID', issuerLink: 'https://example.com/', onePage: false }];
           if (name === 'expPortfolios') return state.written ? [{ _id: 'p1', experience: ID, description: state.text ?? 'Text' }] : [];
           return [];
         },
@@ -79,6 +79,7 @@ describe('portfolio kinds', () => {
     const data = await loadPortfolioData(fakeDb({ written: true, reads: 0 }), { audience: 'public' });
     expect(data.portfolioExps[0].experience).not.toHaveProperty('credentialId');
     expect(data.portfolioExps[0].experience).not.toHaveProperty('issuerLink');
+    expect(data.portfolioExps[0].experience).not.toHaveProperty('onePage');
     // The fake answers the current and the past query alike, so the job comes twice.
     expect(data.portfolioExps.map((p: any) => p.kind)).toEqual(['job', 'job']);
   });

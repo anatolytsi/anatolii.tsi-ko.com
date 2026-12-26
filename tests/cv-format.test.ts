@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  dateRange, duration, groupCertifications, limitBullets, monthYear, monthsInclusive, skillRows, stackItems, yearRange,
+  dateRange, duration, monthYear, monthsInclusive, skillRows, stackItems, yearRange,
 } from '@/lib/cv-format';
 
 // Midnight on the 1st in Berlin is still the previous month in UTC.
@@ -49,53 +49,5 @@ describe('skillRows', () => {
   it('returns null for any other shape', () => {
     expect(skillRows('**Programming** C\n\nJust text')).toBeNull();
     expect(skillRows('')).toBeNull();
-  });
-});
-
-describe('groupCertifications', () => {
-  const cert = (title: string, issuer: string, y: number) => ({ title, issuer, date: Date.UTC(y, 5, 1) });
-  it('puts an issuer with 4 or more certificates into a group, newest first', () => {
-    const list = [cert('a', 'Coursera', 2023), ...[2020, 2022, 2021, 2020].map((y, i) => cert(`gb${i}`, 'GB', y)),
-      cert('b', 'Udemy', 2024)];
-    const { rows, groups } = groupCertifications(list);
-    expect(rows.map((c) => c.title)).toEqual(['b', 'a']);
-    expect(groups).toHaveLength(1);
-    expect(groups[0].issuer).toBe('GB');
-    expect(groups[0].items.map((c) => c.title)).toEqual(['gb1', 'gb2', 'gb0', 'gb3']);
-  });
-  it('groups issuers that differ only by surrounding whitespace', () => {
-    const list = [cert('a', 'GeekBrains\n', 2020), cert('b', 'GeekBrains', 2020), cert('c', 'GeekBrains', 2021),
-      cert('d', 'GeekBrains', 2022)];
-    const { rows, groups } = groupCertifications(list);
-    expect(rows).toEqual([]);
-    expect(groups).toHaveLength(1);
-    expect(groups[0].issuer).toBe('GeekBrains');
-    expect(groups[0].items).toHaveLength(4);
-  });
-  it('keeps small issuers as rows', () => {
-    const { rows, groups } = groupCertifications([cert('a', 'X', 2020), cert('b', 'X', 2021)]);
-    expect(groups).toEqual([]);
-    expect(rows.map((c) => c.title)).toEqual(['b', 'a']);
-  });
-});
-
-describe('limitBullets', () => {
-  it('keeps the first n top-level items with their continuation lines', () => {
-    const md = '- one\n  more one\n- two\n  - nested\n- three\n  more three';
-    expect(limitBullets(md, 2)).toBe('- one\n  more one\n- two\n  - nested');
-    expect(limitBullets(md, 1)).toBe('- one\n  more one');
-  });
-  it('keeps text outside the list and resumes after a paragraph', () => {
-    const md = 'Intro line\n\n1. a\n2. b\n\nClosing paragraph';
-    expect(limitBullets(md, 1)).toBe('Intro line\n\n1. a\n\nClosing paragraph');
-  });
-  it('leaves text without a list, or with few items, unchanged', () => {
-    expect(limitBullets('Plain text', 1)).toBe('Plain text');
-    expect(limitBullets('* a\n* b', 5)).toBe('* a\n* b');
-  });
-  it('ignores thematic breaks, code fences and ends the list at a heading', () => {
-    expect(limitBullets('Intro\n\n* * *\n\n- a\n- b', 1)).toBe('Intro\n\n* * *\n\n- a');
-    expect(limitBullets('- a\n- b\n\n```\n- x\n```', 1)).toBe('- a\n\n```\n- x\n```');
-    expect(limitBullets('- a\n- b\n### Head\ntext', 1)).toBe('- a\n### Head\ntext');
   });
 });

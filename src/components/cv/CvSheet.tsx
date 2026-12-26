@@ -10,9 +10,8 @@ import ui from '@/components/common/ui.module.scss';
 import type { IResumeProps } from '@/lib/cv-types';
 import type { IExperience } from '@/lib/cv-types';
 import {
-  SEP, NBSP, dateRange, newestFirst, duration, groupCertifications, limitBullets, monthYear, skillRows, stackItems, yearRange,
+  SEP, NBSP, dateRange, newestFirst, duration, monthYear, skillRows, stackItems, yearRange,
 } from '@/lib/cv-format';
-import { appliedFit, fitSteps } from '@/lib/cv-fit';
 import { currentRole, type Role } from '@/lib/current-role';
 import { imageSrcSet } from '@/lib/image-variants';
 
@@ -23,7 +22,7 @@ import s from './Cv.module.scss';
  * The admin editor (src/components/admin) wraps it in edit mode; the PDFs print it (src/lib/page-exports.tsx).
  */
 
-type Section = { name: string; isVisible: boolean; order: number };
+type Section = { name: string; isVisible: boolean; order: number; onePage?: boolean };
 
 /**
  * The admin editor's hooks (src/components/admin/CvEditor.tsx). With them the sheet shows every section and entry,
@@ -34,6 +33,8 @@ export interface SheetEdit {
   sectionTools(name: string): ReactNode;
   sectionAdd(name: string): ReactNode;
   isSectionHidden(name: string): boolean;
+  /** The section is left out of the one-page PDF. */
+  isSectionOffOnePage(name: string): boolean;
   block(kind: 'header' | 'skills' | 'hobbies', view: ReactNode): ReactNode;
 }
 
@@ -58,6 +59,7 @@ function CvSection({ icon, title, children, className, name, edit }: {
       <h2>
         <Icon icon={icon} className={s.i} />{title}
         {hidden && <span className={s.htag}>Hidden from visitors</span>}
+        {!hidden && edit && name && edit.isSectionOffOnePage(name) && <span className={s.htag}>Not in the one-page PDF</span>}
         {edit && name && edit.sectionTools(name)}
       </h2>
       {children}
@@ -121,16 +123,9 @@ function When({ range, dur }: { range: string; dur?: string }) {
 export const Body = ({ markdown }: { markdown?: string }) =>
   markdown?.trim() ? <div className={s.body}><SafeMarkdown>{markdown}</SafeMarkdown></div> : null;
 
-/** How many bullets an entry keeps (the one-page PDF trims the oldest entries); undefined: all. */
-type Limit = (item: IExperience) => number | undefined;
-const limited = (item: IExperience, limit?: Limit) => {
-  const max = limit?.(item);
-  return max !== undefined && item.description ? limitBullets(item.description, max) : item.description;
-};
-
 /** byStart: internships list by start date, as their editor does. */
-function Experiences({ items, now, byStart, collection, edit, limit }: {
-  items: IExperience[]; now: number; byStart?: boolean; collection: string; edit?: SheetEdit; limit?: Limit;
+function Experiences({ items, now, byStart, collection, edit }: {
+  items: IExperience[]; now: number; byStart?: boolean; collection: string; edit?: SheetEdit;
 }) {
   const sorted = byStart ? [...items].sort((a, b) => (b.startDate ?? 0) - (a.startDate ?? 0)) : byRecency(items);
   return (
@@ -145,7 +140,7 @@ function Experiences({ items, now, byStart, collection, edit, limit }: {
           </>}
           when={job.startDate ? <When range={dateRange(job.startDate, job.endDate)} dur={duration(job.startDate, job.endDate, now)} /> : null}
           stack={job.stack}
-          body={<Body markdown={limited(job, limit)} />}
+          body={<Body markdown={job.description} />}
         />
       ))}
     </>
@@ -158,10 +153,7 @@ const gradeLine = (grade?: string) => {
   return /^grade\b/i.test(value) ? value : `Grade${NBSP}${value}`;
 };
 
-/** bullets(i): how many list items the i-th entry (newest first) keeps; all when not given. */
-function Education({ items, bullets, compact, edit }: {
-  items: (IExperience & { grade?: string })[]; bullets?: (i: number) => number; compact?: boolean; edit?: SheetEdit;
-}) {
+function Education({ items, edit }: { items: (IExperience & { grade?: string })[]; edit?: SheetEdit }) {
   return (
     <>
       {byRecency(items).map((edu, i) => wrap(edit, 'education', edu,
@@ -169,12 +161,11 @@ function Education({ items, bullets, compact, edit }: {
           key={edu._id ?? i}
           title={<>{edu.title}<Org name={edu.place} link={edu.placeLink} location={edu.placeLocation} /></>}
           when={edu.startDate ? <When range={dateRange(edu.startDate, edu.endDate)} /> : null}
-          sub={compact ? undefined : gradeLine(edu.grade || edu.grades)}
-          stack={compact ? undefined : edu.stack}
-          body={compact ? null : <>
+          sub={gradeLine(edu.grade || edu.grades)}
+          stack={edu.stack}
+          body={<>
             {edu.topic?.trim() && <p className={s.txt}>Thesis: {edu.topic.trim()}</p>}
-            <Body markdown={bullets && edu.description ? limitBullets(edu.description, bullets(i)) : edu.description}
-            />
+            <Body markdown={edu.description} />
           </>}
         />
       ))}
@@ -182,7 +173,7 @@ function Education({ items, bullets, compact, edit }: {
   );
 }
 
-function Projects({ items, edit, limit, bare }: { items: IExperience[]; edit?: SheetEdit; limit?: Limit; bare?: Set<IExperience> }) {
+function Projects({ items, edit }: { items: IExperience[]; edit?: SheetEdit }) {
   return (
     <>
       {byRecency(items).map((project, i) => {
@@ -200,7 +191,7 @@ function Projects({ items, edit, limit, bare }: { items: IExperience[]; edit?: S
             </>}
             when={project.startDate ? <When range={yearRange(project.startDate, project.endDate)} /> : null}
             stack={project.stack}
-            body={bare?.has(project) ? null : <Body markdown={limited(project, limit)} />}
+            body={<Body markdown={project.description} />}
           />
         );
       })}
@@ -264,7 +255,7 @@ function CertRow({ cert }: { cert: Cert }) {
   );
 }
 
-/** In the editor every certificate is its own entry (no groups), newest first, so each has its tools. */
+/** In the editor every certificate is its own entry, so each has its tools. */
 function CertEntries({ items, edit }: { items: Cert[]; edit: SheetEdit }) {
   return (
     <>
@@ -279,25 +270,10 @@ function CertEntries({ items, edit }: { items: Cert[]; edit: SheetEdit }) {
   );
 }
 
-/**
- * Every visible certificate is a row, newest first. `compact` (the one-page PDF, when its page is full): an issuer with
- * many becomes one paragraph of their names, set like a Skills row.
- */
-function Certifications({ items, compact }: { items: Cert[]; compact: boolean }) {
-  const { rows, groups } = groupCertifications(items.filter((c) => c.date), compact ? undefined : Infinity);
-  return (
-    <ul className={s.list}>
-      {rows.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} />)}
-      {groups.map((group) => (
-        <li key={group.issuer}>
-          <b>{group.issuer}:</b>{' '}
-          {group.items.map((cert, i) => (
-            <Fragment key={cert._id ?? i}>{i > 0 && SEP}<A href={cert.credentialLink}>{cert.title.trim()}</A></Fragment>
-          ))}
-        </li>
-      ))}
-    </ul>
-  );
+/** Newest first. */
+function Certifications({ items }: { items: Cert[] }) {
+  const sorted = items.filter((c) => c.date).sort((a, b) => b.date - a.date);
+  return <ul className={s.list}>{sorted.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} />)}</ul>;
 }
 
 /** "<role> · <employer>". On a phone the employer is a second line and the dot is dropped (no dangling "·"). */
@@ -365,29 +341,26 @@ const SIDE_REST = new Set(['certifications', 'publications', 'hobbies']);
 
 /**
  * full: the CV page and the full PDF. onePage: the one-page PDF: two columns, main | side, with Skills first in the
- * DOM (first in the text layer), shorter Education.
+ * DOM (first in the text layer), without what the owner left out of it.
  */
-export function CvSheet({ data, now, variant = 'full', edit, print, step = 0, keepCertificates }: {
+export function CvSheet({ data, now, variant = 'full', edit, print }: {
   data: IResumeProps; now: number; variant?: 'full' | 'onePage'; edit?: SheetEdit;
   /** The PDF (src/lib/print-document.ts): the one-page variant gets its header band (the screen sheet has none). */
   print?: boolean;
-  /** The one-page PDF's overflow policy: how many steps of the ladder in src/lib/cv-fit.ts are applied. */
-  step?: number;
-  /** Those steps without the one that sets certificates as running text. */
-  keepCertificates?: boolean;
 }) {
   const onePage = variant === 'onePage';
   const header = <Header info={data.personalInfo} role={currentRole(data, now)} />;
-  const fit = appliedFit(onePage && !edit ? fitSteps(data, now) : [], step, keepCertificates);
+  // The one-page PDF has what the owner left in it; nothing is shortened to make it fit.
+  const inSheet = (item: { onePage?: boolean }) => !onePage || item.onePage !== false;
   const sections = [...((data.resumeSections ?? []) as Section[])]
-    .filter((section) => edit || section.isVisible)
+    .filter((section) => edit || (section.isVisible && inSheet(section)))
     .sort((a, b) => b.order - a.order);
 
   // The public loader drops hidden entries and those that have not started yet; do the same so the admin's view
   // matches it. The editor shows them all (and marks them).
-  const shown = <T extends { isVisible?: boolean }>(items: T[] | undefined): T[] => edit ? [...(items ?? [])] : visible(items);
+  const shown = <T extends { isVisible?: boolean; onePage?: boolean }>(items: T[] | undefined): T[] => edit ? [...(items ?? [])] : visible(items).filter(inSheet);
   const started = <T extends IExperience>(items: T[] | undefined): T[] =>
-    edit ? [...(items ?? [])] : visible(items).filter((item) => !item.startDate || item.startDate < now);
+    edit ? [...(items ?? [])] : visible(items).filter((item) => inSheet(item) && (!item.startDate || item.startDate < now));
   // A section the editor shows even when empty (it has an Add button), and one visitors see only with entries.
   const section = (name: string, icon: IconDef, title: string, count: number, body: ReactNode) =>
     count || edit ? <CvSection icon={icon} title={title} name={name} edit={edit}>{body}</CvSection> : null;
@@ -402,20 +375,19 @@ export function CvSheet({ data, now, variant = 'full', edit, print, step = 0, ke
       }
       case 'jobExperience': {
         const items = started(data.jobExperience);
-        return section(name, faSuitcase, 'Experience', items.length, <Experiences items={items} now={now} collection={name} edit={edit} limit={limit} />);
+        return section(name, faSuitcase, 'Experience', items.length, <Experiences items={items} now={now} collection={name} edit={edit} />);
       }
       case 'internships': {
         const items = started(data.internships);
-        return section(name, faMicroscope, 'Internships', items.length, <Experiences items={items} now={now} byStart collection={name} edit={edit} limit={limit} />);
+        return section(name, faMicroscope, 'Internships', items.length, <Experiences items={items} now={now} byStart collection={name} edit={edit} />);
       }
       case 'education': {
         const items = started(data.education);
-        const bullets = onePage ? (i: number) => (i === 0 ? 2 : 1) : undefined;
-        return section(name, faGraduationCap, 'Education', items.length, <Education items={items} bullets={bullets} compact={fit.compactEducation} edit={edit} />);
+        return section(name, faGraduationCap, 'Education', items.length, <Education items={items} edit={edit} />);
       }
       case 'projects': {
         const items = started(data.projects);
-        return section(name, faRulerCombined, 'Projects', items.length, <Projects items={items} edit={edit} limit={limit} bare={fit.noDescription} />);
+        return section(name, faRulerCombined, 'Projects', items.length, <Projects items={items} edit={edit} />);
       }
       case 'publications': {
         const items = shown(data.publications);
@@ -424,10 +396,9 @@ export function CvSheet({ data, now, variant = 'full', edit, print, step = 0, ke
       case 'certifications': {
         const items = shown(data.certifications) as Cert[];
         return section(name, faAward, 'Certifications', items.length,
-          edit ? <CertEntries items={items} edit={edit} /> : <Certifications items={items} compact={fit.compactCertificates} />);
+          edit ? <CertEntries items={items} edit={edit} /> : <Certifications items={items} />);
       }
       case 'hobbies': {
-        if (fit.noInterests) return null;
         const items = [...visible(data.hobbies)].sort((a, b) => b.order - a.order); // the editor lists the highest order first
         const view = <p className={s.txt}>{items.map((h) => h.title).join(SEP)}</p>;
         return section(name, faMagic, 'Interests', items.length, edit ? edit.block('hobbies', view) : view);
@@ -436,8 +407,6 @@ export function CvSheet({ data, now, variant = 'full', edit, print, step = 0, ke
         return null; // languages: a row in Skills
     }
   };
-
-  const limit: Limit | undefined = fit.oneBullet.size ? (item) => (fit.oneBullet.has(item) ? 1 : undefined) : undefined;
 
   const list = (names: { name: string }[]) =>
     names.map((section) => <Fragment key={section.name}>{render(section.name)}</Fragment>);
@@ -451,7 +420,7 @@ export function CvSheet({ data, now, variant = 'full', edit, print, step = 0, ke
     );
   }
   return (
-    <div className={`${s.sheet} ${s.onep} ${fit.tight ? s.tight : ''}`}>
+    <div className={`${s.sheet} ${s.onep}`}>
       {print && header}
       <div className={s.cols}>
         <div className={`${s.side} ${s.sk}`}>{list(sections.filter((x) => SIDE_TOP.has(x.name)))}</div>

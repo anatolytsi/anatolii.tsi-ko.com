@@ -120,59 +120,7 @@ export const skillRows = (markdown: string): SkillRow[] | null => {
   return rows;
 };
 
-/** Issuers with this many certificates or more share one paragraph when the one-page CV is full. */
-export const CERT_GROUP_MIN = 4;
-
-export type CertGroup<T> = { issuer: string; items: T[] };
-
-/** Newest first; certificates of one prolific issuer (e.g. a course platform) form a group, listed last. */
-export const groupCertifications = <T extends { date: number; issuer?: string }>(
-  certificates: T[],
-  min = CERT_GROUP_MIN,
-): { rows: T[]; groups: CertGroup<T>[] } => {
-  const sorted = [...certificates].sort((a, b) => b.date - a.date);
-  // Stored issuers may carry stray whitespace, which must not split a group.
-  const issuerOf = (c: T) => c.issuer?.trim() ?? '';
-  const counts = new Map<string, number>();
-  for (const c of sorted) if (issuerOf(c)) counts.set(issuerOf(c), (counts.get(issuerOf(c)) ?? 0) + 1);
-  const grouped = new Set([...counts].filter(([, n]) => n >= min).map(([issuer]) => issuer));
-  const groups = [...grouped].map((issuer) => ({ issuer, items: sorted.filter((c) => issuerOf(c) === issuer) }));
-  return { rows: sorted.filter((c) => !grouped.has(issuerOf(c))), groups };
-};
-
-const BULLET = /^[-*+]\s|^\d+[.)]\s/;
-const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/; // "* * *" is a thematic break, not a list item
 const FENCE = /^\s*(```|~~~)/;
-
-/**
- * Keeps the first `max` top-level list items of a Markdown text and drops the rest (with their continuation
- * lines). Text outside lists stays. Top-level items start at column 0. The one-page CV uses it to trim older entries.
- */
-export const limitBullets = (markdown: string, max: number): string => {
-  let count = 0;
-  let skipping = false;
-  let previousBlank = true;
-  let inFence = false;
-  const kept: string[] = [];
-  for (const line of markdown.split('\n')) {
-    const blank = !line.trim();
-    if (inFence) {
-      if (FENCE.test(line)) inFence = false;
-    } else if (BULLET.test(line) && !RULE.test(line)) {
-      count += 1;
-      skipping = count > max;
-    } else if (/^#{1,6}\s/.test(line) || (!blank && previousBlank && !/^\s/.test(line))) {
-      skipping = false; // a heading, or a new paragraph after a blank line, ends the list
-      if (FENCE.test(line)) inFence = true;
-    } else if (FENCE.test(line)) {
-      inFence = true;
-    }
-    if (!skipping || blank) kept.push(line);
-    previousBlank = blank;
-  }
-  return kept.join('\n').trimEnd();
-};
-
 const IMAGE = /!\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/g;
 
 /**

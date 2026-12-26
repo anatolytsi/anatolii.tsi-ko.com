@@ -57,6 +57,8 @@ export interface IExperience {
   workType?: string;
   /** "C / RTOS / CAN": the stack line. */
   stack?: string;
+  /** false: the owner left it out of the one-page PDF. */
+  onePage?: boolean;
 }
 
 export interface IJobExperience extends IExperience { place: string }
@@ -79,7 +81,7 @@ export interface ILanguage extends ISkill { level: string }
 export interface IHobby extends ISkill {}
 export interface ISimpleSkills extends IExperience { description: string }
 
-export interface IResumeSection { name: string; isVisible: boolean; order: number }
+export interface IResumeSection { name: string; isVisible: boolean; order: number; onePage?: boolean }
 
 export interface IResumeProps {
   isAdmin?: boolean;

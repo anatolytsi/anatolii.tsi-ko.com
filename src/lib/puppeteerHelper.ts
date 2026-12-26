@@ -147,10 +147,11 @@ export type Printed = { pdf: Buffer; pages: number };
 /**
  * Prints self-contained documents (src/lib/print-document.ts) as a browser prints them: print media, the CSS page
  * size and margins, backgrounds, after the fonts have loaded; tagged, so the text has a structure and a language.
- * `work` may print several documents (the one-page CV's fitting): they share one Chromium, and the whole session
- * stays within OVERALL_TIMEOUT_MS.
+ * `work` may also take a picture of a document in print styles (the admin's preview): both share one Chromium, and the
+ * whole session stays within OVERALL_TIMEOUT_MS.
  */
-export const printSession = async <T>(work: (print: (html: string) => Promise<Printed>) => Promise<T>): Promise<T> => {
+type Shoot = (html: string, width: number) => Promise<Buffer>;
+export const printSession = async <T>(work: (print: (html: string) => Promise<Printed>, shoot: Shoot) => Promise<T>): Promise<T> => {
     let result: { value: T } | undefined;
     await withChromium('<!DOCTYPE html><html lang="en"></html>', async (page) => {
         const print = async (html: string): Promise<Printed> => {
@@ -161,7 +162,14 @@ export const printSession = async <T>(work: (print: (html: string) => Promise<Pr
             if (pages < 1) throw new Error('Could not count the pages of the rendered PDF');
             return { pdf, pages };
         };
-        result = { value: await work(print) };
+        /** The whole document as one PNG, `width` CSS px wide at 1.5x, however many pages it prints on. */
+        const shoot: Shoot = async (html, width) => {
+            await page.setViewport({ width, height: 1000, deviceScaleFactor: 1.5 });
+            await page.setContent(html, { waitUntil: 'load', timeout: 30000 });
+            await page.evaluate(() => document.fonts.ready.then(() => undefined));
+            return Buffer.from(await page.screenshot({ type: 'png', fullPage: true }));
+        };
+        result = { value: await work(print, shoot) };
     }, { media: 'print' });
     if (!result) throw new Error('Chromium produced no PDF');
     return result.value;
