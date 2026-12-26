@@ -10,7 +10,7 @@ import { monthYear } from '@/lib/cv-format';
 
 import { EditBar, ViewBar, exportJson } from './AdminBar';
 import { EntryForm, HeaderForm, HobbiesForm, SkillsForm, type Row } from './forms';
-import { OnePagePreview } from './OnePagePreview';
+import { OnePagePreview, useOnePagePreview } from './OnePagePreview';
 import { Toasts, useToasts } from './Toasts';
 import { useDraftEditor } from './useDraftEditor';
 import s from './Admin.module.scss';
@@ -55,9 +55,9 @@ export default function AdminCv({ data, now, editing, setEditing, onePagePdfPage
   const [returned, setReturned] = useState(false);
   // Stays open across an edit: after Save it shows the new one-page PDF.
   const [preview, setPreview] = useState(false);
-  const [previewPages, setPreviewPages] = useState<{ data: IResumeProps; pages: number } | null>(null);
-  const pages = previewPages?.data === data ? previewPages.pages : onePagePdfPages;
-  const onPages = useCallback((count: number) => setPreviewPages({ data, pages: count }), [data]);
+  const onePage = useOnePagePreview(data, !editing);
+  // The owner's own PDF has the phone line and may be the longer one: the server's count covers it once it was made.
+  const pages = Math.max(onePage.preview?.pages ?? 0, onePagePdfPages ?? 0);
   const onExport = () => exportJson('resume').catch((error) =>
     show({ tone: 'alert', text: `Export failed: ${(error as Error).message}.`, action: { label: 'Dismiss', run: () => show(null) } }));
   return (
@@ -65,12 +65,12 @@ export default function AdminCv({ data, now, editing, setEditing, onePagePdfPage
       {editing
         ? <CvEditor data={data} now={now} show={show} onClose={() => { setReturned(true); setEditing(false); }} />
         : <ViewBar focusEdit={returned} onEdit={() => { show(null); setEditing(true); }} onExport={onExport}
-                   note={pages && pages > 1 ? ONE_PAGE_NOTE(pages) : undefined}>
+                   note={pages > 1 ? ONE_PAGE_NOTE(pages) : undefined}>
             <button className={`${s.btn} ${s.gh}`} type="button" aria-expanded={preview} onClick={() => setPreview(!preview)}>
               {preview ? 'Hide one-page preview' : 'Preview one-page PDF'}
             </button>
           </ViewBar>}
-      {preview && !editing && <OnePagePreview data={data} onPages={onPages} />}
+      {preview && !editing && <OnePagePreview {...onePage} />}
       <Toasts toast={toast} />
     </>
   );
@@ -80,7 +80,7 @@ function CvEditor({ data, now, show, onClose }: {
   data: IResumeProps; now: number; show: ReturnType<typeof useToasts>['show']; onClose: () => void;
 }) {
   const initial = useMemo(() => toRecords(data), [data]);
-  const { draft, update, changes, saving, save, discard, close: closeEditor, form } = useDraftEditor({ initial, show, onClose });
+  const { draft, saved, update, changes, saving, save, discard, close: closeEditor, form } = useDraftEditor({ initial, show, onClose });
   const [open, setOpenState] = useState<Open | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   // Where focus goes once the form or the confirm row closes (the Edit button, or the section's Add button).
@@ -137,10 +137,13 @@ function CvEditor({ data, now, show, onClose }: {
     resumeSections: (d.resumeSections ?? []).map((x) => (x.name === name ? { ...x, isVisible: !x.isVisible } : x)),
   }));
 
-  const toggleSectionOnePage = (name: string) => update((d) => ({
-    ...d,
-    resumeSections: (d.resumeSections ?? []).map((x) => (x.name === name ? { ...x, onePage: x.onePage === false } : x)),
-  }));
+  /** In or out of the one-page PDF. Back in, a record that never stored the choice is as it was: no change to save. */
+  const toggleOnePage = (collection: string, record: Rec) => {
+    const { onePage, ...rest } = record;
+    const stored = (saved[collection] ?? []).find((r) => r._id === record._id)?.onePage;
+    put(collection, onePage !== false ? { ...rest, onePage: false } : stored === undefined ? rest : { ...rest, onePage: true });
+  };
+  const sectionOff = (name: string) => list('resumeSections').some((x) => x.name === name && x.onePage === false);
 
   const toolButton = (label: string, icon: typeof faPencil, onClick: () => void, extra: { id?: string; disabled?: boolean } = {}) => (
     <button className={`${s.btn} ${s.ib}`} type="button" aria-label={label} title={label} id={extra.id}
@@ -172,13 +175,13 @@ function CvEditor({ data, now, show, onClose }: {
             {toolButton(`Edit ${name}`, faPencil, () => openForm({ kind: 'entry', collection, id }), { id: `edit-${id}` })}
             {toolButton(hidden ? `Show ${name} to visitors` : `Hide ${name} from visitors`, hidden ? faEyeSlash : faEye,
               () => put(collection, { ...rec, isVisible: hidden }))}
-            {!hidden && toolButton(off ? `Put ${name} in the one-page PDF` : `Leave ${name} out of the one-page PDF`, off ? pageOff : pageOn,
-              () => put(collection, { ...rec, onePage: off }))}
+            {!hidden && !sectionOff(collection) && toolButton(off ? `Put ${name} in the one-page PDF` : `Leave ${name} out of the one-page PDF`, off ? pageOff : pageOn,
+              () => toggleOnePage(collection, rec))}
             {toolButton(`Delete ${name}`, faTrash, () => { setConfirming(id); }, { id: `del-${id}` })}
           </span>
           {view}
           {hidden && <span className={s.etag}>Hidden from visitors</span>}
-          {off && !hidden && <span className={s.etag}>Not in the one-page PDF</span>}
+          {off && !hidden && !sectionOff(collection) && <span className={s.etag}>Not in the one-page PDF</span>}
           {future && <span className={s.etag}>Shown from {monthYear(start)}</span>}
           {confirming === id && (
             <div className={s.cf} role="group" aria-label={`Delete ${name}?`}
@@ -206,7 +209,7 @@ function CvEditor({ data, now, show, onClose }: {
             section.isVisible ? faEye : faEyeSlash, () => toggleSection(name))}
           {section.isVisible === true && toolButton(
             section.onePage === false ? `Put ${title} in the one-page PDF` : `Leave ${title} out of the one-page PDF`,
-            section.onePage === false ? pageOff : pageOn, () => toggleSectionOnePage(name))}
+            section.onePage === false ? pageOff : pageOn, () => toggleOnePage('resumeSections', section))}
         </span>
       );
     },
@@ -232,7 +235,7 @@ function CvEditor({ data, now, show, onClose }: {
       return list('resumeSections').some((x) => x.name === name && x.isVisible === false);
     },
     isSectionOffOnePage(name) {
-      return list('resumeSections').some((x) => x.name === name && x.onePage === false);
+      return sectionOff(name);
     },
     block(kind, view) {
       const focusId = `edit-block-${kind}`;

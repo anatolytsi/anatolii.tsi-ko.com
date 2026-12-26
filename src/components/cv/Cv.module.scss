@@ -227,6 +227,7 @@
   .facts a { min-height: 44px; }
   .facts li.links { flex-wrap: wrap; gap: 0 14px; }
   .sum { margin-top: 14px; }
+  .s > h2 { flex-wrap: wrap; } // the editor's tags and tools do not fit beside the title
   .s > h2 .i { margin: 0 8px 0 0; width: 17px; height: 17px; }
   .eh { display: block; }
   .when { flex-direction: row-reverse; justify-content: flex-end; color: var(--muted); }

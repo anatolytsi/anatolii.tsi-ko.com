@@ -140,5 +140,5 @@ export function useDraftEditor({ initial, start = initial, show, onClose }: {
     };
   }, [changes]);
 
-  return { draft, update, changes, saving, save, discard, close, form };
+  return { draft, saved, update, changes, saving, save, discard, close, form };
 }

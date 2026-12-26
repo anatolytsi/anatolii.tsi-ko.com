@@ -5,32 +5,42 @@ import type { OnePagePreview as Preview } from '@/lib/page-exports';
 import s from './Admin.module.scss';
 
 /**
- * The one-page PDF of the saved CV as a picture, with a line where page 1 ends. `data`: the page's data; a save
- * replaces it, and the picture is made again.
+ * The one-page PDF of the saved CV, made on the server: the bar needs its length after every save, the preview its
+ * picture. `data`: the page's data; a save replaces it and this loads again. `enabled`: not while editing.
  */
-export function OnePagePreview({ data, onPages }: { data: object; onPages: (pages: number) => void }) {
+export function useOnePagePreview(data: object, enabled: boolean) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ data: object; attempt: number; preview: Preview | null } | null>(null);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const abort = new AbortController();
     fetch('/api/resume/one-page-preview', { credentials: 'same-origin', signal: abort.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
-      .then((preview: Preview) => { setResult({ data, attempt, preview }); onPages(preview.pages); })
+      .then((preview: Preview) => setResult({ data, attempt, preview }))
       .catch(() => { if (!abort.signal.aborted) setResult({ data, attempt, preview: null }); });
     return () => abort.abort();
-  }, [data, attempt, onPages]);
+  }, [data, attempt, enabled]);
 
-  const current = result?.data === data && result.attempt === attempt ? result : null;
-  const preview = current?.preview;
+  const current = result?.data === data ? result : null;
+  return {
+    preview: current?.preview ?? null,
+    failed: !!current && !current.preview, // stays true during a retry, so its button keeps the focus
+    loading: current?.attempt !== attempt,
+    retry: () => setAttempt(attempt + 1),
+  };
+}
+
+/** The picture, with a line where page 1 ends. */
+export function OnePagePreview({ preview, failed, loading, retry }: ReturnType<typeof useOnePagePreview>) {
   const over = !!preview && preview.pages > 1;
   return (
-    <section className={s.pv} aria-label="One-page PDF preview" aria-busy={!current}>
+    <section className={s.pv} aria-label="One-page PDF preview" aria-busy={loading}>
       <p className={s.pvn} role="status">
-        {!current ? 'Making the preview…'
-          : !preview ? 'The preview could not be made. '
-            : over ? 'Everything below the line falls on the next page.' : 'It fits on one page.'}
-        {current && !preview && <button className={s.btn} type="button" onClick={() => setAttempt(attempt + 1)}>Try again</button>}
+        {loading ? 'Making the preview…'
+          : failed ? 'The preview could not be made.'
+            : over ? 'Entries on or below the line go to the next page.' : 'It fits on one page.'}
+        {failed && <button className={s.btn} type="button" aria-disabled={loading} onClick={() => { if (!loading) retry(); }}>Try again</button>}
       </p>
       {preview && (
         <div className={s.pvp}>

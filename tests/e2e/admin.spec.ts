@@ -81,6 +81,7 @@ test('the editing state has no axe violations', async ({ page }) => {
 test('leave an entry and a section out of the one-page PDF only, see it in the preview, then put them back', async ({ page, browser }) => {
   const onePage = async () => (await readPdf(await (await page.request.get('/resume-single-page.pdf')).body())).text;
   const preview = page.getByRole('region', { name: 'One-page PDF preview' });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the scan would measure the sheet halfway through its fade-in
   await page.goto('/resume');
   await page.getByRole('button', { name: 'Preview one-page PDF' }).click();
   await expect(preview.getByRole('img')).toBeVisible();
@@ -93,6 +94,11 @@ test('leave an entry and a section out of the one-page PDF only, see it in the p
   await page.getByRole('button', { name: 'Leave Sample Course 2 out of the one-page PDF' }).click();
   await page.getByRole('button', { name: 'Leave Interests out of the one-page PDF' }).click();
   await expect(page.getByText('Not in the one-page PDF')).toHaveCount(2);
+  // Out and back in is no change.
+  await page.getByRole('button', { name: 'Leave Sample Course 3 out of the one-page PDF' }).click();
+  await expect(bar(page)).toContainText('3 unsaved changes');
+  await page.getByRole('button', { name: 'Put Sample Course 3 in the one-page PDF' }).click();
+  await expect(bar(page)).toContainText('2 unsaved changes');
   await page.keyboard.press('Control+s');
   await saved(page);
   await expect(preview.getByRole('img')).toBeVisible(); // still open, and made again

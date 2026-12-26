@@ -47,7 +47,7 @@ export type OnePagePreview = { pages: number; image: string; pageEnd: number };
 
 export const renderOnePagePreview = async (): Promise<string> => {
   const generation = getContentGeneration();
-  const data = await loadResumeData(await getDb(), { audience: 'public' });
+  const data = await loadResumeData(await getDb(), { audience: 'public', onePageChoices: true });
   const html = await onePageDocument(data, Date.now());
   const { pages, png } = await printSession(async (print, shoot) => ({
     pages: (await print(html)).pages, // the PDF itself decides whether it fits
@@ -64,7 +64,7 @@ export const renderOnePagePreview = async (): Promise<string> => {
 /** `forOwner` adds the admin's private contact details to the public content. Serve that result only to the admin. */
 export const renderResumePdf = async (singlePage: boolean, forOwner = false): Promise<Buffer> => {
   const generation = getContentGeneration(); // before the load, as the export cache reads it: an edit meanwhile marks this stale
-  const data = await loadResumeData(await getDb(), { audience: 'public', revealContact: forOwner });
+  const data = await loadResumeData(await getDb(), { audience: 'public', revealContact: forOwner, onePageChoices: singlePage });
   const now = Date.now();
   if (singlePage) return renderOnePage(data, now, forOwner, generation);
   const { pdf } = await print('/resume', `${ownerName(data)} · CV`, <CvSheet data={data} now={now} />,

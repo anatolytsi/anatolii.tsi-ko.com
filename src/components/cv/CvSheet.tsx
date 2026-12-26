@@ -341,7 +341,7 @@ const SIDE_REST = new Set(['certifications', 'publications', 'hobbies']);
 
 /**
  * full: the CV page and the full PDF. onePage: the one-page PDF: two columns, main | side, with Skills first in the
- * DOM (first in the text layer), shorter Education.
+ * DOM (first in the text layer), without what the owner left out of it.
  */
 export function CvSheet({ data, now, variant = 'full', edit, print }: {
   data: IResumeProps; now: number; variant?: 'full' | 'onePage'; edit?: SheetEdit;

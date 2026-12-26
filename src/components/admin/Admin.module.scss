@@ -62,6 +62,7 @@ html:has(.ed) { scroll-padding-top: calc(var(--nav-h) + 72px); }
   background: rgba(179, 38, 30, .08);
   span { position: absolute; top: 0; right: 0; padding: 1px 8px; background: #b3261e; color: #fff; font-size: 13px; }
 }
+@media (max-width: 760px) { .pvo span { display: none; } } // it would cover the small text; the line above the picture says it
 
 // Tools on section headings and entries.
 .tools {
@@ -81,6 +82,7 @@ html:has(.ed) { scroll-padding-top: calc(var(--nav-h) + 72px); }
   &:hover, &:focus-within { background: var(--tint); }
   > .tools { float: right; margin: 2px -4px 0 8px; position: relative; z-index: 1; }
 }
+.entry.entry > article { border-bottom: 0; } // else the sheet's own line cuts the tags below off from their entry
 .entry + .entry { border-top: 1px solid var(--rule); } // the sheet's hairline (each entry is wrapped, so :last-child no longer tells)
 .dim:not(.block) > :not(.tools):not(.cf):not(.etag) { opacity: .55; }
 // Portfolio: the tools sit in the project heading; dim everything else.
@@ -92,7 +94,7 @@ html:has(.ed) { scroll-padding-top: calc(var(--nav-h) + 72px); }
 .inHeading { margin-left: 8px; }
 .etag {
   display: inline-block;
-  margin: 4px 6px 0 0;
+  margin: 4px 6px 4px 0;
   font-size: 13px;
   color: var(--muted);
   border: 1px solid var(--rule);
