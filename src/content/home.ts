@@ -59,9 +59,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   intro: '',
   techLine: '',
   alsoLine: 'Also a Fischertechnik toy factory, pellet boilers, the lights in a car and a window opener.',
-  beyondWork:
-    'I used to do photography professionally, and I’m getting back into it. Also table tennis, billiards and learning ' +
-    'languages.',
+  beyondWork: 'Photography, table tennis, billiards and learning languages.',
   beyondPhoto: '',
   contactLine: '',
   cards: [
