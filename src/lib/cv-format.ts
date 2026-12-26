@@ -120,12 +120,12 @@ export const skillRows = (markdown: string): SkillRow[] | null => {
   return rows;
 };
 
-/** Issuers with this many certificates or more fold into one expandable row. */
+/** Issuers with this many certificates or more share one paragraph when the one-page CV is full. */
 export const CERT_GROUP_MIN = 4;
 
-export type CertGroup<T> = { issuer: string; items: T[]; years: string };
+export type CertGroup<T> = { issuer: string; items: T[] };
 
-/** Newest first; certificates of one prolific issuer (e.g. a course platform) fold into a group, listed last. */
+/** Newest first; certificates of one prolific issuer (e.g. a course platform) form a group, listed last. */
 export const groupCertifications = <T extends { date: number; issuer?: string }>(
   certificates: T[],
   min = CERT_GROUP_MIN,
@@ -136,12 +136,7 @@ export const groupCertifications = <T extends { date: number; issuer?: string }>
   const counts = new Map<string, number>();
   for (const c of sorted) if (issuerOf(c)) counts.set(issuerOf(c), (counts.get(issuerOf(c)) ?? 0) + 1);
   const grouped = new Set([...counts].filter(([, n]) => n >= min).map(([issuer]) => issuer));
-  const groups = [...grouped].map((issuer) => {
-    const items = sorted.filter((c) => issuerOf(c) === issuer);
-    const first = yearMonth(items[items.length - 1].date).year;
-    const last = yearMonth(items[0].date).year;
-    return { issuer, items, years: first === last ? String(first) : `${first} – ${last}` };
-  });
+  const groups = [...grouped].map((issuer) => ({ issuer, items: sorted.filter((c) => issuerOf(c) === issuer) }));
   return { rows: sorted.filter((c) => !grouped.has(issuerOf(c))), groups };
 };
 

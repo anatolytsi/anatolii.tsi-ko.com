@@ -70,7 +70,7 @@ const data = {
   publications: [{ title: 'A Sample Paper', conference: 'Sample Conference', date: D(2020, 6), isVisible: true }],
   certifications: [
     { title: 'Sample Certificate', issuer: 'Example Academy', date: D(2023, 10), isVisible: true },
-    // Four from one issuer: folded into one row on the page.
+    // Four from one issuer: enough for one paragraph on a full one-page CV.
     ...[1, 2, 3, 4].map((n) => ({ title: `Sample Course ${n}`, issuer: 'Example School', date: D(2021, n), isVisible: true })),
   ],
   languages: [{ title: 'English', level: 'C1', order: 2, isVisible: true }, { title: 'German', level: 'B2', order: 1, isVisible: true }],

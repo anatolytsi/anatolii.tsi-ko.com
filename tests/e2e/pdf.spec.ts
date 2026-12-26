@@ -26,7 +26,7 @@ test('the full CV: the CV page printed, header first, sections in order, no webs
   expect(positions.map(([, at]) => at).every((at, i, all) => at >= 0 && (i === 0 || at > all[i - 1]))).toBe(true);
   expect(pdf.text).toContain('Sample City');
   expect(pdf.text).not.toContain('Summary'); // the heading is hidden in print
-  // Paper has nothing to click: what the page folds is listed like any other certificate.
+  // An issuer with many: every certificate is a normal row.
   expect(pdf.text).not.toContain('4 Example School');
   for (const n of [1, 2, 3, 4]) expect(pdf.text).toContain(`Sample Course ${n}`);
 });
