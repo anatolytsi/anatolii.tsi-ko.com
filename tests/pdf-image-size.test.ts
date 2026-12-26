@@ -54,6 +54,34 @@ describe('inlineImages size', () => {
   });
 });
 
+describe('certificates on the page and on paper', () => {
+  const data: any = {
+    personalInfo: { fullName: 'T', summary: '', address: '', email: 'a@example.invalid', phone: '', websites: {} },
+    skills: { description: '' },
+    resumeSections: [{ name: 'certifications', order: 9, isVisible: true }],
+    certifications: [1, 2, 3, 4].map((i) => ({ _id: `c${i}`, title: `Course ${i}`, issuer: 'School', isVisible: true, date: Date.UTC(2020, i, 1) })),
+    jobExperience: [], projects: [], education: [], internships: [], publications: [], hobbies: [], languages: [],
+  };
+  const html = (props: object) => renderToStaticMarkup(createElement(CvSheet, { data, now: Date.UTC(2026, 11, 9), ...props }));
+  it('folds an issuer with many on the page', () => {
+    expect(html({})).toMatch(/<details>[\s\S]*4 School certificates/);
+  });
+  it('lists every one in the PDFs, as normal rows with their issuer, without <details>', () => {
+    for (const variant of ['full', 'onePage']) {
+      const sheet = html({ variant, print: true });
+      expect(sheet).not.toMatch(/<details|4 School/);
+      expect(sheet.match(/Course \d/g)).toEqual(['Course 4', 'Course 3', 'Course 2', 'Course 1']);
+      expect(sheet.match(/School/g)).toHaveLength(4);
+    }
+  });
+  it('counts them when the one-page PDF is full, unless they are kept', () => {
+    const counted = html({ variant: 'onePage', print: true, step: 1 });
+    expect(counted).toContain('4 School certificates');
+    expect(counted).not.toMatch(/<details|Course \d/);
+    expect(html({ variant: 'onePage', print: true, step: 1, keepCertificates: true })).toContain('Course 1');
+  });
+});
+
 describe('one-page certification line', () => {
   it('trims the issuer so no space precedes the comma', () => {
     const data: any = {

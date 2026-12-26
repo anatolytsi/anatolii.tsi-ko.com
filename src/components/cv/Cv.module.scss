@@ -369,7 +369,6 @@
   .onep .side .skills dt, .onep .side .skills dd { display: inline; }
   .onep .side .skills dt::after { content: ": "; }
   .onep .side .list li { padding: .6mm 0; }
-  .onep .more details > .list { display: none; }   // the count only: the full CV lists the courses
   .onep .cols { grid-template-columns: minmax(0, 1fr) 56mm; gap: 0 5mm; }
   .onep .side { padding-left: 4mm; align-self: start; }   // its rule ends with its content, never on page 2
   .onep .s { margin-top: 3mm; }

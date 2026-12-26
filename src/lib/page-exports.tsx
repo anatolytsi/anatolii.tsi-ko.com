@@ -34,12 +34,21 @@ const ownerName = (data: IResumeProps) => data.personalInfo?.fullName?.trim() ||
  */
 const renderOnePage = async (data: IResumeProps, now: number, forOwner: boolean, generation: number): Promise<Buffer> => {
   const steps = fitSteps(data, now);
-  const result = await printSession(async (printHtml) => fitOnePage(async (step) => ({
-    ...await printHtml(await document('/resume', `${ownerName(data)} · CV`,
-      <CvSheet data={data} now={now} variant="onePage" print step={step} />, [RESUME_API_URL, RESUME_IMAGES_URL])),
-    step,
-  }), steps.length));
-  recordOnePageFit(forOwner ? 'resume:single:owner' : 'resume:single', result.pages, generation, fitNotes(steps, result.step), result.step);
+  const result = await printSession(async (printHtml) => {
+    const render = async (step: number, keepCertificates = false) => ({
+      ...await printHtml(await document('/resume', `${ownerName(data)} · CV`,
+        <CvSheet data={data} now={now} variant="onePage" print step={step} keepCertificates={keepCertificates} />,
+        [RESUME_API_URL, RESUME_IMAGES_URL])),
+      step, keepCertificates,
+    });
+    const fitted = await fitOnePage((step) => render(step), steps.length);
+    // The certificates have a column of their own: when the other column was the full one, they can stay listed.
+    if (fitted.pages > 1 || fitted.step < 2 || steps[0].kind !== 'certificates') return fitted;
+    const listed = await render(fitted.step, true);
+    return listed.pages <= 1 ? listed : fitted;
+  });
+  recordOnePageFit(forOwner ? 'resume:single:owner' : 'resume:single', result.pages, generation, 
+    fitNotes(steps, result.step, result.keepCertificates), result.step);
   return result.pdf;
 };
 
@@ -49,7 +58,7 @@ export const renderResumePdf = async (singlePage: boolean, forOwner = false): Pr
   const data = await loadResumeData(await getDb(), { audience: 'public', revealContact: forOwner });
   const now = Date.now();
   if (singlePage) return renderOnePage(data, now, forOwner, generation);
-  const { pdf } = await print('/resume', `${ownerName(data)} · CV`, <CvSheet data={data} now={now} />,
+  const { pdf } = await print('/resume', `${ownerName(data)} · CV`, <CvSheet data={data} now={now} print />,
     [RESUME_API_URL, RESUME_IMAGES_URL]);
   return pdf;
 };

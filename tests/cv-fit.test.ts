@@ -50,6 +50,22 @@ describe('fitSteps (the one-page CV ladder)', () => {
     const undated = fitSteps({ ...data, jobExperience: [{ _id: 'u', title: 'U', isVisible: true, description: '- a\n- b' }, ...data.jobExperience], education: [], projects: [], hobbies: [] }, now);
     expect(undated.map((s: any) => s.item?._id).filter(Boolean)).toEqual(['j-old', 'i', 'j-new', 'u']);
   });
+  it('first counts the certificates of an issuer with many, and can leave that step out', () => {
+    const cert = (issuer: string, i: number, isVisible = true) => ({ title: `C${i}`, issuer, date: y(2010 + i), isVisible });
+    const resumeSections = [...data.resumeSections, { name: 'certifications', order: 1, isVisible: true }];
+    const four = { ...data, resumeSections, certifications: [1, 2, 3, 4].map((i) => cert('School', i)) };
+    const withCerts = fitSteps(four, now);
+    expect(withCerts.slice(0, 2).map((s) => s.kind)).toEqual(['certificates', 'education']);
+    expect([appliedFit(withCerts, 0).groupCertificates, appliedFit(withCerts, 2).groupCertificates]).toEqual([false, true]);
+    const kept = appliedFit(withCerts, 2, true);
+    expect([kept.groupCertificates, kept.compactEducation]).toEqual([false, true]);
+    expect(fitNotes(withCerts, 2)).toEqual(['certificate names (counted per issuer)', 'Education details']);
+    expect(fitNotes(withCerts, 2, true)).toEqual(['Education details']);
+    // Nothing to count: a hidden certificate leaves three, or the section is hidden.
+    const three = { ...four, certifications: [...four.certifications.slice(0, 3), cert('School', 4, false)] };
+    expect(fitSteps(three, now)[0].kind).toBe('education');
+    expect(fitSteps({ ...four, resumeSections: data.resumeSections }, now)[0].kind).toBe('education');
+  });
   it('applies a prefix of the ladder', () => {
     const none = appliedFit(steps, 0);
     expect([none.compactEducation, none.noDescription.size, none.oneBullet.size, none.noInterests, none.tight]).toEqual([false, 0, 0, false, false]);

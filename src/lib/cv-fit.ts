@@ -1,4 +1,4 @@
-import { limitBullets } from '@/lib/cv-format';
+import { groupCertifications, limitBullets } from '@/lib/cv-format';
 import type { IExperience, IResumeProps } from '@/lib/cv-types';
 
 /**
@@ -7,6 +7,7 @@ import type { IExperience, IResumeProps } from '@/lib/cv-types';
  * order is by cost to a reader: the least informative detail goes first, a smaller font last.
  */
 export type FitStep =
+  | { kind: 'certificates' }                       // an issuer's many certificates become one row with their count
   | { kind: 'education' }                          // Education: degree, school and dates only
   | { kind: 'description'; item: IExperience }     // a project without its description (oldest first)
   | { kind: 'bullets'; item: IExperience }         // a job or internship keeps one bullet (oldest first)
@@ -32,6 +33,8 @@ const hasDetail = (edu: IExperience & { grade?: string; grades?: string; topic?:
 
 export const fitSteps = (data: IResumeProps, now: number): FitStep[] => {
   const steps: FitStep[] = [];
+  const certificates = (data.certifications ?? []).filter((c) => c.isVisible !== false && c.date) as (IExperience & { date: number })[];
+  if (sectionShown(data, 'certifications') && groupCertifications(certificates).groups.length) steps.push({ kind: 'certificates' });
   if (sectionShown(data, 'education') && shown(data.education, now).some(hasDetail)) steps.push({ kind: 'education' });
   if (sectionShown(data, 'projects')) {
     for (const item of oldestFirst(shown(data.projects, now))) {
@@ -51,10 +54,11 @@ export const fitSteps = (data: IResumeProps, now: number): FitStep[] => {
   return steps;
 };
 
-/** What the first `step` steps change, for the sheet. */
-export const appliedFit = (steps: FitStep[], step: number) => {
-  const done = steps.slice(0, Math.max(0, step));
+/** What the first `step` steps change, for the sheet; `keepCertificates` leaves the certificates step out. */
+export const appliedFit = (steps: FitStep[], step: number, keepCertificates = false) => {
+  const done = steps.slice(0, Math.max(0, step)).filter((s) => !(keepCertificates && s.kind === 'certificates'));
   return {
+    groupCertificates: done.some((s) => s.kind === 'certificates'),
     compactEducation: done.some((s) => s.kind === 'education'),
     noDescription: new Set(done.flatMap((s) => (s.kind === 'description' ? [s.item] : []))),
     oneBullet: new Set(done.flatMap((s) => (s.kind === 'bullets' ? [s.item] : []))),
@@ -64,9 +68,10 @@ export const appliedFit = (steps: FitStep[], step: number) => {
 };
 
 /** What the owner is told the one-page PDF leaves out or shrinks, in words; empty when it is complete. */
-export const fitNotes = (steps: FitStep[], step: number): string[] => {
-  const a = appliedFit(steps, step);
+export const fitNotes = (steps: FitStep[], step: number, keepCertificates = false): string[] => {
+  const a = appliedFit(steps, step, keepCertificates);
   const notes: string[] = [];
+  if (a.groupCertificates) notes.push('certificate names (counted per issuer)');
   if (a.compactEducation) notes.push('Education details');
   if (a.noDescription.size) notes.push(`${a.noDescription.size} project description${a.noDescription.size > 1 ? 's' : ''}`);
   if (a.oneBullet.size) notes.push(`bullets of ${a.oneBullet.size} older ${a.oneBullet.size > 1 ? 'entries' : 'entry'}`);

@@ -279,27 +279,34 @@ function CertEntries({ items, edit }: { items: Cert[]; edit: SheetEdit }) {
   );
 }
 
-function Certifications({ items }: { items: Cert[] }) {
-  const { rows, groups } = groupCertifications(items.filter((c) => c.date));
+/**
+ * On the page an issuer's many certificates fold into a row that opens on click. Paper has nothing to click: the PDFs
+ * list every certificate (`plain`), and the one-page PDF falls back to the count when the page is full (`counted`).
+ */
+function Certifications({ items, as }: { items: Cert[]; as: 'folded' | 'plain' | 'counted' }) {
+  const { rows, groups } = groupCertifications(items.filter((c) => c.date), as === 'plain' ? Infinity : undefined);
   return (
     <ul className={s.list}>
       {rows.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} withIssuer />)}
-      {groups.map((group) => (
-        <li key={group.issuer} className={s.more}>
-          <details>
-            <summary>
-              <span>
-                {group.items.length} {group.issuer} courses{' '}
-                <span className={s.lk}><span className={s.op}>list</span><span className={s.cl}>hide</span></span>
-              </span>
-              <span className={s.tm}>{group.years}</span>
-            </summary>
-            <ul className={s.list}>
-              {group.items.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} withIssuer={false} />)}
-            </ul>
-          </details>
-        </li>
-      ))}
+      {groups.map((group) => {
+        const count = `${group.items.length} ${group.issuer} certificates`;
+        const years = <span className={s.tm}>{group.years}</span>;
+        return (
+          <li key={group.issuer} className={s.more}>
+            {as === 'counted' ? <><span>{count}</span>{years}</> : (
+              <details>
+                <summary>
+                  <span>{count} <span className={s.lk}><span className={s.op}>list</span><span className={s.cl}>hide</span></span></span>
+                  {years}
+                </summary>
+                <ul className={s.list}>
+                  {group.items.map((cert, i) => <CertRow key={cert._id ?? i} cert={cert} withIssuer={false} />)}
+                </ul>
+              </details>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -371,16 +378,18 @@ const SIDE_REST = new Set(['certifications', 'publications', 'hobbies']);
  * full: the CV page and the full PDF. onePage: the one-page PDF: two columns, main | side, with Skills first in the
  * DOM (first in the text layer), shorter Education.
  */
-export function CvSheet({ data, now, variant = 'full', edit, print, step = 0 }: {
+export function CvSheet({ data, now, variant = 'full', edit, print, step = 0, keepCertificates }: {
   data: IResumeProps; now: number; variant?: 'full' | 'onePage'; edit?: SheetEdit;
-  /** The PDF (src/lib/print-document.tsx): the one-page variant gets its header band (the screen sheet has none). */
+  /** The PDF (src/lib/print-document.ts): every certificate listed, and the one-page variant gets its header band. */
   print?: boolean;
   /** The one-page PDF's overflow policy: how many steps of the ladder in src/lib/cv-fit.ts are applied. */
   step?: number;
+  /** Those steps without the one that counts certificates instead of listing them. */
+  keepCertificates?: boolean;
 }) {
   const onePage = variant === 'onePage';
   const header = <Header info={data.personalInfo} role={currentRole(data, now)} />;
-  const fit = appliedFit(onePage && !edit ? fitSteps(data, now) : [], step);
+  const fit = appliedFit(onePage && !edit ? fitSteps(data, now) : [], step, keepCertificates);
   const sections = [...((data.resumeSections ?? []) as Section[])]
     .filter((section) => edit || section.isVisible)
     .sort((a, b) => b.order - a.order);
@@ -426,7 +435,7 @@ export function CvSheet({ data, now, variant = 'full', edit, print, step = 0 }: 
       case 'certifications': {
         const items = shown(data.certifications) as Cert[];
         return section(name, faAward, 'Certifications', items.length,
-          edit ? <CertEntries items={items} edit={edit} /> : <Certifications items={items} />);
+          edit ? <CertEntries items={items} edit={edit} /> : <Certifications items={items} as={!print ? 'folded' : fit.groupCertificates ? 'counted' : 'plain'} />);
       }
       case 'hobbies': {
         if (fit.noInterests) return null;
