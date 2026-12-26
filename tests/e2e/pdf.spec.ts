@@ -26,12 +26,17 @@ test('the full CV: the CV page printed, header first, sections in order, no webs
   expect(positions.map(([, at]) => at).every((at, i, all) => at >= 0 && (i === 0 || at > all[i - 1]))).toBe(true);
   expect(pdf.text).toContain('Sample City');
   expect(pdf.text).not.toContain('Summary'); // the heading is hidden in print
+  // Paper has nothing to click: the folded courses are written out.
+  expect(pdf.text).toContain('4 Example School courses');
+  for (const n of [1, 2, 3, 4]) expect(pdf.text).toContain(`Sample Course ${n}`);
 });
 
 test('the one-page CV fits one page, with the header band', async ({ request }) => {
   const pdf = await get(request, '/resume-single-page.pdf');
   common(pdf);
   expect(pdf.pages).toBe(1);
+  expect(pdf.text.replace(/\s+/g, ' ')).toContain('4 Example School courses'); // the count only: no room for the list
+  expect(pdf.text).not.toContain('Sample Course');
   const positions = order(pdf.text, ['Sample Person', 'Skills', 'Experience', 'Certifications']);
   expect(positions.map(([, at]) => at).every((at, i, all) => at >= 0 && (i === 0 || at > all[i - 1]))).toBe(true);
 });

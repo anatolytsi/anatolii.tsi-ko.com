@@ -325,7 +325,7 @@
 @page onep { size: A4; margin: 10mm 12mm 9mm 13mm; }
 @media print {
   .sheet { --f-name: 20pt; --f-sec: 13pt; --f-title: 11pt; --f-body: 10pt; --hang: 6mm; --date-w: 8.8em; --dur-w: 5.6em; }
-  .cvtop, .more details > .list, .more summary .lk { display: none; }
+  .cvtop, .more summary .lk { display: none; }
   .screen { display: none; }
   .sheet { max-width: none; border: 0; box-shadow: none; padding: 0 0 0 var(--hang); animation: none; font-size: var(--f-body); line-height: 1.3; }
   .sheet a { text-decoration: none; }
@@ -369,6 +369,7 @@
   .onep .side .skills dt, .onep .side .skills dd { display: inline; }
   .onep .side .skills dt::after { content: ": "; }
   .onep .side .list li { padding: .6mm 0; }
+  .onep .more details > .list { display: none; }   // the count only: the full CV lists the courses
   .onep .cols { grid-template-columns: minmax(0, 1fr) 56mm; gap: 0 5mm; }
   .onep .side { padding-left: 4mm; align-self: start; }   // its rule ends with its content, never on page 2
   .onep .s { margin-top: 3mm; }

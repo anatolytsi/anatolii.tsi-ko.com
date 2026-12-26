@@ -68,7 +68,11 @@ const data = {
   projects: [{ _id: project1, title: 'Sample Project', startDate: D(2021, 1), endDate: 0, stack: 'TypeScript',
     websites: [{ name: 'GitHub', link: 'https://github.com/example/sample' }], description: '- A sample project', isVisible: true }],
   publications: [{ title: 'A Sample Paper', conference: 'Sample Conference', date: D(2020, 6), isVisible: true }],
-  certifications: [{ title: 'Sample Certificate', issuer: 'Example Academy', date: D(2023, 10), isVisible: true }],
+  certifications: [
+    { title: 'Sample Certificate', issuer: 'Example Academy', date: D(2023, 10), isVisible: true },
+    // Four from one issuer: folded into one row on the page.
+    ...[1, 2, 3, 4].map((n) => ({ title: `Sample Course ${n}`, issuer: 'Example School', date: D(2021, n), isVisible: true })),
+  ],
   languages: [{ title: 'English', level: 'C1', order: 2, isVisible: true }, { title: 'German', level: 'B2', order: 1, isVisible: true }],
   hobbies: [{ title: 'Sample hobby', order: 1, isVisible: true }],
   expPortfolios: [{ experience: String(project1), description: 'SAMPLE write-up of the sample project.\n\n- What was built' }],
