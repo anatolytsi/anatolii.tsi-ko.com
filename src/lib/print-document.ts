@@ -55,13 +55,9 @@ const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /**
- * A closed <details> makes Chromium on Linux (Alpine) print an extra, blank last page: the CV's "N courses" rows.
- * The print CSS hides the list inside, so they are printed open. Text is escaped in the markup: only real elements match.
- */
-const openDetails = (markup: string): string => markup.replace(/<details(?![^>]*\sopen)(?=[\s>])/g, '<details open');
-
-/** `markup`: React's static markup of the sheet. `css`: printCss(page). */
+ * `markup`: React's static markup of the sheet, without <details>: a closed one makes Chromium on Linux (Alpine) print
+ * an extra, blank last page. `css`: printCss(page). */
 export const printDocument = ({ title, markup, css }: { title: string; markup: string; css: string }): string =>
   '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
   `<title>${escapeHtml(title)}</title><style>${css.replace(/<\/style/gi, '<\\/style')}</style></head>` +
-  `<body class="pdf-export">${openDetails(markup)}</body></html>`;
+  `<body class="pdf-export">${markup}</body></html>`;
