@@ -93,7 +93,7 @@ export function HomePage({ data, content, now, edit }: {
       </section>
       {(edit || cards.length > 0) && (
         <section className={s.sec}>
-          <h2>Where my code has run</h2>
+          <h2>Where my software runs</h2>
           <ul className={s.rows}>
             {cards.map((card) => {
               const href = webLink(card.link);

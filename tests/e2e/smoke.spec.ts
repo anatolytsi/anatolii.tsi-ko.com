@@ -33,7 +33,7 @@ test('security headers and no inline scripts', async ({ page }) => {
 
 test('the home page is short and does not repeat the CV', async ({ page }) => {
   await page.goto('/');
-  for (const heading of ['Where my code has run', 'Away from work', 'Contact']) {
+  for (const heading of ['Where my software runs', 'Away from work', 'Contact']) {
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
   for (const heading of ['Experience', 'Education', 'Skills']) {
