@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { CvSheet, type SheetEdit } from '@/components/cv/CvSheet';
 import { Icon } from '@/components/common/Icon';
-import { faArrowDown, faArrowUp, faEye, faEyeSlash, faPencil, faPlusCircle, faTrash } from '@/components/common/icons';
+import { faArrowDown, faArrowUp, faEye, faEyeSlash, faPencil, faPlusCircle, faTrash, pageOff, pageOn } from '@/components/common/icons';
 import type { IResumeProps } from '@/lib/cv-types';
 import { tempId, type Rec, type Records } from '@/lib/admin/draft';
 import { ENTRY_NOUN, newRecord } from '@/lib/admin/entry-form';
@@ -10,6 +10,7 @@ import { monthYear } from '@/lib/cv-format';
 
 import { EditBar, ViewBar, exportJson } from './AdminBar';
 import { EntryForm, HeaderForm, HobbiesForm, SkillsForm, type Row } from './forms';
+import { OnePagePreview } from './OnePagePreview';
 import { Toasts, useToasts } from './Toasts';
 import { useDraftEditor } from './useDraftEditor';
 import s from './Admin.module.scss';
@@ -38,22 +39,25 @@ type Open =
   | { kind: 'entry'; collection: string; id: string; fresh?: Rec }
   | { kind: 'block'; block: 'header' | 'skills' | 'hobbies' };
 
-// The one-page PDF's overflow policy (reviews/ui-design.md §5): what is left to the owner when trimming did not help.
-const OVERFLOW_NOTE = (pages: number) =>
-  `The one-page PDF runs to ${pages} pages even with every shortening applied. Shorten some entries.`;
-const LEFT_OUT_NOTE = (left: string[]) => `To fit one page, the one-page PDF leaves out or shrinks: ${left.join(', ')}.`;
+const ONE_PAGE_NOTE = (pages: number) =>
+  `The one-page PDF is ${pages} pages long. Leave some entries out of it or shorten their text.`;
 
 const SECTION_TITLES: Record<string, string> = {
   skills: 'Skills', jobExperience: 'Experience', internships: 'Internships', education: 'Education', projects: 'Projects',
   publications: 'Publications', certifications: 'Certifications', hobbies: 'Interests',
 };
 
-export default function AdminCv({ data, now, editing, setEditing, onePagePdfPages, onePagePdfLeftOut }: {
-  data: IResumeProps; now: number; editing: boolean; setEditing: (editing: boolean) => void; onePagePdfPages?: number | null; onePagePdfLeftOut?: string[] | null;
+export default function AdminCv({ data, now, editing, setEditing, onePagePdfPages }: {
+  data: IResumeProps; now: number; editing: boolean; setEditing: (editing: boolean) => void; onePagePdfPages?: number | null;
 }) {
   const { toast, show } = useToasts();
   // After the editor closes, focus returns to Edit (it would otherwise fall to the page body).
   const [returned, setReturned] = useState(false);
+  // Stays open across an edit: after Save it shows the new one-page PDF.
+  const [preview, setPreview] = useState(false);
+  const [previewPages, setPreviewPages] = useState<{ data: IResumeProps; pages: number } | null>(null);
+  const pages = previewPages?.data === data ? previewPages.pages : onePagePdfPages;
+  const onPages = useCallback((count: number) => setPreviewPages({ data, pages: count }), [data]);
   const onExport = () => exportJson('resume').catch((error) =>
     show({ tone: 'alert', text: `Export failed: ${(error as Error).message}.`, action: { label: 'Dismiss', run: () => show(null) } }));
   return (
@@ -61,8 +65,12 @@ export default function AdminCv({ data, now, editing, setEditing, onePagePdfPage
       {editing
         ? <CvEditor data={data} now={now} show={show} onClose={() => { setReturned(true); setEditing(false); }} />
         : <ViewBar focusEdit={returned} onEdit={() => { show(null); setEditing(true); }} onExport={onExport}
-                   note={onePagePdfPages && onePagePdfPages > 1 ? OVERFLOW_NOTE(onePagePdfPages)
-                    : onePagePdfLeftOut?.length ? LEFT_OUT_NOTE(onePagePdfLeftOut) : undefined} />}
+                   note={pages && pages > 1 ? ONE_PAGE_NOTE(pages) : undefined}>
+            <button className={`${s.btn} ${s.gh}`} type="button" aria-expanded={preview} onClick={() => setPreview(!preview)}>
+              {preview ? 'Hide one-page preview' : 'Preview one-page PDF'}
+            </button>
+          </ViewBar>}
+      {preview && !editing && <OnePagePreview data={data} onPages={onPages} />}
       <Toasts toast={toast} />
     </>
   );
@@ -129,6 +137,11 @@ function CvEditor({ data, now, show, onClose }: {
     resumeSections: (d.resumeSections ?? []).map((x) => (x.name === name ? { ...x, isVisible: !x.isVisible } : x)),
   }));
 
+  const toggleSectionOnePage = (name: string) => update((d) => ({
+    ...d,
+    resumeSections: (d.resumeSections ?? []).map((x) => (x.name === name ? { ...x, onePage: x.onePage === false } : x)),
+  }));
+
   const toolButton = (label: string, icon: typeof faPencil, onClick: () => void, extra: { id?: string; disabled?: boolean } = {}) => (
     <button className={`${s.btn} ${s.ib}`} type="button" aria-label={label} title={label} id={extra.id}
             disabled={extra.disabled} onClick={onClick}>
@@ -149,6 +162,7 @@ function CvEditor({ data, now, show, onClose }: {
         );
       }
       const hidden = rec.isVisible === false;
+      const off = rec.onePage === false; // of the one-page PDF; everywhere else it still shows
       const start = typeof rec.startDate === 'number' ? rec.startDate : 0;
       const future = start > now;
       const name = entryLabel(rec);
@@ -158,10 +172,13 @@ function CvEditor({ data, now, show, onClose }: {
             {toolButton(`Edit ${name}`, faPencil, () => openForm({ kind: 'entry', collection, id }), { id: `edit-${id}` })}
             {toolButton(hidden ? `Show ${name} to visitors` : `Hide ${name} from visitors`, hidden ? faEyeSlash : faEye,
               () => put(collection, { ...rec, isVisible: hidden }))}
+            {!hidden && toolButton(off ? `Put ${name} in the one-page PDF` : `Leave ${name} out of the one-page PDF`, off ? pageOff : pageOn,
+              () => put(collection, { ...rec, onePage: off }))}
             {toolButton(`Delete ${name}`, faTrash, () => { setConfirming(id); }, { id: `del-${id}` })}
           </span>
           {view}
           {hidden && <span className={s.etag}>Hidden from visitors</span>}
+          {off && !hidden && <span className={s.etag}>Not in the one-page PDF</span>}
           {future && <span className={s.etag}>Shown from {monthYear(start)}</span>}
           {confirming === id && (
             <div className={s.cf} role="group" aria-label={`Delete ${name}?`}
@@ -187,6 +204,9 @@ function CvEditor({ data, now, show, onClose }: {
           {toolButton(`Move ${title} down`, faArrowDown, () => moveSection(name, 1), { disabled: i === sections.length - 1 })}
           {toolButton(section.isVisible ? `Hide ${title} from visitors` : `Show ${title} to visitors`,
             section.isVisible ? faEye : faEyeSlash, () => toggleSection(name))}
+          {section.isVisible === true && toolButton(
+            section.onePage === false ? `Put ${title} in the one-page PDF` : `Leave ${title} out of the one-page PDF`,
+            section.onePage === false ? pageOff : pageOn, () => toggleSectionOnePage(name))}
         </span>
       );
     },
@@ -210,6 +230,9 @@ function CvEditor({ data, now, show, onClose }: {
     },
     isSectionHidden(name) {
       return list('resumeSections').some((x) => x.name === name && x.isVisible === false);
+    },
+    isSectionOffOnePage(name) {
+      return list('resumeSections').some((x) => x.name === name && x.onePage === false);
     },
     block(kind, view) {
       const focusId = `edit-block-${kind}`;

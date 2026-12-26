@@ -17,6 +17,8 @@ const experience: Record<string, Rule> = {
   conferenceLink: 'url', workType: 'string', websites: 'websites',
   // "C / RTOS / CAN": the v7 stack line under the title (jobs, projects).
   stack: 'string',
+  // false: left out of the one-page PDF only. Missing counts as true.
+  onePage: 'boolean',
 };
 
 const schemas: Record<string, RecordSchema> = {
@@ -28,7 +30,7 @@ const schemas: Record<string, RecordSchema> = {
   publications: { fields: { ...experience, id: 'number' }, required: ['title', 'isVisible', 'date'] },
   languages: { fields: { title: 'string', order: 'number', level: 'string', isVisible: 'boolean' }, required: ['title', 'order', 'isVisible'] },
   hobbies: { fields: { title: 'string', order: 'number', isVisible: 'boolean' }, required: ['title', 'order', 'isVisible'] },
-  resumeSections: { fields: { name: 'string', order: 'number', isVisible: 'boolean' }, required: ['name', 'order', 'isVisible'] },
+  resumeSections: { fields: { name: 'string', order: 'number', isVisible: 'boolean', onePage: 'boolean' }, required: ['name', 'order', 'isVisible'] },
   skills: { fields: { description: 'string' }, required: ['description'] },
   personalInfo: {
     fields: {

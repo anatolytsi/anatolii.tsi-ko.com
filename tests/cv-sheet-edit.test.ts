@@ -35,6 +35,7 @@ const edit: SheetEdit = {
   sectionTools: (name) => createElement('i', { 'data-tools': name }),
   sectionAdd: (name) => createElement('i', { 'data-add': name }),
   isSectionHidden: (name) => name === 'projects',
+  isSectionOffOnePage: () => false,
   block: (kind, view) => createElement(Fragment, null, createElement('i', { 'data-block': kind }), view),
 };
 

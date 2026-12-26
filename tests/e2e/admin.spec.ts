@@ -78,6 +78,41 @@ test('the editing state has no axe violations', async ({ page }) => {
   await page.getByRole('button', { name: 'Close' }).click();
 });
 
+test('leave an entry and a section out of the one-page PDF only, see it in the preview, then put them back', async ({ page, browser }) => {
+  const onePage = async () => (await readPdf(await (await page.request.get('/resume-single-page.pdf')).body())).text;
+  const preview = page.getByRole('region', { name: 'One-page PDF preview' });
+  await page.goto('/resume');
+  await page.getByRole('button', { name: 'Preview one-page PDF' }).click();
+  await expect(preview.getByRole('img')).toBeVisible();
+  await expect(preview).toContainText('It fits on one page.');
+  const before = await preview.getByRole('img').getAttribute('src');
+  const scan = async () => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => v.id);
+  expect(await scan()).toEqual([]);
+
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Leave Sample Course 2 out of the one-page PDF' }).click();
+  await page.getByRole('button', { name: 'Leave Interests out of the one-page PDF' }).click();
+  await expect(page.getByText('Not in the one-page PDF')).toHaveCount(2);
+  await page.keyboard.press('Control+s');
+  await saved(page);
+  await expect(preview.getByRole('img')).toBeVisible(); // still open, and made again
+  expect(await preview.getByRole('img').getAttribute('src')).not.toBe(before);
+  const text = await onePage();
+  expect(text).toContain('Sample Course 1');
+  expect(text).not.toContain('Sample Course 2');
+  expect(text).not.toContain('Sample hobby');
+  const visitors = await visitorText(browser, '/resume');
+  expect(visitors).toContain('Sample Course 2');
+  expect(visitors).toContain('Sample hobby');
+
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Put Sample Course 2 in the one-page PDF' }).click();
+  await page.getByRole('button', { name: 'Put Interests in the one-page PDF' }).click();
+  await page.keyboard.press('Control+s');
+  await saved(page);
+  expect(await onePage()).toContain('Sample Course 2');
+});
+
 test('write up a portfolio entry, then remove the write-up', async ({ page, browser }) => {
   await page.goto('/portfolio');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();

@@ -71,12 +71,6 @@ describe('certificates on the page and on paper', () => {
       expect(sheet.match(/School/g)).toHaveLength(4);
     }
   });
-  it('keeps every name when the one-page PDF is full, in one paragraph per issuer', () => {
-    const compact = html({ variant: 'onePage', print: true, step: 1 });
-    expect(compact.match(/Course \d/g)).toEqual(['Course 4', 'Course 3', 'Course 2', 'Course 1']);
-    expect(compact.match(/School/g)).toHaveLength(1);
-    expect(html({ variant: 'onePage', print: true, step: 1, keepCertificates: true }).match(/School/g)).toHaveLength(4);
-  });
 });
 
 describe('one-page certification line', () => {
